@@ -1,0 +1,385 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+namespace DiscShelf;
+
+public partial class MainWindow
+{
+    CancellationTokenSource? previewSizes;
+    readonly Dictionary<string,long> volumes=new();
+    void ShowDialog(string title,double width=530)
+    {
+        previewSizes?.Cancel();
+        DialogTitle.Text=title;
+        Dialog.Width=width;
+        Body.Children.Clear();Actions.Children.Clear();
+        BodyScroll.ScrollToTop();
+        Shell.IsEnabled=false;
+        Shade.Visibility=Visibility.Visible;
+        Keyboard.Focus(Shade);
+    }
+    void Dismiss()
+    {
+        previewSizes?.Cancel();
+        Shade.Visibility=Visibility.Collapsed;
+        Shell.IsEnabled=true;
+        Actions.Children.Clear();Body.Children.Clear();
+    }
+    void CloseDialog(object sender,RoutedEventArgs e)=>Dismiss();
+    void BackdropClick(object sender,MouseButtonEventArgs e){if(e.OriginalSource==Shade)Dismiss();}
+    void Say(string message,string ink="#495F76",int size=14,bool bold=false)
+    {
+        if(string.IsNullOrWhiteSpace(message))return;
+        Body.Children.Add(new TextBlock{Text=message,TextWrapping=TextWrapping.Wrap,TextTrimming=TextTrimming.None,Foreground=Paint(ink),
+            FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,FontSize=size,Margin=new Thickness(0,0,0,9)});
+    }
+    void Field(string label,string value)
+    {
+        Say(label,"#607188",12,true);
+        var t=new TextBox{Text=value,IsReadOnly=true,IsReadOnlyCaretVisible=true,TextWrapping=TextWrapping.Wrap,
+            BorderThickness=new Thickness(0),Background=Brushes.Transparent,FontSize=13,Padding=new Thickness(0),Foreground=Paint("#22354E")};
+        Body.Children.Add(new Border{CornerRadius=new CornerRadius(6),Background=Paint("#F2F6F9"),Padding=new Thickness(8,7,8,7),Child=t,Margin=new Thickness(0,-3,0,12)});
+    }
+    Button ActionButton(string text,Action action,string style="",bool close=true)
+    {
+        var b=new Button{Content=text,Margin=new Thickness(7,4,0,0),MinHeight=35};
+        if(style!="")b.Style=(Style)FindResource(style);
+        b.Click+=(_,_)=>{if(close)Dismiss();action();};
+        Actions.Children.Add(b);
+        return b;
+    }
+    void CancelButton()=>ActionButton("Cancel",()=>{});
+    Button Link(string text,Action action)
+    {
+        var b=new Button{Content=text,Style=(Style)FindResource("Plain"),Foreground=Paint("#087963"),FontWeight=FontWeights.SemiBold,
+            Padding=new Thickness(0,6,8,6),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,2)};
+        b.Click+=(_,_)=>action();Body.Children.Add(b);return b;
+    }
+    CheckBox Option(string text,bool initial)
+    {
+        var c=new CheckBox{Content=text,IsChecked=initial,Margin=new Thickness(0,6,0,5),FontSize=13,VerticalContentAlignment=VerticalAlignment.Center};
+        Body.Children.Add(c);return c;
+    }
+    void Alert(string title,string message)
+    {
+        ShowDialog(title);
+        Say(message);
+        ActionButton("Close",()=>{},"Primary");
+    }
+    void RowClick(object sender,MouseButtonEventArgs e)
+    {
+        if(!e.Handled && !Working && Shade.Visibility!=Visibility.Visible && sender is FrameworkElement {DataContext:Row r})
+            Details(r);
+    }
+    void StatusClick(object sender,RoutedEventArgs e)
+    {
+        e.Handled=true;
+        if(Working)return;
+        var r=(Row)((Button)sender).DataContext;
+        if(r.State==Mode.Update)ReviewUpdates([r]);
+        else if(r.State==Mode.Trashed)Restore(r);
+        else if(r.State==Mode.Partial)ConfirmRemove([r]);
+        else if(r.State==Mode.Error && checks==null)_=CheckRows([r]);
+        else Details(r);
+    }
+    void MenuClick(object sender,RoutedEventArgs e)
+    {
+        e.Handled=true;
+        if(!Working)RowOptions((FrameworkElement)sender,false);
+    }
+    void RowMenu(object sender,MouseButtonEventArgs e)
+    {
+        e.Handled=true;
+        if(!Working)RowOptions((FrameworkElement)sender,true);
+    }
+    void RowOptions(FrameworkElement anchor,bool mouse)
+    {
+        var r=(Row)anchor.DataContext;
+        var menu=new ContextMenu{PlacementTarget=anchor,Placement=mouse?PlacementMode.MousePoint:PlacementMode.Bottom,MinWidth=198};
+        void AddOption(string title,Action action)=>menu.Items.Add(MenuChoice(title,action));
+        AddOption("Image details",()=>Details(r));
+        if(!r.File.Trashed)
+        {
+            if(r.CanInstall)AddOption("Update…",()=>ReviewUpdates([r]));
+            if(r.Product.Check && checks==null)AddOption("Check for updates",()=>_=CheckRows([r]));
+            if(r.Product.Site!="")AddOption("Publisher’s site",()=>Site(r));
+            AddOption("Replace from file…",()=>Pick(r));
+            AddOption(r.CanVerify?"Verify checksum":"Calculate SHA-256",()=>_=Verify(r));
+            AddOption("Show in Explorer",()=>Explorer(r.File.FullName,true));
+        }
+        else if(!r.File.Partial)AddOption("Restore…",()=>Restore(r));
+        menu.Items.Add(new Separator());
+        var del=MenuChoice(r.File.Trashed?"Delete permanently…":"Delete…",()=>ConfirmRemove([r]));
+        del.Foreground=Paint("#AC263B");menu.Items.Add(del);menu.IsOpen=true;
+    }
+    void Details(Row r)
+    {
+        ShowDialog(r.Title);
+        Say(r.Detail+"    ·    "+r.Size+"    ·    "+r.File.Modified.ToLocalTime().ToString("d MMM yyyy"),"#536A82",13);
+        Field(r.File.Trashed?"Stored in Trash":r.File.Folder,r.File.FullName);
+        if(r.File.Trashed)
+        {
+            if(!r.File.Partial)Field("Original filename",r.File.Name);
+            Say("Items in Trash still use space on the drive.");
+            ActionButton("Delete permanently",()=>ConfirmRemove([r]),"Danger");
+            if(!r.File.Partial)ActionButton("Restore",()=>Restore(r),"Primary");
+            return;
+        }
+        Say("On drive   "+r.Local+"      /      Latest   "+r.Latest,r.Ink,14,true);
+        Say(r.Tip);
+        if(r.Remote is { } remote)
+        {
+            if(remote.Note!="" && !r.Tip.Contains(remote.Note))Say(remote.Note,"#875713",13);
+            if(remote.Available)
+            {
+                Field("Release file",remote.Name);
+                if(r.LastDigest!=null || r.CanVerify)Field("Published "+remote.Algorithm,remote.Hash);
+            }
+        }
+        if(r.LastDigest!=null)Field("Local "+(r.LastDigest.Length==128?"SHA-512":"SHA-256"),r.LastDigest);
+        if(r.Product.Site!="")Link("Open "+new Uri(r.Product.Site).Host+"  ↗",()=>Site(r));
+        Link("Show in Explorer  ↗",()=>Explorer(r.File.FullName,true));
+        Link(r.CanVerify?"Compare with the published checksum":"Calculate local SHA-256",()=>{Dismiss();_=Verify(r);});
+        if(r.Product.Check && checks==null)Link("Recheck this image",()=>{Dismiss();_=CheckRows([r]);});
+        ActionButton("Delete…",()=>ConfirmRemove([r]),"Plain").Foreground=Paint("#AB263D");
+        ActionButton("Replace from file…",()=>Pick(r),r.CanInstall?"":"Primary");
+        if(r.CanInstall)ActionButton("Review update",()=>ReviewUpdates([r]),"Primary");
+    }
+
+    void ConfirmRemove(List<Row> rows)
+    {
+        if(Working || rows.Count==0)return;
+        bool purge=rows.All(i=>i.File.Trashed);
+        string label=rows.Count==1?"this image":rows.Count+" items";
+        ShowDialog(purge?"Permanently delete "+label+"?":"Move "+label+" to Trash?");
+        string size=Library.Format(rows.Sum(i=>i.File.Length));
+        if(rows.Count==1)Field(rows[0].File.Folder,rows[0].File.Name);
+        else
+        {
+            var t=new TextBlock{Text=string.Join("\n",rows.Select(r=>r.File.Folder+@"\"+r.File.Name)),TextWrapping=TextWrapping.Wrap,FontSize=13};
+            Body.Children.Add(new ScrollViewer{MaxHeight=185,Content=t,Margin=new Thickness(0,0,0,12)});
+        }
+        Say(purge?$"This frees {size} on {library!.Display}. These files cannot be restored from DiscShelf.":
+            $"You can restore this file from Trash. It will still use {size} on {library!.Display} until you delete it permanently.");
+        CancelButton();
+        ActionButton(purge?"Delete permanently":"Move to Trash",()=>_=Modify(rows,purge?library!.Purge:library!.Trash,purge?"Deleted permanently":"Moved to Trash"),"Danger");
+    }
+    void Restore(Row row)
+    {
+        if(Working)return;
+        ShowDialog("Restore image?");
+        Field("Restore to",Path.Combine(Directory.GetParent(row.File.DirectoryName)!.FullName,row.File.Name));
+        Say("An existing file with this name will be left untouched.");
+        CancelButton();ActionButton("Restore",()=>_=Modify([row],library!.Restore,"Restored"),"Primary");
+    }
+    async Task Modify(List<Row> rows,Action<DiskFile> operation,string result)
+    {
+        if(Working || library==null)return;
+        StopChecks();scanning=true;Controls();
+        var issues=new List<string>();
+        var path=library.Root;
+        try
+        {
+            await Task.Run(()=>{
+                foreach(var r in rows)
+                {
+                    try{operation(r.File);}
+                    catch(Exception e){issues.Add(r.File.Name+" — "+e.Message);}
+                }
+            });
+        }
+        finally{scanning=false;Controls();}
+        await Start(path,preserve:true);
+        if(issues.Count>0)Alert("Some changes failed",string.Join("\n\n",issues));
+        else Note(result+"    ·    "+(rows.Count==1?rows[0].File.Name:rows.Count+" images"));
+    }
+    void BatchClick(object sender,RoutedEventArgs e)
+    {
+        if(view=="trash")ConfirmRemove(visible.ToList());
+        else ReviewUpdates(BulkRows());
+    }
+
+    void ReviewUpdates(List<Row> proposed)
+    {
+        if(Working || library==null || proposed.Count==0)return;
+        var rows=proposed.Where(r=>r.CanInstall && r.Remote?.Available==true).ToList();
+        if(rows.Count==0)return;
+        bool many=rows.Count>1;
+        ShowDialog(many?"Choose updates":"Review update",many?650:565);
+        var selected=new List<(Row row,CheckBox pick)>();
+        if(!many)
+        {
+            var r=rows[0];var release=r.Remote!;
+            Say(r.Title+"   ·   "+r.Detail,"#253C55",15,true);
+            Field("Current file",r.File.FullName);
+            Field("New file  ·  "+new Uri(release.Url).Host,release.Name);
+            if(release.Note!="")Say(release.Note,"#885318",13);
+            if(r.Product.Site!="")Link("Publisher’s download page  ↗",()=>Site(r));
+            Field("Required "+release.Algorithm,release.Hash);
+            selected.Add((r,new CheckBox{IsChecked=true}));
+        }
+        else
+        {
+            Say("DiscShelf downloads one image at a time and checks the saved file against its published checksum before replacing the original.");
+            var master=Option("Select all",true);
+            var list=new StackPanel();
+            foreach(var row in rows)
+            {
+                var check=new CheckBox{IsChecked=true,VerticalContentAlignment=VerticalAlignment.Center,HorizontalContentAlignment=HorizontalAlignment.Stretch,
+                    Padding=new Thickness(7,0,0,0),Margin=new Thickness(2,6,5,6),ToolTip=row.File.FullName+"\n→ "+row.Remote!.Name};
+                var line=new DockPanel();
+                var versions=new TextBlock{Text=row.Local+"  →  "+row.Latest,Foreground=Paint("#2854A7"),FontSize=13};
+                DockPanel.SetDock(versions,Dock.Right);line.Children.Add(versions);
+                line.Children.Add(new TextBlock{Text=row.Title+"   ·   "+row.Detail,FontSize=13,MaxWidth=310,HorizontalAlignment=HorizontalAlignment.Left});
+                check.Content=line;list.Children.Add(check);selected.Add((row,check));
+            }
+            Body.Children.Add(new Border{BorderBrush=Paint("#DFE6EC"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6),
+                Padding=new Thickness(9,4,2,4),Margin=new Thickness(0,5,0,9),
+                Child=new ScrollViewer{MaxHeight=257,Content=list,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}});
+            master.Click+=(_,_)=>{foreach(var (_,check) in selected)check.IsChecked=master.IsChecked;};
+        }
+        long free;
+        try{free=library.Drive.AvailableFreeSpace;}
+        catch(IOException ex){Alert("Drive unavailable",ex.Message);return;}
+        var summary=new TextBlock{TextWrapping=TextWrapping.Wrap,Foreground=Paint("#26536B"),FontWeight=FontWeights.SemiBold,FontSize=13,Margin=new Thickness(0,4,0,7)};
+        Body.Children.Add(summary);
+        var keep=Option("Keep previous "+(many?"images":"image")+" in Trash",!many && !rows[0].Bulk);
+        var warning=new TextBlock{TextWrapping=TextWrapping.Wrap,Foreground=Paint("#865417"),Margin=new Thickness(0,5,0,0),FontSize=13};
+        Body.Children.Add(warning);
+        CancelButton();
+        var ok=ActionButton("Update",()=>_=Install(selected.Where(x=>x.pick.IsChecked==true).Select(x=>(x.row,x.row.Remote!)).ToList(),keep.IsChecked==true),"Primary");
+        bool loading=true;
+        void Update()
+        {
+            var choices=selected.Where(s=>s.pick.IsChecked==true).ToList();
+            int count=choices.Count;
+            ok.IsEnabled=count>0;
+            ok.Content=many?$"Update {count}":"Download and update";
+            long total=0,extra=0,required=0;
+            int known=0;
+            foreach(var (r,_) in choices)
+            {
+                if(!volumes.TryGetValue(r.Remote!.Url,out var bytes))continue;
+                known++;total+=bytes;
+                required=Math.Max(required,extra+bytes+32L*1024*1024);
+                extra+=bytes-(keep.IsChecked==true?0:r.File.Length);
+            }
+            string sizeText=known==count?Library.Format(total)+" to download":loading?$"Checking sizes ({known} of {count})…":
+                known==0?"Download size unavailable":"At least "+Library.Format(total)+" to download";
+            summary.Text=sizeText+(known==count && count>1?"    ·    "+Library.Format(required)+" needed at once":"")+"    ·    "+Library.Format(free)+" free";
+            if(known==count && required>free)
+            {
+                warning.Text="This selection needs "+Library.Format(required)+" free during installation. Select fewer images or free up space.";
+                ok.IsEnabled=false;
+                return;
+            }
+            warning.Text=keep.IsChecked==true?"Old copies still use space. If the drive fills up, empty Trash and retry.":
+                "After verification, the previous "+(many?"files are":"file is")+" permanently deleted. DiscShelf checks space before each download.";
+        }
+        foreach(var (_,box) in selected){box.Checked+=(_,_)=>Update();box.Unchecked+=(_,_)=>Update();}
+        keep.Click+=(_,_)=>Update();
+        foreach(var r in rows)if(r.Remote?.Size is long bytes)volumes[r.Remote.Url]=bytes;
+        Update();
+        async Task ReadSizes()
+        {
+            using var stop=new CancellationTokenSource();
+            previewSizes=stop;
+            using var gate=new SemaphoreSlim(5);
+            try
+            {
+                await Task.WhenAll(rows.Select(async r=>{
+                    string link=r.Remote!.Url;
+                    if(volumes.ContainsKey(link))return;
+                    await gate.WaitAsync(stop.Token);
+                    try
+                    {
+                        var length=await Web.Size(link,stop.Token);
+                        if(length.HasValue && !stop.IsCancellationRequested)
+                        {
+                            volumes[link]=length.Value;
+                            Update();
+                        }
+                    }
+                    finally{gate.Release();}
+                }));
+                if(!stop.IsCancellationRequested){loading=false;Update();}
+            }
+            catch(OperationCanceledException){}
+            finally{if(previewSizes==stop)previewSizes=null;}
+        }
+        _=ReadSizes();
+    }
+
+    void AddClick(object sender,RoutedEventArgs e)=>Pick(null);
+    void Pick(Row? row)
+    {
+        if(Working || library==null)return;
+        string pattern=row==null?"*.iso;*.vhd;*.vhdx;*.img":"*"+Path.GetExtension(row.File.Name);
+        var dialog=new OpenFileDialog{Title=row==null?"Add disk image":"Choose a replacement image",Filter="Disk images|"+pattern,Multiselect=false};
+        if(dialog.ShowDialog(this)==true)ReviewFile(row,dialog.FileName);
+    }
+    void OnDrag(object sender,DragEventArgs e)
+    {
+        e.Effects=!Working && library!=null && Shade.Visibility!=Visibility.Visible && e.Data.GetData(DataFormats.FileDrop) is string[] {Length:1} file && Library.IsImage(file[0])?
+            DragDropEffects.Copy:DragDropEffects.None;
+        e.Handled=true;
+    }
+    void OnDrop(object sender,DragEventArgs e)
+    {
+        if(Working || library==null || Shade.Visibility==Visibility.Visible)return;
+        if(e.Data.GetData(DataFormats.FileDrop) is string[] {Length:1} file && Library.IsImage(file[0]))
+            ReviewFile(null,file[0]);
+    }
+
+    void ReviewFile(Row? row,string path)
+    {
+        if(Working || library==null || inventory==null)return;
+        var info=new FileInfo(path);
+        if(!info.Exists){Alert("Cannot read image","Choose a local file.");return;}
+        ShowDialog(row==null?"Add image":"Replace from file",565);
+        if(row!=null)Field("Current file",row.File.FullName);
+        Field("New file  ·  "+Library.Format(info.Length),path);
+        string folder=row?.File.DirectoryName??library.Root;
+        if(row==null)
+        {
+            Say("Destination folder","#607188",12,true);
+            var folders=inventory.Folders.Order(StringComparer.OrdinalIgnoreCase).ToList();
+            var combo=new ComboBox{ItemsSource=folders,SelectedIndex=0,FontSize=14,Padding=new Thickness(7),Margin=new Thickness(0,-2,0,13)};
+            var initial=folders.FindIndex(dir=>view=="d:"+Path.GetFileName(dir));
+            if(initial>=0)combo.SelectedIndex=initial;
+            Body.Children.Add(combo);
+            folder=(string)combo.SelectedItem;
+            combo.SelectionChanged+=(_,_)=>folder=(string)combo.SelectedItem;
+        }
+        else if(row.Product.Id!="other" && !row.Product.Matcher.IsMatch(info.Name))
+            Say("The new filename does not match this edition. Confirm the hardware, language and format before proceeding.","#A2451A",13,true);
+        Say("Expected SHA-256 or SHA-512 (optional)","#607188",12,true);
+        var digest=new TextBox{FontSize=13,TextWrapping=TextWrapping.Wrap,Padding=new Thickness(7),MinHeight=34,MaxHeight=75,BorderBrush=Paint("#C6D3DF"),Margin=new Thickness(0,-2,0,10)};
+        if(row?.Remote is {Available:true} remote && remote.Name.Equals(info.Name,StringComparison.OrdinalIgnoreCase))digest.Text=remote.Hash;
+        Body.Children.Add(digest);
+        Say("Without a publisher checksum, DiscShelf verifies only the copy and file format. Only use images you trust. The source file stays in place.","#617187",13);
+        CheckBox? keep=row!=null?Option("Keep the previous file in Trash (uncheck to permanently delete)",true):null;
+        var warning=new TextBlock{TextWrapping=TextWrapping.Wrap,Foreground=Paint("#AA3044"),FontSize=13};
+        Body.Children.Add(warning);
+        CancelButton();
+        ActionButton(row==null?"Copy to library":"Replace image",()=>{
+            var expected=digest.Text.Trim();
+            try
+            {
+                if(expected!="" && !Regex.IsMatch(expected,@"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z"))
+                    throw new IOException("Enter 64 or 128 hex digits, or leave the checksum field empty.");
+                library.Destination(folder,info.Name,row?.File);
+                library.CheckSpace(info.Length);
+                bool save=keep?.IsChecked==true;
+                Dismiss();
+                _=CopyLocal(row,path,folder,expected,save);
+            }
+            catch(Exception e){warning.Text=e.Message;}
+        },"Primary",false);
+    }
+}
