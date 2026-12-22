@@ -15,7 +15,7 @@ public sealed record Product(string Id, string Title, string Edition, string Pat
         if (!m.Success) return "";
         string v = m.Groups["v"].Value, build = m.Groups["b"].Value;
         if (Id.StartsWith("baz")) return "Stable";
-        if (Id is "macrium") return v.Replace('_','.');
+        if (Id is "macrium") return v.Replace('_', '.');
         if (Id == "gentoo") return v[..8] + "." + v[9..15];
         if (Id == "w11" || Id == "w10") return v.ToUpperInvariant();
         return build.Length > 0 ? v + "-" + build : v;
@@ -75,7 +75,7 @@ public static class Catalog
         new("unraid","Unraid Installer","Virtual disk · VHD", @"unraid-installer-(?<v>[\d.]+(?:-sp\.\d+)?)\.vhd","https://github.com/unraid/bootable-unraid-installer/releases","unraid"),
         new("gp","GParted Live","Live · amd64", @"gparted-live-(?<v>[\d.]+-\d+)-amd64\.iso","https://gparted.org/download.php"),
         new("grml","Grml","Full · amd64", @"grml-full-(?<v>\d{4}\.\d+)-amd64\.iso","https://grml.org/download/"),
-        new("macrium","Macrium Rescue","Custom rescue media", @"MacriumRescue[._-]*(?<v>[\d_]+)?\.iso","https://www.macrium.com/reflectfree","",false),
+        new("macrium","Macrium Rescue","Custom rescue media", @"MacriumRescue[._-]*(?<v>[\d_]+)?\.iso","https://www.macrium.com/","",false),
         new("mem","MemTest86","Memory diagnostic", @"memtest86-(?<v>[\d.]+)\.iso","https://www.memtest86.com/download.htm","",false),
         new("rescue","SystemRescue","Live · amd64", @"systemrescue-(?<v>[\d.]+)-amd64\.iso","https://www.system-rescue.org/Download/"),
         new("w11","Windows 11","Consumer editions · x64", @"(?:en-us_windows_11_consumer_editions_version_|Win11_)(?<v>\d{2}h\d)(?:_.*)?\.iso",MS+"windows11","windows"),
@@ -87,15 +87,15 @@ public static class Catalog
         new("xp","Windows XP","Professional · x86",@".*windows_xp_professional_with_service_pack_(?<v>\d+).*\.iso",Subscriber,"windows",false)
     ];
     public static Product Identify(string name) => Known.FirstOrDefault(p => p.Matcher.IsMatch(name)) ??
-        new Product("other", Path.GetFileNameWithoutExtension(name), Path.GetExtension(name).TrimStart('.').ToUpperInvariant()+" image", @"[^\\]+", "", "", false);
+        new Product("other", Path.GetFileNameWithoutExtension(name), Path.GetExtension(name).TrimStart('.').ToUpperInvariant() + " image", @"[^\\]+", "", "", false);
 
     public static int Compare(string left, string right)
     {
-        static int[] Parts(string s) => Regex.Matches(s,@"\d+").Select(x=>int.Parse(x.Value,CultureInfo.InvariantCulture)).ToArray();
+        static int[] Parts(string s) => Regex.Matches(s, @"\d+").Select(x => int.Parse(x.Value, CultureInfo.InvariantCulture)).ToArray();
         var a = Parts(left);
         var b = Parts(right);
         if (a.Length == 0 || b.Length == 0) throw new InvalidDataException("No comparable release number was found.");
-        for (int i=0; i<Math.Max(a.Length,b.Length); i++)
+        for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
         {
             int diff = a.ElementAtOrDefault(i).CompareTo(b.ElementAtOrDefault(i));
             if (diff != 0) return diff;
@@ -105,10 +105,10 @@ public static class Catalog
 
     public static string Pretty(Product p, string v) => p.Id switch
     {
-        "gentoo" when v.Length >= 8 => v[..4]+"."+v[4..6]+"."+v[6..8],
-        "tw" or "artix" or "void" when v.Length == 8 => v[..4]+"."+v[4..6]+"."+v[6..],
-        "cach" when v.Length == 6 => "20"+v[..2]+"."+v[2..4]+"."+v[4..],
-        "xp" => "SP"+v,
+        "gentoo" when v.Length >= 8 => v[..4] + "." + v[4..6] + "." + v[6..8],
+        "tw" or "artix" or "void" when v.Length == 8 => v[..4] + "." + v[4..6] + "." + v[6..],
+        "cach" when v.Length == 6 => "20" + v[..2] + "." + v[2..4] + "." + v[4..],
+        "xp" => "SP" + v,
         "w7" or "vista" => v.ToUpperInvariant(),
         _ => v == "" ? "—" : v
     };
