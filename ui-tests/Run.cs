@@ -15,12 +15,15 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        var w = new MainWindow { ShowActivated = false, ShowInTaskbar = false,
+        var settings = Path.GetFullPath(Path.Combine("work", $"appearance-{Guid.NewGuid():N}.txt"));
+        bool windowsDark = false;
+        var w = new MainWindow(settings, () => windowsDark) { ShowActivated = false, ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.Manual, Top = -16000, Left = -16000 };
         w.Loaded += async (_, _) =>
         {
-            try { await w.Exercise(e.Args.Contains("--screenshots")); Shutdown(0); }
+            try { await w.Exercise(e.Args.Contains("--screenshots"), dark => windowsDark = dark); Shutdown(0); }
             catch (Exception ex) { Console.Error.WriteLine(ex); Shutdown(1); }
+            finally { File.Delete(settings); }
         };
         w.Show();
     }
@@ -44,7 +47,7 @@ public partial class MainWindow
         }
     }
 
-    public async Task Exercise(bool screenshots)
+    public async Task Exercise(bool screenshots, Action<bool> setWindowsDark)
     {
         var work = Directory.CreateDirectory(Path.GetFullPath("work")).FullName;
         var root = Directory.CreateDirectory(Path.Combine(work, "ui-" + Guid.NewGuid().ToString("N"))).FullName;
@@ -90,8 +93,54 @@ public partial class MainWindow
             c.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
         }
         string Summary() => string.Join(" ", Body.Children.OfType<TextBlock>().Select(x=>x.Text));
+        async Task WindowsTheme(bool dark)
+        {
+            setWindowsDark(dark);
+            bool handled = false;
+            ThemeMessage(IntPtr.Zero, 0x001A, IntPtr.Zero, IntPtr.Zero, ref handled);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
         try
         {
+            Test(AutoTheme.IsChecked == true && !Palette.Dark && !File.Exists(appearanceFile),
+                "First launch follows Windows without writing a setting");
+            File.WriteAllText(appearanceFile, "invalid");
+            Test(LoadAppearance(appearanceFile) == Appearance.Auto, "Invalid preference falls back to Auto");
+            if (screenshots)
+            {
+                // Illustrative library for the guide. No files are opened, downloaded or written.
+                library = new Library(folder);
+                Row Example(string name, double gib, string version, string group="Linux")
+                {
+                    var demo = new Row(new DiskFile(Path.Combine(folder, group, name), group, name,
+                        (long)(gib * 1073741824), DateTime.UtcNow));
+                    demo.Set(new Release(version, name, "https://example.com/" + name, new string('0',64)));
+                    return demo;
+                }
+                items = [
+                    Example("AlmaLinux-10.2-x86_64-dvd.iso",9.41,"10.3"),
+                    Example("alpine-extended-3.24.1-x86_64.iso",1.36,"3.24.1"),
+                    Example("archlinux-2026.09.01-x86_64.iso",1.50,"2026.12.01"),
+                    Example("artix-community-qt-openrc-20260821-x86_64.iso",4.06,"20260821"),
+                    Example("bazzite-stable-live-amd64.iso",7,"Stable"),
+                    Example("cachyos-desktop-linux-260809.iso",2.97,"261123"),
+                    Example("elementaryos-8.1-stable-amd64.20260219.iso",3.11,"8.1-20260219"),
+                    Example("EndeavourOS_Titan-Nova-2026.08.15.iso",3.63,"2026.08.15"),
+                    Example("Fedora-KDE-Desktop-Live-44-1.7.x86_64.iso",3.14,"45-1.4"),
+                    Example("linuxmint-22.3-cinnamon-64bit.iso",2.88,"22.3"),
+                    Example("gparted-live-1.7.0-8-amd64.iso",0.58,"1.7.0-8","Utilities"),
+                    Example("Win11_25H2_English_x64.iso",7.1,"25H2","Windows")
+                ];
+                BuildNav(); Controls(); Ready(); Refresh();
+                DriveName.Text="iodd (K:)"; Space.Text="148.2 of 232.9 GiB free";
+                DriveDot.Fill=Paint("#6CE2C5");
+                Used.Width = Capacity.ActualWidth * .364;
+                LightTheme.IsChecked=true;
+                await Capture("light13");
+                DarkTheme.IsChecked=true;
+                await Capture("dark13");
+                AutoTheme.IsChecked=true;
+            }
             var bytes = new byte[6 * 1024 * 1024];
             System.Text.Encoding.ASCII.GetBytes("CD001").CopyTo(bytes, 32769);
             var sha = Convert.ToHexStringLower(SHA256.HashData(bytes));
@@ -106,18 +155,45 @@ public partial class MainWindow
             items = inventory.Images.Select(f=>new Row(f)).OrderBy(x=>x.Product.Id=="arch"?0:1).ToList();
             items[0].Set(arch); items[1].Set(alpine);
             BuildNav(); ShowDrive(); Refresh(); Controls(); Ready();
+            var lightInk=items[0].Ink;
+            DarkTheme.IsChecked=true;
+            await WindowsTheme(false);
+            Test(Palette.Dark && LoadAppearance(appearanceFile)==Appearance.Dark && Search.Foreground==Palette.Get("Ink")
+                && CanvasRoot.Background==Palette.Get("Canvas") && items[0].Ink!=lightInk && items[0].Ink==Palette.Get("InfoInk"),
+                "Dark choice saved and applied to search, library and status despite light Windows theme");
+            Search.Text = "arch";
+            Test(visible.Count == 1 && visible[0].Product.Id == "arch", "Search filters the themed library");
+            LightTheme.IsChecked=true;
+            await WindowsTheme(true);
+            Test(!Palette.Dark && LoadAppearance(appearanceFile)==Appearance.Light && Check.Background==Palette.Get("Teal")
+                && items[0].Ink.Color==lightInk.Color && Search.Text=="arch" && visible.Count==1,
+                "Light choice saved, overrides Windows and restores colors without resetting search");
+            Search.Clear();
+            AutoTheme.IsChecked=true;
+            Test(Palette.Dark && LoadAppearance(appearanceFile)==Appearance.Auto,"Auto picks up current Windows setting");
+            ConfirmRemove([items[0]]);
+            await Capture("delete13");
+            Test(Actions.Children.OfType<Button>().Any(b => b.Background==Palette.Get("DangerBg")),
+                "Delete confirmation uses a distinct action color");
+            Dismiss();
             ReviewUpdates([items[0]]);
             Test((string)Speed().SelectedItem == "12 MiB/s" && OptionBox("Verify download").IsChecked==true &&
                 OptionBox("Verify drive copy").IsChecked==true,"Safe default controls");
             Speed().SelectedItem = "Unlimited";
-            await Capture("settings12", (FrameworkElement)Preferences().Parent);
+            await WindowsTheme(false);
+            Test(!Palette.Dark && Dialog.Background==Palette.Get("Surface") && Speed().Foreground==Palette.Get("Ink")
+                && (string)Speed().SelectedItem=="Unlimited", "Auto follows a Windows change in an open dialog and keeps selections");
+            await WindowsTheme(true);
+            Test(Palette.Dark && OptionBox("Verify download").Foreground==Palette.Get("Ink") &&
+                ((Border)Preferences().Parent).Background==Palette.Get("Panel"), "Dark dialog, checkboxes and transfer card");
+            await Capture("settings13", (FrameworkElement)Preferences().Parent);
             Toggle(OptionBox("Verify download")); Toggle(OptionBox("Verify drive copy"));
-            await Capture("skip12");
+            await Capture("skip13");
             Dismiss();
             Test(transferOptions == new TransferOptions(), "Dismissing a dialog does not silently change the settings");
             ReviewUpdates(items);
             Toggle(Body.Children.OfType<CheckBox>().Single(c=>c.Content.ToString()!.StartsWith("Keep previous")));
-            await Capture("review12");
+            await Capture("review13");
             Run("Update 2");
             await fake.Second.Task.WaitAsync(TimeSpan.FromSeconds(12));
             Test(Working && visible.Count==2 && items.Any(i=>i.File.Name==arch.Name && i.State==Mode.Current && i.LastDigest==sha)
@@ -128,8 +204,13 @@ public partial class MainWindow
             Click(PauseTransfer);
             await Task.Delay(150);
             double held=Bar.Value;
-            await Capture("paused12");
-            await Capture("bar12", ProgressCard);
+            LightTheme.IsChecked=true;
+            await Capture("pausedLight13");
+            DarkTheme.IsChecked=true;
+            await Capture("paused13");
+            await Capture("bar13", ProgressCard);
+            Test(Palette.Dark && Bar.Foreground==Palette.Get("Teal") && Bar.Value==held && library.Pause.Paused,
+                "Switching themes mid-transfer leaves pause and progress intact");
             await Task.Delay(330);
             Test(PauseLabel.Text=="Resume" && Rate.Text.Contains("Paused") && Bar.Value==held && Working, "Pause holds the live transfer");
             Click(PauseTransfer);
@@ -160,6 +241,7 @@ public partial class MainWindow
             var local=Path.Combine(root,"sample.img");
             File.WriteAllBytes(local,bytes);
             ReviewFile(null,local);
+            await Capture("local13");
             Test(OptionBox("Verify drive copy").IsChecked==false && (string)Speed().SelectedItem=="Unlimited","Copy settings also in the Add image dialog");
             Speed().SelectedItem="6 MiB/s";
             Run("Copy to library");
@@ -169,6 +251,11 @@ public partial class MainWindow
             await Until(()=>!Working && Shade.Visibility==Visibility.Visible);
             Test(!File.Exists(Path.Combine(folder,"sample.img")) && !items.Any(r=>r.File.Partial) &&
                 !library.Pause.Paused && DialogTitle.Text=="Copy not completed","Cancel while paused cleans temporary copy");
+            Dismiss();
+            var restored = new MainWindow(appearanceFile, () => false);
+            Test(restored.DarkTheme.IsChecked==true && Palette.Dark && restored.CanvasRoot.Background==Palette.Get("Canvas"),
+                "A new window launches directly in saved dark mode");
+            restored.Close();
         }
         finally
         {

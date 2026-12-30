@@ -24,9 +24,17 @@ public partial class MainWindow : Window
     readonly Dictionary<string, (Button button, TextBlock count)> navigation = new();
     string[] headers = ["Image", "On drive", "Latest", "Size", "Status"];
 
-    public MainWindow()
+    public MainWindow() : this(Path.Combine(Environment.GetFolderPath(
+        Environment.SpecialFolder.LocalApplicationData), "DiscShelf", "appearance.txt"), WindowsIsDark) { }
+
+    internal MainWindow(string settingsFile, Func<bool> detectDark)
     {
+        appearanceFile = settingsFile;
+        systemDark = detectDark;
+        appearance = LoadAppearance(appearanceFile);
+        Palette.Install(UseDark);
         InitializeComponent();
+        InitializeAppearance();
         var area = SystemParameters.WorkArea;
         if (Width > area.Width || Height > area.Height)
         {
@@ -197,7 +205,7 @@ public partial class MainWindow : Window
                 var total = d.TotalSize;
                 DriveName.Text = library.Display;
                 DriveName.ToolTip = library.Root;
-                Title = "DiscShelf 1.2   ·   " + library.Root;
+                Title = "DiscShelf 1.3   ·   " + library.Root;
                 DriveDot.Fill = Paint("#6CE2C5");
                 Space.Text = $"{free / 1073741824d:0.#} of {total / 1073741824d:0.#} GiB free";
                 Space.ToolTip = Library.Format(free) + " free of " + Library.Format(total);
@@ -319,9 +327,9 @@ public partial class MainWindow : Window
         Batch.Visibility = Visible(trash ? matches.Count > 0 : bulk.Count > 0);
         BatchLabel.Text = trash ? (q.Length == 0 ? "Empty trash" : "Delete shown") : $"Update {bulk.Count} {(bulk.Count == 1 ? "image" : "images")}";
         BatchGlyph.Text = trash ? "\uE74D" : "\uE896";
-        Batch.Foreground = Paint(trash ? "#A82B40" : "#087963");
-        Batch.Background = Paint(trash ? "#FFF0F2" : "#E4F5EF");
-        Batch.BorderBrush = Paint(trash ? "#F1CFD6" : "#BDE2D6");
+        Batch.Tone(trash ? "ErrorInk" : "GoodInk");
+        Batch.SetResourceReference(Control.BackgroundProperty, trash ? "ErrorBg" : "GoodBg");
+        Batch.SetResourceReference(Control.BorderBrushProperty, trash ? "ErrorEdge" : "GoodEdge");
         Batch.ToolTip = trash ? "Permanently delete the items shown" : "Choose updates from this view. Editions needing review are excluded.";
         Empty.Visibility = Visible(matches.Count == 0);
         bool filtered = q.Length > 0 || filter != "All statuses";

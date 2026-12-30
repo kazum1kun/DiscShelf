@@ -227,23 +227,23 @@ public partial class MainWindow
         finally { EndTransfer(); }
         if (!pcOnly) await RefreshAfterTransfer(lib);
         ShowDialog(driveFault ? "Drive connection lost" : pcOnly ? "PC download report" : stopped ? "Updates stopped" : issues.Count > 0 ? "Update report" : "Update complete");
-        if (pcOnly) Say($"Saved {downloaded.Count} of {queue.Count} on this PC. No library files were changed.", "#1A4053", 15, true);
-        else Say($"Installed {completed.Count} of {queue.Count} {(queue.Count == 1 ? "image" : "images")}.", "#1A4053", 15, true);
+        if (pcOnly) Say($"Saved {downloaded.Count} of {queue.Count} on this PC. No library files were changed.", "Ink", 15, true);
+        else Say($"Installed {completed.Count} of {queue.Count} {(queue.Count == 1 ? "image" : "images")}.", "Ink", 15, true);
         if (downloaded.Count + completed.Count > 0)
         {
             var verification = options.VerifyDownload ? "Publisher checksum verified" : "Download verification skipped";
             if (!pcOnly) verification += options.VerifyCopy ? "    ·    Drive copy verified" : "    ·    Drive verification skipped";
-            Say(verification, options.VerifyDownload && (pcOnly || options.VerifyCopy) ? "#087963" : "#8B510C", 13);
+            Say(verification, options.VerifyDownload && (pcOnly || options.VerifyCopy) ? "GoodInk" : "WarnInk", 13);
         }
         if (completed.Count > 0)
-            Say(string.Join("\n", completed.Select(i => Path.GetFileName(i.Path))), "#087963", 13);
-        foreach (var issue in issues) Say(issue, "#A44135", 13);
+            Say(string.Join("\n", completed.Select(i => Path.GetFileName(i.Path))), "GoodInk", 13);
+        foreach (var issue in issues) Say(issue, "ErrorInk", 13);
         if (keep && completed.Count > 0) Say("The previous copies are in Trash. Empty it to free space.");
         if (driveFault) Say("Check the cable and USB port. Reconnect and rescan before retrying. The queue will not restart on its own.");
         else if (stopped) Say("The queue has stopped. Completed items were kept.");
         if (Directory.Exists(lib.DownloadFolder) && (pcOnly || stopped || issues.Count > 0))
         {
-            Say("DiscShelf can reuse these downloads and removes each PC copy after installation. Turn on Verify download to check cached files.", "#52677C", 13);
+            Say("DiscShelf can reuse these downloads and removes each PC copy after installation. Turn on Verify download to check cached files.", "Muted", 13);
             Link("Open PC downloads  ↗", () => Process.Start(new ProcessStartInfo("explorer.exe", "\"" + lib.DownloadFolder + "\"") { UseShellExecute = true }));
         }
         ActionButton("Done", () => { }, "Primary");

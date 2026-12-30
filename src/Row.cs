@@ -24,7 +24,7 @@ public sealed class Row : INotifyPropertyChanged
     }
     public string Size => Library.Format(File.Length);
     public string Latest => File.Trashed ? File.Folder : Remote == null ? "—" : Product.Id.StartsWith("baz") && Remote.Size != null ? Library.Format(Remote.Size.Value) : Catalog.Pretty(Product, Remote.Version);
-    public string LatestInk => State == Mode.Update ? "#315FC7" : Remote == null && !File.Trashed ? "#8796A8" : "#415572";
+    public SolidColorBrush LatestInk => Palette.Get(State == Mode.Update ? "InfoInk" : Remote == null && !File.Trashed ? "HintInk" : "ValueInk");
     public FontWeight LatestWeight => IsUpdate ? FontWeights.SemiBold : FontWeights.Normal;
     public Release? Remote { get; private set; }
     public Mode State { get; private set; }
@@ -64,23 +64,23 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Partial => "Remove an unfinished transfer.",
         _ => "Choose a file to replace this image. " + (Product.Site != "" ? "Open the publisher’s site in image details." : "")
     };
-    public string Ink => State switch
+    public string InkKey => State switch
     {
-        Mode.Update => "#2556BD",
-        Mode.Current => "#087456",
-        Mode.Review or Mode.Different or Mode.Compare => "#945400",
-        Mode.Trashed => "#315AAA",
-        Mode.Error or Mode.Partial => "#AE3043",
-        _ => "#58697D"
+        Mode.Update or Mode.Trashed => "InfoInk",
+        Mode.Current => "GoodInk",
+        Mode.Review or Mode.Different or Mode.Compare => "WarnInk",
+        Mode.Error or Mode.Partial => "ErrorInk",
+        _ => "NeutralInk"
     };
-    public string Surface => State switch
+    public SolidColorBrush Ink => Palette.Get(InkKey);
+    public SolidColorBrush Surface => Palette.Get(State switch
     {
-        Mode.Update or Mode.Trashed => "#E8F0FF",
-        Mode.Current => "#E2F6EE",
-        Mode.Review or Mode.Different or Mode.Compare => "#FFF1D5",
-        Mode.Error or Mode.Partial => "#FCE9EC",
-        _ => "#EEF2F6"
-    };
+        Mode.Update or Mode.Trashed => "InfoBg",
+        Mode.Current => "GoodBg",
+        Mode.Review or Mode.Different or Mode.Compare => "WarnBg",
+        Mode.Error or Mode.Partial => "ErrorBg",
+        _ => "NeutralBg"
+    });
     public string StatusGlyph => State switch
     {
         Mode.Update => "\uE896",
@@ -120,8 +120,18 @@ public sealed class Row : INotifyPropertyChanged
 
     public Geometry? Symbol { get; }
     public string Monogram { get; } = "";
-    public string Brand { get; }
-    public SolidColorBrush Tint { get; }
+    readonly Color originalBrand;
+    public SolidColorBrush Brand { get; private set; } = null!;
+    public SolidColorBrush Tint { get; private set; } = null!;
+    internal void RefreshColors()
+    {
+        var color = Palette.Logo(originalBrand);
+        Brand = new SolidColorBrush(color);
+        Tint = new SolidColorBrush(Color.FromArgb((byte)(Palette.Dark ? 34 : 23), color.R, color.G, color.B));
+        Brand.Freeze();
+        Tint.Freeze();
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+    }
     sealed record Logo(string Color, string Path);
     static Dictionary<string, Logo> Logos()
     {
@@ -180,7 +190,7 @@ public sealed class Row : INotifyPropertyChanged
                 "other" => f.Partial ? "…" : "ISO",
                 _ => Title[..1]
             };
-        Brand = "#" + (p.Icon switch
+        var brand = "#" + (p.Icon switch
         {
             "almalinux" => "303B56",
             "linuxmint" => "539931",
@@ -194,9 +204,8 @@ public sealed class Row : INotifyPropertyChanged
             "solus" => "386790",
             _ => hex
         });
-        var color = (Color)ColorConverter.ConvertFromString(Brand);
-        Tint = new SolidColorBrush(Color.FromArgb(23, color.R, color.G, color.B));
-        Tint.Freeze();
+        originalBrand = (Color)ColorConverter.ConvertFromString(brand);
+        RefreshColors();
         Set();
     }
 }

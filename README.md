@@ -1,6 +1,12 @@
-# DiscShelf 1.2
+# DiscShelf 1.3
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
+
+## Appearance
+
+Choose **Auto**, **Light** or **Dark** below **Trash** in the sidebar. **Auto** is the default and follows the Windows app theme, including changes while DiscShelf is running. The other two options keep the selected appearance regardless of the Windows setting. You can switch during a transfer without changing its progress or pause state.
+
+DiscShelf saves your theme choice on this PC in `%LOCALAPPDATA%\DiscShelf\appearance.txt`. If it cannot read the setting, the app starts in **Auto**. Windows settings and the files on the drive are unaffected.
 
 ## Using the library
 
@@ -69,7 +75,7 @@ dotnet run --project .\tests\Checks.csproj -c Release
 dotnet run --project .\ui-tests\UiChecks.csproj -c Release
 ```
 
-Default tests run offline on disposable files under `work`. The WPF tests run off-screen with a simulated server. An optional live test downloads one small Alpine Virtual ISO, verifies it, tests replacement and restoration, and removes the test images.
+Default tests run offline on disposable files under `work`. The WPF tests run off-screen with a simulated server, a temporary theme preference and simulated Windows appearance changes. An optional live test downloads one small Alpine Virtual ISO, verifies it, tests replacement and restoration, and removes the test images.
 
 ```powershell
 dotnet run --project .\tests\Checks.csproj -c Release -- --live-test

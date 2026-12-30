@@ -32,7 +32,7 @@ public partial class MainWindow
     }
     void CloseDialog(object sender, RoutedEventArgs e) => Dismiss();
     void BackdropClick(object sender, MouseButtonEventArgs e) { if (e.OriginalSource == Shade) Dismiss(); }
-    void Say(string message, string ink = "#495F76", int size = 14, bool bold = false)
+    void Say(string message, string ink = "ValueInk", int size = 14, bool bold = false)
     {
         if (string.IsNullOrWhiteSpace(message)) return;
         Body.Children.Add(new TextBlock
@@ -40,15 +40,14 @@ public partial class MainWindow
             Text = message,
             TextWrapping = TextWrapping.Wrap,
             TextTrimming = TextTrimming.None,
-            Foreground = Paint(ink),
             FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
             FontSize = size,
             Margin = new Thickness(0, 0, 0, 9)
-        });
+        }.Tone(ink));
     }
     void Field(string label, string value)
     {
-        Say(label, "#607188", 12, true);
+        Say(label, "Muted", 12, true);
         var t = new TextBox
         {
             Text = value,
@@ -58,10 +57,11 @@ public partial class MainWindow
             BorderThickness = new Thickness(0),
             Background = Brushes.Transparent,
             FontSize = 13,
-            Padding = new Thickness(0),
-            Foreground = Paint("#22354E")
+            Padding = new Thickness(0)
         };
-        Body.Children.Add(new Border { CornerRadius = new CornerRadius(6), Background = Paint("#F2F6F9"), Padding = new Thickness(8, 7, 8, 7), Child = t, Margin = new Thickness(0, -3, 0, 12) });
+        var field = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 7, 8, 7), Child = t, Margin = new Thickness(0, -3, 0, 12) };
+        field.SetResourceReference(Border.BackgroundProperty, "Panel");
+        Body.Children.Add(field);
     }
     Button ActionButton(string text, Action action, string style = "", bool close = true)
     {
@@ -78,12 +78,12 @@ public partial class MainWindow
         {
             Content = text,
             Style = (Style)FindResource("Plain"),
-            Foreground = Paint("#087963"),
             FontWeight = FontWeights.SemiBold,
             Padding = new Thickness(0, 6, 8, 6),
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 0, 0, 2)
         };
+        b.Tone("Teal");
         b.Click += (_, _) => action(); Body.Children.Add(b); return b;
     }
     CheckBox Option(string text, bool initial)
@@ -134,7 +134,7 @@ public partial class MainWindow
         {
             bool skipDownload = checkDownload?.IsChecked == false;
             bool skipCopy = checkDrive.IsChecked == false;
-            hint.Foreground = Paint(skipDownload || skipCopy ? "#8B510C" : "#536A82");
+            hint.Tone(skipDownload || skipCopy ? "WarnInk" : "Muted");
             hint.Text = (skipDownload, skipCopy) switch
             {
                 (true, true) => "Both checks are off. Corrupted images may go undetected. Consider keeping the old copy.",
@@ -147,8 +147,10 @@ public partial class MainWindow
         if (checkDownload != null) checkDownload.Click += (_, _) => Explain();
         checkDrive.Click += (_, _) => Explain();
         Explain();
-        Body.Children.Add(new Border { Child = panel, Padding = new Thickness(12, 9, 12, 10), Background = Paint("#F2F6FA"),
-            CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 4, 0, 6) });
+        var card = new Border { Child = panel, Padding = new Thickness(12, 9, 12, 10),
+            CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 4, 0, 6) };
+        card.SetResourceReference(Border.BackgroundProperty, "Panel");
+        Body.Children.Add(card);
         return () =>
         {
             transferOptions = new(options[box.SelectedIndex], checkDownload?.IsChecked ?? transferOptions.VerifyDownload,
@@ -200,12 +202,12 @@ public partial class MainWindow
         else if (!r.File.Partial) AddOption("Restore…", () => Restore(r));
         menu.Items.Add(new Separator());
         var del = MenuChoice(r.File.Trashed ? "Delete permanently…" : "Delete…", () => ConfirmRemove([r]));
-        del.Foreground = Paint("#AC263B"); menu.Items.Add(del); menu.IsOpen = true;
+        del.Tone("ErrorInk"); menu.Items.Add(del); menu.IsOpen = true;
     }
     void Details(Row r)
     {
         ShowDialog(r.Title);
-        Say(r.Detail + "    ·    " + r.Size + "    ·    " + r.File.Modified.ToLocalTime().ToString("d MMM yyyy"), "#536A82", 13);
+        Say(r.Detail + "    ·    " + r.Size + "    ·    " + r.File.Modified.ToLocalTime().ToString("d MMM yyyy"), "Muted", 13);
         Field(r.File.Trashed ? "Stored in Trash" : r.File.Folder, r.File.FullName);
         if (r.File.Trashed)
         {
@@ -215,11 +217,11 @@ public partial class MainWindow
             if (!r.File.Partial) ActionButton("Restore", () => Restore(r), "Primary");
             return;
         }
-        Say("On drive   " + r.Local + "      /      Latest   " + r.Latest, r.Ink, 14, true);
+        Say("On drive   " + r.Local + "      /      Latest   " + r.Latest, r.InkKey, 14, true);
         Say(r.Tip);
         if (r.Remote is { } remote)
         {
-            if (remote.Note != "" && !r.Tip.Contains(remote.Note)) Say(remote.Note, "#875713", 13);
+            if (remote.Note != "" && !r.Tip.Contains(remote.Note)) Say(remote.Note, "WarnInk", 13);
             if (remote.Available)
             {
                 Field("Release file", remote.Name);
@@ -231,7 +233,7 @@ public partial class MainWindow
         Link("Show in Explorer  ↗", () => Explorer(r.File.FullName, true));
         Link(r.CanVerify ? "Compare with the published checksum" : "Calculate local SHA-256", () => { Dismiss(); _ = Verify(r); });
         if (r.Product.Check && checks == null) Link("Recheck this image", () => { Dismiss(); _ = CheckRows([r]); });
-        ActionButton("Delete…", () => ConfirmRemove([r]), "Plain").Foreground = Paint("#AB263D");
+        ActionButton("Delete…", () => ConfirmRemove([r]), "Plain").Tone("ErrorInk");
         ActionButton("Replace from file…", () => Pick(r), r.CanInstall ? "" : "Primary");
         if (r.CanInstall) ActionButton("Review update", () => ReviewUpdates([r]), "Primary");
     }
@@ -301,10 +303,10 @@ public partial class MainWindow
         if (!many)
         {
             var r = rows[0]; var release = r.Remote!;
-            Say(r.Title + "   ·   " + r.Detail, "#253C55", 15, true);
+            Say(r.Title + "   ·   " + r.Detail, "Ink", 15, true);
             Field("Current file", r.File.FullName);
             Field("New file  ·  " + new Uri(release.Url).Host, release.Name);
-            if (release.Note != "") Say(release.Note, "#885318", 13);
+            if (release.Note != "") Say(release.Note, "WarnInk", 13);
             if (r.Product.Site != "") Link("Publisher’s download page  ↗", () => Site(r));
             Field("Published " + release.Algorithm, release.Hash);
             selected.Add((r, new CheckBox { IsChecked = true }));
@@ -326,30 +328,31 @@ public partial class MainWindow
                     ToolTip = row.File.FullName + "\n→ " + row.Remote!.Name
                 };
                 var line = new DockPanel();
-                var versions = new TextBlock { Text = row.Local + "  →  " + row.Latest, Foreground = Paint("#2854A7"), FontSize = 13 };
+                var versions = new TextBlock { Text = row.Local + "  →  " + row.Latest, FontSize = 13 }.Tone("InfoInk");
                 DockPanel.SetDock(versions, Dock.Right); line.Children.Add(versions);
                 line.Children.Add(new TextBlock { Text = row.Title + "   ·   " + row.Detail, FontSize = 13, MaxWidth = 310, HorizontalAlignment = HorizontalAlignment.Left });
                 check.Content = line; list.Children.Add(check); selected.Add((row, check));
             }
-            Body.Children.Add(new Border
+            var listFrame = new Border
             {
-                BorderBrush = Paint("#DFE6EC"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(9, 4, 2, 4),
                 Margin = new Thickness(0, 5, 0, 9),
                 Child = new ScrollViewer { MaxHeight = 210, Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
-            });
+            };
+            listFrame.SetResourceReference(Border.BorderBrushProperty, "Line");
+            Body.Children.Add(listFrame);
             master.Click += (_, _) => { foreach (var (_, check) in selected) check.IsChecked = master.IsChecked; };
         }
         long free;
         try { free = library.Drive.AvailableFreeSpace; }
         catch (IOException ex) { Alert("Drive unavailable", ex.Message); return; }
-        var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Paint("#26536B"), FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 4, 0, 7) };
+        var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 4, 0, 7) }.Tone("Ink");
         Body.Children.Add(summary);
         var applySettings = TransferSettings(true);
         var keep = Option("Keep previous " + (many ? "images" : "image") + " in Trash", !many);
-        var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Paint("#865417"), Margin = new Thickness(0, 5, 0, 0), FontSize = 13 };
+        var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0), FontSize = 13 }.Tone("WarnInk");
         Body.Children.Add(warning);
         CancelButton();
         void Run(bool pc)
@@ -457,7 +460,7 @@ public partial class MainWindow
         string folder = row?.File.DirectoryName ?? library.Root;
         if (row == null)
         {
-            Say("Destination folder", "#607188", 12, true);
+            Say("Destination folder", "Muted", 12, true);
             var folders = inventory.Folders.Order(StringComparer.OrdinalIgnoreCase).ToList();
             var combo = new ComboBox { ItemsSource = folders, SelectedIndex = 0, FontSize = 14, Padding = new Thickness(7), Margin = new Thickness(0, -2, 0, 13) };
             var initial = folders.FindIndex(dir => view == "d:" + Path.GetFileName(dir));
@@ -467,15 +470,15 @@ public partial class MainWindow
             combo.SelectionChanged += (_, _) => folder = (string)combo.SelectedItem;
         }
         else if (row.Product.Id != "other" && !row.Product.Matcher.IsMatch(info.Name))
-            Say("The new filename does not match this edition. Confirm the hardware, language and format before proceeding.", "#A2451A", 13, true);
-        Say("Expected SHA-256 or SHA-512 (optional)", "#607188", 12, true);
-        var digest = new TextBox { FontSize = 13, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(7), MinHeight = 34, MaxHeight = 75, BorderBrush = Paint("#C6D3DF"), Margin = new Thickness(0, -2, 0, 10) };
+            Say("The new filename does not match this edition. Confirm the hardware, language and format before proceeding.", "WarnInk", 13, true);
+        Say("Expected SHA-256 or SHA-512 (optional)", "Muted", 12, true);
+        var digest = new TextBox { FontSize = 13, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(7), MinHeight = 34, MaxHeight = 75, Margin = new Thickness(0, -2, 0, 10) };
         if (row?.Remote is { Available: true } remote && remote.Name.Equals(info.Name, StringComparison.OrdinalIgnoreCase)) digest.Text = remote.Hash;
         Body.Children.Add(digest);
-        Say("A checksum entered here is always checked. The original source file stays in place.", "#617187", 13);
+        Say("A checksum entered here is always checked. The original source file stays in place.", "Muted", 13);
         var applySettings = TransferSettings(false);
         CheckBox? keep = row != null ? Option("Keep the previous file in Trash (uncheck to permanently delete)", true) : null;
-        var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Paint("#AA3044"), FontSize = 13 };
+        var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13 }.Tone("ErrorInk");
         Body.Children.Add(warning);
         CancelButton();
         ActionButton(row == null ? "Copy to library" : "Replace image", () =>
