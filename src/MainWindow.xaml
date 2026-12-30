@@ -308,6 +308,9 @@
                     <StackPanel Orientation="Horizontal">
                         <Ellipse x:Name="Dot" Height="7" Width="7" Fill="#0D967B" Margin="3,1,9,0"/>
                         <TextBlock x:Name="Footer" Style="{StaticResource Small}" MaxWidth="445" ToolTip="{Binding RelativeSource={RelativeSource Self},Path=Text}"/>
+                        <Button x:Name="ExploreStopCheck" Style="{StaticResource Plain}" Click="CheckClick" Visibility="Collapsed"
+                                VerticalAlignment="Center" Margin="8,0,0,0" FontSize="12" Foreground="{DynamicResource Teal}"
+                                Content="Stop checking"/>
                     </StackPanel>
                 </DockPanel>
             </Grid>

@@ -12,6 +12,7 @@ public sealed record Release(string Version, string Name, string Url, string Has
     internal ReviewedSource? Review { get; init; }
     internal bool Accepted { get; init; }
     internal bool Snapshot { get; init; }
+    internal DateTimeOffset? BazziteBuild { get; init; }
     // Name, Size and Hash always describe the publisher's original download.
     internal bool AsVhd { get; init; }
     internal long? DiskBytes { get; init; }
@@ -21,8 +22,9 @@ public sealed record Release(string Version, string Name, string Url, string Has
     bool ValidDownload => Review != null ? Review.Matches(this) :
         Regex.IsMatch(Hash, @"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z") &&
         (Regex.IsMatch(Name, @"\A[a-zA-Z0-9][a-zA-Z0-9_+.-]{1,190}\.iso\z") ||
-            Hash.Length == 64 && DiskImage.IsSource(Name) && Catalog.Identify(Name).Feed == "fyde" &&
-            Url == "https://download.fydeos.io/v" + Version + "/" + Name && Catalog.Identify(Name).VersionOf(Name)==Version);
+            Hash.Length == 64 && DiskImage.IsSource(Name) && Catalog.Identify(Name).VersionOf(Name)==Version &&
+            (Catalog.Identify(Name).Feed == "fyde" && Url == "https://download.fydeos.io/v" + Version + "/" + Name ||
+             Catalog.Identify(Name).Feed == "unraid" && UnraidInstaller.Matches(this)));
     public bool Available => Name != "" && (Windows != null ? Hash.Length == 64 && Size > 0 :
         Url != "" && (Hash != "" || Package != null || Review?.Matches(this)==true));
     public long? DownloadSize => Package?.ZipLength ?? Size;
@@ -45,7 +47,7 @@ public static class Web
             MaxAutomaticRedirections = 8
         })
         { Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = 5_000_000 };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.6-preview (Windows; ISO library manager)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.6.0 (Windows; ISO library manager)");
         return client;
     }
 
@@ -250,9 +252,10 @@ public sealed partial class Feeds(CancellationToken token, Func<string, Cancella
             case "bazdeck":
             case "baznv":
                 {
+                    if (!p.Matcher.IsMatch(file)) throw new InvalidDataException("Unknown Bazzite edition.");
                     var stable = await Sidecar("https://download.bazzite.gg/" + file.ToLowerInvariant(), "-CHECKSUM", 256,
-                        "The stable filename never changes. A different size or checksum means the files differ, but cannot tell which is newer.");
-                    return fetch == null ? stable with { Size = await Web.Size(stable.Url, token) } : stable;
+                        "Build date unavailable. Compare the checksum before replacing this installer.");
+                    return fetch != null && client == null ? stable : await BazziteIso.Probe(stable,client ?? Web.Http,token);
                 }
             case "cach":
                 var target = id=="cach" ? "desktop" : p.Variant;
@@ -406,11 +409,12 @@ public sealed partial class Feeds(CancellationToken token, Func<string, Cancella
                 hash = Find(body, Regex.Escape(url) + @"\.sha256""[^>]*><strong>sha256 checksum:</strong></a>\s*([0-9a-f]{64})");
                 return Found(url, hash, "Follows the SCALE image family.");
             case "unraid":
-                {
-                    using var doc = JsonDocument.Parse(await Get("https://api.github.com/repos/unraid/bootable-unraid-installer/releases/latest"));
-                    num = Find(doc.RootElement.GetProperty("tag_name").GetString()!, @"Installer-([\d.]+)");
-                    return new(num, "", "", "", "Installer version only. Recreate this custom VHD yourself before replacing it. Never substitute an ISO.");
-                }
+            case "unraid-iso":
+                var installer=UnraidInstaller.Latest(await Get(UnraidInstaller.Api),p,file);
+                if (!p.Archive) return installer;
+                var archiveSize=await ArchiveSize(installer.Url);
+                if (archiveSize.Zip!=installer.Size) throw new InvalidDataException("The Unraid archive size changed. Check again.");
+                return installer with { DiskBytes=archiveSize.Disk };
             case "gp":
                 body = await Get("https://gparted.org/gparted-live/stable/CHECKSUMS.TXT");
                 name = Latest(body, p);

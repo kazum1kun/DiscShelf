@@ -177,7 +177,7 @@ public sealed partial class Feeds
             _ => null
         };
         if(!Web.ImageContent(reply) || bytes is not (>1_048_576 and <100_000_000_000))
-            throw new InvalidDataException("Could not confirm the FydeOS archive size.");
+            throw new InvalidDataException("Could not confirm the disk archive size.");
         long? raw=null;
         if(reply.StatusCode==HttpStatusCode.PartialContent)
         {

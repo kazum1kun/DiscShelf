@@ -152,7 +152,8 @@ public partial class MainWindow
         var picker=ExplorePicker("Edition",entry.Editions.Select(p=>ExploreEntry.Label(p).Replace(" · Fixed VHD","") +
             (owned.Contains(p.Id) ? "    ·    On drive" : "")).ToArray(),Array.IndexOf(entry.Editions,product));
         ComboBox? format=entry.Archive ? ExplorePicker("Save as",
-            ["Fixed VHD · iODD virtual USB",product.Id=="steamdeck" ? "Original archive · IMG.BZ2" : "Original archive · BIN.ZIP"],vhd ? 0 : 1) : null;
+            ["Fixed VHD · iODD virtual USB",product.Feed switch { "steamdeck"=>"Original archive · IMG.BZ2",
+                "unraid"=>"Original archive · IMG.ZIP", _=>"Original archive · BIN.ZIP" }],vhd ? 0 : 1) : null;
         var existing=owned[product.Id].FirstOrDefault(i=>!entry.Archive || DiskImage.IsVhd(i.File.Name)==vhd);
         if(entry.Archive && vhd && existing==null && owned[product.Id].FirstOrDefault(i=>DiskImage.IsSource(i.File.Name)) is { } saved)
             Link("Convert the archive on this drive instead…",()=>ReviewFile(null,saved.File.FullName));
@@ -192,7 +193,7 @@ public partial class MainWindow
         Body.Children.Add(loading);
         CancelButton();
         if (existing!=null)
-            ActionButton("Show in library",()=>{ view="all"; ResetFilters(); Search.Text=existing.File.Name; Refresh(true); CheckPending(); });
+            ActionButton("Show in library",()=>{ view="all"; ResetFilters(); Search.Text=existing.File.Name; Refresh(true); });
         using var operation = new CancellationTokenSource();
         previewSizes=operation;
         var ct=operation.Token;
@@ -213,7 +214,8 @@ public partial class MainWindow
             Body.Children.Remove(loading);
             string size=release.Size is long bytes ? Library.Format(bytes) : "Size unavailable";
             string host=Web.Https(release.Url).Host;
-            Say(Catalog.Pretty(product,release.Version)+"    ·    "+size+(release.AsVhd ? " download" : "")+"    ·    "+host,"Ink",15,true);
+            var build=release.BazziteBuild?.ToString("yyyy-MM-dd") ?? Catalog.Pretty(product,release.Version);
+            Say(build+"    ·    "+size+(release.AsVhd ? " download" : "")+"    ·    "+host,"Ink",15,true);
             Field(release.AsVhd ? "Fixed VHD" : entry.Archive ? "Disk archive" : "ISO image",release.TargetName);
             if (entry.Archive) ArchiveNotice(release);
             var cached=File.Exists(lib.PcFile(release));

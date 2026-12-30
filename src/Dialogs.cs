@@ -420,6 +420,8 @@ public partial class MainWindow
         var applySettings = TransferSettings(confirm==null && rows.Any(r => r.Remote!.Windows == null),
             rows.Any(r => r.Remote?.Package != null), windows);
         var keep = Option("Keep previous " + (many ? "images" : "image") + " in Trash", !many);
+        bool Protected(Row row) => row.Product.Feed=="unraid" && row.Remote!.AsVhd;
+        if (!many && Protected(rows[0])) keep.IsEnabled=false;
         var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0), FontSize = 13 }.Tone("WarnInk");
         Body.Children.Add(warning);
         CancelButton();
@@ -450,7 +452,7 @@ public partial class MainWindow
                 if (r.Remote.AsVhd && r.Remote.TargetSize==null) { expandedUnknown=true; continue; }
                 bytes=r.Remote.TargetSize ?? bytes;
                 required = Math.Max(required, extra + bytes + 32L * 1024 * 1024);
-                extra += bytes - (keep.IsChecked == true ? 0 : r.File.Length);
+                extra += bytes - (keep.IsChecked == true || Protected(r) ? 0 : r.File.Length);
             }
             string sizeText = known == count ? Library.Format(total) + " download" : loading ? $"Checking sizes ({known} of {count})…" :
                 known == 0 ? "Download size unavailable" : "At least " + Library.Format(total) + " to download";
@@ -465,8 +467,13 @@ public partial class MainWindow
                 ok.IsEnabled = false;
                 return;
             }
-            warning.Text = keep.IsChecked == true ? "Updating keeps previous copies in Trash. Download to PC only leaves the drive untouched." :
-                "After installation, DiscShelf permanently removes the selected originals. Download to PC only leaves the drive untouched.";
+            int protectedDisks=choices.Count(x=>Protected(x.row));
+            warning.Text = protectedDisks>0
+                ? "Unmount the Unraid installer first. Its old VHD is always saved in Trash. The new installer starts with fresh settings." +
+                    (protectedDisks==count ? "" : keep.IsChecked==true ? " Other originals go to Trash too." :
+                     " DiscShelf permanently removes the other selected originals after installation.")
+                : keep.IsChecked == true ? "Updating keeps previous copies in Trash. Download to PC only leaves the drive untouched." :
+                    "After installation, DiscShelf permanently removes the selected originals. Download to PC only leaves the drive untouched.";
         }
         foreach (var (_, box) in selected) { box.Checked += (_, _) => Update(); box.Unchecked += (_, _) => Update(); }
         keep.Click += (_, _) => Update();
@@ -508,7 +515,7 @@ public partial class MainWindow
     void Pick(Row? row)
     {
         if (Working || library == null) return;
-        string pattern = row == null ? "*.iso;*.vhd;*.vhdx;*.img;FydeOS_for_PC_*.bin.zip;steamdeck-*repair-*.img.bz2" : "*" + Path.GetExtension(row.File.Name);
+        string pattern = row == null ? "*.iso;*.vhd;*.vhdx;*.img;FydeOS_for_PC_*.bin.zip;steamdeck-*repair-*.img.bz2;unraid-installer-*.img.zip" : "*" + Path.GetExtension(row.File.Name);
         var dialog = new OpenFileDialog { Title = row == null ? "Add disk image" : "Choose a replacement image", Filter = "Disk images|" + pattern, Multiselect = false };
         if (dialog.ShowDialog(this) == true) ReviewFile(row, dialog.FileName);
     }

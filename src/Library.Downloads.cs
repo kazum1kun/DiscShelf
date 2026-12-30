@@ -77,6 +77,8 @@ public sealed partial class Library
             if (input.Length < 1_048_576 || (r.Size is > 0 && input.Length != r.Size))
                 throw new InvalidDataException("The download size is wrong. Move the cached file out of the download folder and retry.");
             ValidateSignature(input, r.Name);
+            if (r.BazziteBuild is { } build && BazziteIso.Read(input) != build)
+                throw new InvalidDataException("The Bazzite build changed during download. Check for updates again.");
             r.Package?.CheckLayout(input);
             if (!verify) return;
             input.Position = 0;
@@ -260,6 +262,15 @@ public sealed partial class Library
             throw new InvalidDataException("This edition requires manual replacement.");
         if (old?.Product.Icon == "windows" || r.Windows != null)
             CheckWindowsTarget(old ?? throw new InvalidDataException("Select a Windows image."), r);
+        if (old?.BazziteBuild is { } installed && r.BazziteBuild is { } published && installed>published)
+            throw new InvalidDataException("The installed Bazzite build is newer. No file was changed.");
+        if (old?.Product.Feed is "unraid" or "unraid-iso")
+        {
+            if (!UnraidInstaller.Matches(r) || DiskImage.IsVhd(old.Name) != r.AsVhd ||
+                Catalog.Compare(r.Version,old.Version)<0)
+                throw new InvalidDataException("The Unraid release does not match this installer.");
+            if (r.AsVhd) keep=true; // A booted installer can contain persistent data.
+        }
         Destination(folder, r.TargetName, old);
         if (r.AsVhd && r.TargetSize is long length) CheckSpace(length);
         var (file, digest) = await PreparePc(r, progress, ct);

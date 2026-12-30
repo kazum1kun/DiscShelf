@@ -11,7 +11,7 @@ public sealed class Row : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public DiskFile File { get; }
     public Product Product => File.Product;
-    public string Local => Catalog.Pretty(Product, File.Version);
+    public string Local => File.BazziteBuild?.ToString("yyyy-MM-dd") ?? Catalog.Pretty(Product, File.Version);
     public string Title => File.Partial ? "Unfinished transfer" : Product.Title;
     public string Detail { get; }
     public string ListDetail => cached != null && cached == Remote ? "On PC   ·   " + Detail : Detail;
@@ -22,7 +22,9 @@ public sealed class Row : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ListDetail)));
     }
     public string Size => Library.Format(File.Length);
-    public string Latest => File.Trashed ? File.Folder : Remote == null ? "—" : Product.CompareContent && Remote.Size != null ? Library.Format(Remote.Size.Value) : Catalog.Pretty(Product, Remote.Version);
+    public string Latest => File.Trashed ? File.Folder : Remote == null ? "—" :
+        Remote.BazziteBuild is { } stamp ? stamp.ToString("yyyy-MM-dd") :
+        Product.CompareContent && Remote.Size != null ? Library.Format(Remote.Size.Value) : Catalog.Pretty(Product, Remote.Version);
     public SolidColorBrush LatestInk => Palette.Get(State == Mode.Update ? "InfoInk" : Remote == null && !File.Trashed ? "HintInk" : "ValueInk");
     public FontWeight LatestWeight => IsUpdate ? FontWeights.SemiBold : FontWeights.Normal;
     public Release? Remote { get; private set; }
@@ -69,8 +71,10 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Current when Remote?.AsVhd==true => "The fixed VHD matches the latest build by filename. Publisher checksums apply to the compressed archive.",
         Mode.Current when Remote?.Review!=null => "The version and file size match. " + Remote.Note,
         Mode.Current when LastDigest != null => "Verified against the published checksum.",
+        Mode.Current when Remote?.BazziteBuild!=null => "The embedded build date and size match. Compare SHA-256 to verify the whole ISO.",
         Mode.Current => "The filename matches the latest version. Open details to verify the file.",
         Mode.Different => "The file differs from the published image. Review before replacing.",
+        Mode.Compare when Product.Bazzite => "Could not compare both ISO build dates. Compare the published SHA-256 before replacing this image.",
         Mode.Review or Mode.Site or Mode.Compare => Remote?.Note ?? "Check the publisher’s site.",
         Mode.Ahead => "The local version is newer than the published version. Automatic downgrade is disabled.",
         Mode.Error => Error ?? "Could not check for updates. Click to retry.",
@@ -129,6 +133,11 @@ public sealed class Row : INotifyPropertyChanged
             State = remote.TargetSize!=null && remote.TargetSize!=File.Length ? Mode.Different : Mode.Current;
         else if (remote.Review!=null && File.Version==remote.Version)
             State = remote.Size==File.Length ? Mode.Current : Mode.Different;
+        else if (Product.Bazzite && File.BazziteBuild is { } local && remote.BazziteBuild is { } latest)
+        {
+            State = local > latest ? Mode.Ahead : local < latest ? Mode.Update :
+                remote.Size != File.Length || LastDigest != null && LastDigest != remote.Hash ? Mode.Different : Mode.Current;
+        }
         else if (Product.CompareContent)
         {
             State = LastDigest != null ? (LastDigest == remote.Hash ? Mode.Current : Mode.Different) :
@@ -183,6 +192,8 @@ public sealed class Row : INotifyPropertyChanged
         string detail = p.Edition;
         if(p.Archive && !DiskImage.IsVhd(f.Name))
             detail=detail.Replace("Fixed VHD",p.Id=="steamdeck" ? "BZ2 archive" : "ZIP archive");
+        if (p.Id=="unraid" && DiskImage.IsVhd(f.Name) && !f.Name.EndsWith("-bundled.vhd",StringComparison.OrdinalIgnoreCase))
+            detail="Legacy VHD · Updates to bundled";
         if (p.Icon == "windows") detail = WindowsMedia.Parse(p, f.Name).Detail;
         var date = Regex.Match(f.Name, @"updated_([a-z]+)_(\d{4})", RegexOptions.IgnoreCase);
         if (date.Success && p.Icon != "windows") detail = detail.Split(" · ")[0] + " · " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(date.Groups[1].Value) + " " + date.Groups[2].Value;

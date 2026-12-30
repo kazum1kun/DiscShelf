@@ -9,11 +9,12 @@ partial class Tests
         var ids=entries.SelectMany(e=>e.Editions).Select(p=>p.Id).ToArray();
         Assert(ids.Distinct().Count()==ids.Length && ids.All(id=>Catalog.Known.Single(p=>p.Id==id).Check),
             "Explore lists each supported edition once");
-        Assert(!ids.Any(id=>id is "macrium" or "unraid" or "mem" or "w11"),
+        Assert(!ids.Any(id=>id is "macrium" or "mem" or "w11"),
             "Local and dedicated installers stay outside Explore");
         await ExerciseDistroFeeds(root,ids);
         await ExercisePublisherDownloads(root);
         await ExerciseDiskImages(root);
+        await ExerciseInstallers(root);
         Assert(entries.Single(e=>e.Title=="Linux Mint").Match("mint xfce")?.Id=="mintxfce" &&
             entries.Single(e=>e.Title=="Fedora").Match("fedora kde")?.Id=="fed",
             "Search project and edition together");
@@ -147,7 +148,7 @@ partial class Tests
         }));
         await Fails(()=>mismatch.Discover(Of("mageia")),"Do not bypass a mismatched filename using a mirror");
         Assert(ExploreCatalog.Entries.All(e=>e.Editions.Length>0) && ExploreCatalog.Browse("Now direct").Count()==8 &&
-            ExploreCatalog.Browse("Fixed VHDs").SelectMany(e=>e.Editions).Count()==4,
+            ExploreCatalog.Browse("Fixed VHDs").SelectMany(e=>e.Editions).Count()==6,
             "All projects have direct downloads and fixed VHDs have their own filter");
         Assert(ExploreCatalog.Browse("Popular").Select(e=>e.Title).Distinct().Count()==25 &&
             ExploreCatalog.Browse("New to Explore").Any(e=>e.Title=="RakuOS"),"Popular and new collections resolve to distinct projects");
@@ -228,7 +229,9 @@ partial class Tests
                             throw new Exception("Incorrect file signature.");
                     }
                 }
-                Console.WriteLine($"PASS {product.Id} {release.Name} {new Uri(release.Url).Host}");
+                if (product.Bazzite && (release.BazziteBuild==null || update.BazziteBuild!=release.BazziteBuild))
+                    throw new Exception("Missing or inconsistent Bazzite build date.");
+                Console.WriteLine($"PASS {product.Id} {release.Name} {new Uri(release.Url).Host} {release.BazziteBuild:u} {release.TargetSize}");
             }
             catch(Exception e) { Interlocked.Increment(ref failures); Console.WriteLine($"FAIL {product.Id} {e.Message}"); }
         });

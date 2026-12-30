@@ -93,16 +93,16 @@ public partial class MainWindow : Window
             Note("Drive unavailable", true);
         }
         finally { scanning = false; Controls(); }
-        if (library != null) CheckPending();
+        CheckPending();
     }
 
-    // Browsing the local catalog shouldn't contact every publisher. Start
-    // the usual library checks on the first visit to a library view.
+    // Check only the scanned library. Browsing Explore stays independent of
+    // publisher response times and never queues checks for the whole catalog.
     void CheckPending()
     {
         if (checks != null || Working || library == null) return;
         var pending = items.Where(i => i.State == Mode.Pending).ToArray();
-        if (pending.Length > 0 && view != "explore") _ = CheckRows(pending);
+        if (pending.Length > 0) _ = CheckRows(pending);
         else Ready();
     }
 
@@ -144,7 +144,7 @@ public partial class MainWindow : Window
         checks = null;
         running.Cancel();
         foreach (var r in items.Where(i => i.State == Mode.Pending)) r.Set(null, "Check stopped. Click to retry.");
-        Controls(); Refresh(); Note("Check stopped. Click Retry or check again.", true);
+        Controls(); Refresh(checksOnly: true); Note("Check stopped. Retry from All images.", true);
     }
 
     async Task CheckRows(IEnumerable<Row> requested)
@@ -157,7 +157,7 @@ public partial class MainWindow : Window
         var ct = op.Token;
         Controls();
         foreach (var row in rows) row.Set();
-        Refresh();
+        Refresh(checksOnly: true);
         var feeds = new Feeds(ct, client: library.Client);
         int done = 0;
         Note($"Checking releases    ·    0 of {rows.Length}");
@@ -184,7 +184,7 @@ public partial class MainWindow : Window
                 {
                     done++;
                     Note($"Checking releases    ·    {done} of {rows.Length}");
-                    Refresh();
+                    Refresh(checksOnly: true);
                 }
             }
         }
@@ -197,7 +197,7 @@ public partial class MainWindow : Window
             {
                 checks = null;
                 if (rows.Length > 1 || lastCheck == "") lastCheck = DateTime.Now.ToShortTimeString();
-                Controls(); Refresh(); Ready();
+                Controls(); Refresh(checksOnly: true); Ready();
             }
         }
     }
@@ -219,7 +219,7 @@ public partial class MainWindow : Window
                 var total = d.TotalSize;
                 DriveName.Text = library.Display;
                 DriveName.ToolTip = library.Root;
-                Title = "DiscShelf Explore Preview   ·   " + library.Root;
+                Title = "DiscShelf   ·   " + library.Root;
                 DriveDot.Fill = Paint("#6CE2C5");
                 Space.Text = $"{free / 1073741824d:0.#} of {total / 1073741824d:0.#} GiB free";
                 Space.ToolTip = Library.Format(free) + " free of " + Library.Format(total);
@@ -228,7 +228,7 @@ public partial class MainWindow : Window
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        DriveName.Text = "No drive"; DriveDot.Fill = Paint("#A3B2C4"); Space.Text = "Choose a library"; Used.Width = 0; Title = "DiscShelf Explore Preview";
+        DriveName.Text = "No drive"; DriveDot.Fill = Paint("#A3B2C4"); Space.Text = "Choose a library"; Used.Width = 0; Title = "DiscShelf";
     }
 
     void BuildNav()
@@ -258,9 +258,7 @@ public partial class MainWindow : Window
             };
             b.Click += (_, _) =>
             {
-                bool leavingExplore = view == "explore" && key != "explore";
                 view = key; ResetFilters(); Refresh(true);
-                if (leavingExplore) CheckPending();
             };
             panel.Children.Add(b);
             navigation.Add(key, (b, count));
@@ -288,7 +286,7 @@ public partial class MainWindow : Window
     {
         silent = true; filter = "All statuses"; Search.Clear(); silent = false;
     }
-    void Refresh(bool top = false)
+    void Refresh(bool top = false, bool checksOnly = false)
     {
         if (silent) return;
         // Multiple monthly refreshes can resolve to one file in one folder.
@@ -315,8 +313,12 @@ public partial class MainWindow : Window
         }
         LibraryTable.Visibility = LibraryTools.Visibility = LibraryHeading.Visibility = Visible(!explore);
         ExplorePanel.Visibility = Visible(explore);
+        ExploreStopCheck.Visibility = Visible(explore && checks != null);
         if (explore)
         {
+            // Release results change the sidebar counts, not the catalog or
+            // ownership badges. Keep the user's cards and scroll position.
+            if (checksOnly) return;
             visible = [];
             Rows.ItemsSource = visible;
             RefreshExplore(top);

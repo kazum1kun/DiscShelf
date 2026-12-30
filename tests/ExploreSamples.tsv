@@ -250,6 +250,8 @@ ultra	ultramarine-45-live-anaconda-x86_64.iso
 ultra-gnome	ultramarine-gnome-45-live-anaconda-x86_64.iso
 ultra-niri	ultramarine-niri-45-live-anaconda-x86_64.iso
 ultra-xfce	ultramarine-xfce-45-live-anaconda-x86_64.iso
+unraid	unraid-installer-7.4.0-bundled.img.zip
+unraid-online	unraid-installer-7.4.0-online.img.zip
 vanilla	Vanilla-OS-3-stable-amd64.20261106.iso
 ventoy	ventoy-1.1.19-livecd.iso
 virt	alpine-virt-3.25.1-x86_64.iso

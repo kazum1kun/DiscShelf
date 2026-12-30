@@ -13,7 +13,7 @@
     <DebugType>embedded</DebugType>
     <AssemblyName>DiscShelf</AssemblyName>
     <Product>DiscShelf</Product>
-    <Version>1.6.0-preview.5</Version>
+    <Version>1.6.0</Version>
     <ApplicationIcon>DiscShelf.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

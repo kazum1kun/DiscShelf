@@ -10,8 +10,9 @@ public sealed record Product(string Id, string Title, string Edition, string Pat
     // Only the embedded catalog supplies feed names and publisher directory keys.
     internal string Feed { get; init; } = Id;
     internal string Variant { get; init; } = "";
-    internal bool Archive => Feed is "steamdeck" or "fyde";
-    internal bool CompareContent => Feed is "baz" or "baznv" or "bazdeck" or "bluefin" or "aurora" or "raku" or "pepper" or "nitrux";
+    internal bool Archive => Feed is "steamdeck" or "fyde" or "unraid";
+    internal bool Bazzite => Feed is "baz" or "baznv" or "bazdeck";
+    internal bool CompareContent => Bazzite || Feed is "bluefin" or "aurora" or "raku" or "pepper" or "nitrux";
     public Regex Matcher { get; } = new(@"^(?:" + Pattern + @")$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
 
     public string VersionOf(string name)
@@ -77,7 +78,9 @@ public static class Catalog
         new("pve","Proxmox VE","Installer", @"proxmox-ve_(?<v>[\d.]+-\d+)\.iso",PVE,"proxmox"),
         new("tails","Tails","DVD · amd64", @"tails-amd64-(?<v>[\d.]+)\.iso","https://tails.net/install/download-iso/","tails"),
         new("true","TrueNAS SCALE","Community · SCALE", @"TrueNAS-SCALE-(?<v>[\d.]+)\.iso","https://www.truenas.com/download/","truenas"),
-        new("unraid","Unraid Installer","Virtual disk · VHD", @"unraid-installer-(?<v>[\d.]+(?:-sp\.\d+)?)\.vhd","https://github.com/unraid/bootable-unraid-installer/releases","unraid"),
+        new("unraid","Unraid Installer","Bundled · Fixed VHD", UnraidInstaller.Pattern+@"(?:-bundled\.(?:vhd|img\.zip)|\.vhd)",UnraidInstaller.Site,"unraid"),
+        new("unraid-online","Unraid Installer","Online · Fixed VHD", UnraidInstaller.Pattern+@"-online\.(?:vhd|img\.zip)",UnraidInstaller.Site,"unraid") { Feed="unraid" },
+        new("unraid-iso","Unraid Installer ISO","Online · ISO", UnraidInstaller.Pattern+@"-online\.iso",UnraidInstaller.Site,"unraid"),
         new("gp","GParted Live","Live · amd64", @"gparted-live-(?<v>[\d.]+-\d+)-amd64\.iso","https://gparted.org/download.php","gparted"),
         new("grml","Grml","Full · amd64", @"grml-full-(?<v>\d{4}\.\d+)-amd64\.iso","https://grml.org/download/","grml"),
         new("macrium","Macrium Rescue","Custom rescue media", @"MacriumRescue[._-]*(?<v>[\d_]+)?\.iso","https://www.macrium.com/","macrium",false),

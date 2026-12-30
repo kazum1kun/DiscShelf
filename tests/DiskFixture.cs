@@ -28,17 +28,31 @@ internal static class DiskFixture
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(528),(uint)crc.Value);
         return image;
     }
-    public static byte[] Zip(byte[] raw)
+    public static byte[] Zip(byte[] raw, string? member=null)
     {
         using var buffer=new MemoryStream();
         using(var zip=new ZipArchive(buffer,ZipArchiveMode.Create,true))
         {
-            var file=zip.CreateEntry(Path.GetFileNameWithoutExtension(Fyde),CompressionLevel.NoCompression);
+            var file=zip.CreateEntry(member ?? Path.GetFileNameWithoutExtension(Fyde),CompressionLevel.NoCompression);
             file.LastWriteTime=new DateTimeOffset(2026,12,1,0,0,0,TimeSpan.Zero);
             using var entry=file.Open();
             entry.Write(raw);
         }
         return buffer.ToArray();
+    }
+    public static byte[] Bazzite(string stamp="2026051507445300")
+    {
+        var iso=new byte[2*1024*1024];
+        var pvd=iso.AsSpan(32768,2048);
+        "\u0001CD001\u0001"u8.CopyTo(pvd);
+        pvd.Slice(40,32).Fill(32);
+        "Bazzite-Live"u8.CopyTo(pvd[40..]);
+        BinaryPrimitives.WriteInt32LittleEndian(pvd[80..],iso.Length/2048);
+        BinaryPrimitives.WriteInt32BigEndian(pvd[84..],iso.Length/2048);
+        BinaryPrimitives.WriteInt16LittleEndian(pvd[128..],2048);
+        BinaryPrimitives.WriteInt16BigEndian(pvd[130..],2048);
+        System.Text.Encoding.ASCII.GetBytes(stamp).CopyTo(pvd[813..]);
+        return iso;
     }
     public static byte[] Bzip(byte[] raw)
     {

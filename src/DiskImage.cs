@@ -17,12 +17,20 @@ internal static class DiskImage
     internal static bool IsVhd(string name) => name.EndsWith(".vhd",StringComparison.OrdinalIgnoreCase);
     internal static bool IsSource(string name) =>
         (name.EndsWith(".bin.zip",StringComparison.OrdinalIgnoreCase) ||
+         name.EndsWith(".img.zip",StringComparison.OrdinalIgnoreCase) ||
          name.EndsWith(".img.bz2",StringComparison.OrdinalIgnoreCase)) &&
         name==Path.GetFileName(name) && Catalog.Identify(name).Archive;
 
+    internal static string MemberName(string name) => Catalog.Identify(name).Id switch
+    {
+        "unraid" => "install-user.img",
+        "unraid-online" => "install-user-minimal.img",
+        _ => Path.GetFileNameWithoutExtension(name)
+    };
+
     internal static string VhdName(string name)
     {
-        if (!IsSource(name)) throw new InvalidDataException("Choose a supported SteamOS or FydeOS disk archive.");
+        if (!IsSource(name)) throw new InvalidDataException("Choose a supported SteamOS, FydeOS or Unraid disk archive.");
         return name[..^8]+".vhd";
     }
 
@@ -34,7 +42,7 @@ internal static class DiskImage
     {
         if(data.Length<30 || !data.StartsWith("PK\x03\x04"u8) || (BinaryPrimitives.ReadUInt16LittleEndian(data[6..])&9)!=0) return null;
         int names=BinaryPrimitives.ReadUInt16LittleEndian(data[26..]), extra=BinaryPrimitives.ReadUInt16LittleEndian(data[28..]);
-        if(30+names+extra>data.Length || Encoding.UTF8.GetString(data.Slice(30,names))!=Path.GetFileNameWithoutExtension(name)) return null;
+        if(30+names+extra>data.Length || Encoding.UTF8.GetString(data.Slice(30,names))!=MemberName(name)) return null;
         long size=BinaryPrimitives.ReadUInt32LittleEndian(data[22..]);
         if(size==uint.MaxValue)
         {
@@ -162,18 +170,18 @@ internal static class DiskImage
         if(name.EndsWith(".zip",StringComparison.OrdinalIgnoreCase))
         {
             using var zip=new ZipArchive(archive,ZipArchiveMode.Read,true);
-            if(zip.Entries.Count!=1 || !zip.Entries[0].FullName.Equals(Path.GetFileNameWithoutExtension(name),StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Expected one matching FydeOS BIN in the ZIP.");
+            if(zip.Entries.Count!=1 || !zip.Entries[0].FullName.Equals(MemberName(name),StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Expected one matching disk image in the ZIP.");
             var entry=zip.Entries[0];
             if(!ValidSize(entry.Length) || expected!=null && expected!=entry.Length)
-                throw new InvalidDataException("Invalid FydeOS disk length or alignment.");
+                throw new InvalidDataException("Invalid disk length or alignment.");
             progressSize=expected=entry.Length;
             checkSpace(entry.Length+FixedVhd.FooterSize);
             stamp=entry.LastWriteTime.DateTime;
             var crc=new Crc32();
             using var disk=entry.Open();
             await Decode(disk,crc);
-            if(crc.Value!=entry.Crc32) throw new InvalidDataException("The FydeOS ZIP failed its CRC check.");
+            if(crc.Value!=entry.Crc32) throw new InvalidDataException("The disk ZIP failed its CRC check.");
         }
         else
         {

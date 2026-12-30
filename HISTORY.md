@@ -6,6 +6,7 @@ The signed tags from `v1.0.0` through `v1.3.1` each point to an imported source 
 
 | Tag | Build date | Changes |
 | --- | --- | --- |
+| `v1.6.0` | 2026-12-30 | Merged Explore with 108 projects, direct downloads and fixed VHD conversion. Added background library checks at startup, Bazzite build detection and Unraid installer updates. Drive transfers default to Unlimited. |
 | `v1.5.3` | 2026-12-30 | Enabled up to four connections for large ISO downloads, with automatic fallback to a single connection and verification of the assembled file. |
 | `v1.5.2` | 2026-12-30 | Included direct Windows downloads in batch updates with per-folder duplicate handling, mandatory Windows checksum checks and separate results for other downloads. Tested simulated January 2027 releases. |
 | `v1.5.1` | 2026-12-30 | Added direct Internet Archive downloads for matching Windows 11 and Server builds, selected Windows 10 media and 19 older ISOs. Kept the browser and local file options. |
@@ -18,5 +19,7 @@ The signed tags from `v1.0.0` through `v1.3.1` each point to an imported source 
 | `v1.0.0` | 2026-12-21 | Added library scanning, release checks, image updates, local replacement, Trash and restore. |
 
 The first snapshot contains the original application and test files plus the icon license. Later snapshots preserve the files from each release’s source ZIP. Their commit messages include the archive checksums. All five snapshots were built and tested offline during import.
+
+The Explore branch preserves five separately distributed preview snapshots based on 1.5.3. The author dates reflect the saved source ZIPs. Each import records the corresponding SHA-256. The signed 1.6.0 merge includes the final changes and tests.
 
 Use `git log --reverse --format=fuller` to inspect the dates and provenance, or `git diff v1.2.0 v1.3.0` to compare two releases.

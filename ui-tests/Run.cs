@@ -31,6 +31,18 @@ public partial class App : Application
 
 public partial class MainWindow
 {
+    sealed class SlowPublisher(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        public int Requests;
+        public TaskCompletionSource Respond = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Requests);
+            await Respond.Task.WaitAsync(ct);
+            return await base.SendAsync(request, ct);
+        }
+    }
+
     sealed class Fake(byte[] data) : HttpMessageHandler
     {
         public int Calls;
@@ -131,8 +143,16 @@ public partial class MainWindow
                 library = new Library(folder);
                 Row Example(string name, double gib, string version, string group="Linux")
                 {
-                    var demo = new Row(new DiskFile(Path.Combine(folder, group, name), group, name,
-                        (long)(gib * 1073741824), DateTime.UtcNow));
+                    var file = new DiskFile(Path.Combine(folder, group, name), group, name,
+                        (long)(gib * 1073741824), DateTime.UtcNow);
+                    if(file.Product.Bazzite)
+                    {
+                        var stable=new Row(file with { BazziteBuild=new DateTimeOffset(2026,5,15,7,44,53,TimeSpan.Zero) });
+                        stable.Set(new Release(version,name,"https://example.com/"+name,new string('0',64),Size:8075264000)
+                            { BazziteBuild=new DateTimeOffset(2026,12,29,20,40,55,TimeSpan.Zero) });
+                        return stable;
+                    }
+                    var demo = new Row(file);
                     if (demo.Product.Check)
                         demo.Set(new Release(version, name, "https://example.com/" + name, new string('0',64)));
                     return demo;
@@ -280,12 +300,13 @@ public partial class MainWindow
                 "Delete confirmation uses a distinct action color");
             Dismiss();
             ReviewUpdates([items[0]]);
-            Test((string)Speed().SelectedItem == "12 MiB/s" && OptionBox("Verify download").IsChecked==true &&
-                OptionBox("Verify drive copy").IsChecked==true,"Safe default controls");
-            Speed().SelectedItem = "Unlimited";
+            Test((string)Speed().SelectedItem == "Unlimited" && OptionBox("Verify download").IsChecked==true &&
+                OptionBox("Verify drive copy").IsChecked==true,"Unlimited by default with both verification options enabled");
+            Speed().SelectedItem = "12 MiB/s";
             await WindowsTheme(false);
             Test(!Palette.Dark && Dialog.Background==Palette.Get("Surface") && Speed().Foreground==Palette.Get("Ink")
-                && (string)Speed().SelectedItem=="Unlimited", "Auto follows a Windows change in an open dialog and keeps selections");
+                && (string)Speed().SelectedItem=="12 MiB/s", "Auto follows a Windows change in an open dialog and keeps selections");
+            Speed().SelectedItem = "Unlimited";
             await WindowsTheme(true);
             Test(Palette.Dark && OptionBox("Verify download").Foreground==Palette.Get("Ink") &&
                 ((Border)Preferences().Parent).Background==Palette.Get("Panel"), "Dark dialog, checkboxes and transfer card");
@@ -295,6 +316,8 @@ public partial class MainWindow
             Dismiss();
             Test(transferOptions == new TransferOptions(), "Dismissing a dialog does not silently change the settings");
             ReviewUpdates(items);
+            // Leave time to pause the small simulated copy even on a fast SSD.
+            Speed().SelectedItem="12 MiB/s";
             Toggle(Body.Children.OfType<CheckBox>().Single(c=>c.Content.ToString()!.StartsWith("Keep previous")));
             await Capture("review13");
             Run("Update 2");
@@ -326,6 +349,7 @@ public partial class MainWindow
             var row=items.Single(i=>i.File.Name==arch.Name);
             row.Set(newer); Refresh();
             ReviewUpdates([row]);
+            Test((string)Speed().SelectedItem=="12 MiB/s","The chosen drive cap survives a rescan in the same session");
             Speed().SelectedItem="Unlimited";
             Toggle(OptionBox("Verify download")); Toggle(OptionBox("Verify drive copy"));
             Run("Download to PC only");
@@ -566,6 +590,40 @@ public partial class MainWindow
                 !File.Exists(Path.Combine(winDir,february)) && File.Exists(Path.Combine(winDir,newer.Name)),
                 "Report a declined Windows request without replacing its ISO or blocking the next Linux update");
             Dismiss();
+            var bootRoot=Directory.CreateDirectory(Path.Combine(root,"Launch")).FullName;
+            var bootImage=Path.Combine(bootRoot,"memtest86-12.0.1001.iso");
+            File.WriteAllText(bootImage,"existing installer");
+            File.WriteAllText(Path.Combine(bootRoot,"custom.iso"),"manual");
+            var slowPublisher=new SlowPublisher(new MemTestFixture());
+            using var startupClient=new HttpClient(slowPublisher);
+            library=new Library(bootRoot,()=>"test-volume") { Client=startupClient, DownloadFolder=Path.Combine(root,"StartupCache") };
+            transferOptions=new();
+            await Start(bootRoot,choose:true,preserve:true,openExplore:true);
+            await Until(()=>slowPublisher.Requests==1);
+            Test(ExplorePanel.IsVisible && ExploreCards.IsEnabled && ExploreStopCheck.IsVisible &&
+                !Working && checks!=null && Footer.Text.Contains("0 of 1"),
+                "Explore opens while just the supported local image is checked in the background");
+            ExploreSearch.Text="Alpine";
+            var matchingCards=ExploreCards.ItemsSource;
+            await Capture("explore-checking");
+            slowPublisher.Respond.SetResult();
+            await Until(()=>checks==null);
+            Test(view=="explore" && ExploreSearch.Text=="Alpine" && ExploreCards.ItemsSource==matchingCards &&
+                navigation["updates"].count.Text=="1" && !ExploreStopCheck.IsVisible && Footer.Text.StartsWith("Last checked"),
+                "Results update the sidebar and leave the Explore search and cards intact");
+            Click(navigation["updates"].button);
+            Test(visible.Single().File.FullName==bootImage && checks==null && slowPublisher.Requests==2 &&
+                File.ReadAllText(bootImage)=="existing installer", "Opening Updates uses the completed check without downloading an installer");
+            Click(navigation["explore"].button);
+            ExploreSearch.Clear();
+            slowPublisher.Respond=new(TaskCreationOptions.RunContinuationsAsynchronously);
+            items.Clear();
+            await Start(bootRoot,preserve:true);
+            await Until(()=>slowPublisher.Requests==3);
+            Click(ExploreStopCheck);
+            Click(navigation["all"].button);
+            Test(checks==null && items.Count(i=>i.State==Mode.Error)==1 && slowPublisher.Requests==3,
+                "Stopping a check in Explore stays stopped after navigating");
             var exploreRoot=Directory.CreateDirectory(Path.Combine(root,"NewLibrary")).FullName;
             var linuxFolder=Directory.CreateDirectory(Path.Combine(exploreRoot,"Linux")).FullName;
             var exploreFake=new Fake(bytes);
@@ -574,6 +632,8 @@ public partial class MainWindow
             library=new Library(exploreRoot,()=>"test-volume") { Client=exploreHttp, DownloadFolder=Path.Combine(root,"ExploreCache") };
             transferOptions=library.Options=new TransferOptions(0,true,true);
             await Start(exploreRoot, choose:true, preserve:true, openExplore:true);
+            Test(checks==null && exploreFake.Calls==0 && !ExploreStopCheck.IsVisible,
+                "An empty library starts Explore without publisher requests");
             ExploreCard[] Cards()=>ExploreCards.Items.Cast<ExploreCard>().ToArray();
             void PickProject(string title)
             {
@@ -582,8 +642,8 @@ public partial class MainWindow
                 var presenter=(ContentPresenter)ExploreCards.ItemContainerGenerator.ContainerFromItem(card);
                 Click((Button)VisualTreeHelper.GetChild(presenter,0));
             }
-            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==107 &&
-                Cards().Sum(c=>c.Entry.Editions.Length)==267 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
+            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==108 &&
+                Cards().Sum(c=>c.Entry.Editions.Length)==269 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
                 "Explore groups editions by project and uses the embedded artwork");
             ExploreCollection.SelectedItem="New to Explore";
             Test(Cards().Length==29 && Cards().All(c=>c.Entry.NewToExplore) &&
@@ -598,7 +658,8 @@ public partial class MainWindow
             Test(Cards().Single().EditionText.StartsWith("Minimal"),"Find PikaOS Minimal by edition");
             ExploreSearch.Clear();
             ExploreCollection.SelectedItem="Fixed VHDs";
-            Test(Cards().Length==2 && Cards().All(c=>c.Entry.Archive),"Separate fixed VHD downloads from ISOs");
+            Test(Cards().Length==3 && Cards().All(c=>c.Entry.Archive) && Cards().Any(c=>c.Entry.Title=="Unraid Installer"),
+                "Separate fixed VHD downloads from ISOs");
             ExploreCollection.SelectedItem="ISO images";
             Test(Cards().Length==105 && Cards().Sum(c=>c.Entry.Editions.Length)==263,"Filter by ISO format");
             ExploreCollection.SelectedIndex=0;
@@ -609,7 +670,7 @@ public partial class MainWindow
             ExploreSearch.Text="Alpine";
             Test(ExploreEmpty.IsVisible && Cards().Length==0,"Search works alongside categories");
             ExploreResetClick(this,new RoutedEventArgs());
-            Test(ExploreFamily.SelectedIndex==0 && ExploreCollection.SelectedIndex==0 && Cards().Length==107,"Clear filters resets family and collection");
+            Test(ExploreFamily.SelectedIndex==0 && ExploreCollection.SelectedIndex==0 && Cards().Length==108,"Clear filters resets family and collection");
             ExploreSearch.Text="Debian Live Xfce";
             Test(Cards().Single(c=>c.Entry.Title=="Debian").EditionText=="Live · Xfce","Show the matching desktop before opening a project");
             ExploreSearch.Text="Alpine Virtual";
@@ -758,6 +819,8 @@ public partial class MainWindow
             var localZip=Path.Combine(exploreRoot,DiskFixture.Fyde);
             File.WriteAllBytes(localZip,diskZip);
             var localArchive=new Row(DiskFile.Read(localZip));
+            localArchive.Set(fyde with { AsVhd=false });
+            items.Add(localArchive);
             Details(localArchive);
             Click(Body.Children.OfType<Button>().Single(b=>b.Content.ToString()=="Convert to fixed VHD…"));
             Test(Body.Children.OfType<CheckBox>().Single().IsChecked==true &&
@@ -766,6 +829,49 @@ public partial class MainWindow
             Run("Copy to library");
             await Until(()=>!Working && File.Exists(Path.Combine(exploreRoot,fyde.TargetName)));
             Test(File.Exists(localZip) && diskHttp.Calls==1,"Local conversion leaves the original archive untouched without redownloading");
+            var builds=Directory.CreateDirectory(Path.Combine(root,"BuildDates")).FullName;
+            var timestamp=new DateTimeOffset(2026,12,29,20,40,55,TimeSpan.Zero);
+            Row Bazzite(string name, string date, long size)
+            {
+                var path=Path.Combine(builds,name);
+                File.WriteAllBytes(path,DiskFixture.Bazzite(date));
+                var row=new Row(DiskFile.Read(path) with { Length=size });
+                row.Set(new Release("Stable",name,"https://download.bazzite.gg/"+name,sha,Size:size){ BazziteBuild=timestamp });
+                return row;
+            }
+            var amd=Bazzite("bazzite-stable-live-amd64.iso","2026051507445300",8075264000);
+            var nv=Bazzite("bazzite-nvidia-open-stable-live-amd64.iso","2026051507461100",8785813504);
+            var deckIso=Bazzite("bazzite-deck-stable-live-amd64.iso","2026122920405500",8930091008);
+            Test(amd.Bulk && nv.Bulk && amd.Local=="2026-05-15" && amd.Latest=="2026-12-29" &&
+                deckIso.State==Mode.Current && deckIso.CanVerify && !deckIso.Bulk,
+                "Older stable builds join Update all and a matching Bazzite build stays current");
+            var checkRelease=deckIso.Remote!;
+            deckIso.Set(checkRelease with {BazziteBuild=timestamp.AddSeconds(-1)});
+            Test(deckIso.State==Mode.Ahead && !deckIso.CanInstall,"Block a Bazzite downgrade even on the same day");
+            deckIso.Set(checkRelease with {BazziteBuild=null});
+            Test(deckIso.State==Mode.Compare && !deckIso.Bulk,"Missing Bazzite build information falls back to a checksum comparison");
+            deckIso.Set(checkRelease with {Size=checkRelease.Size+1});
+            Test(deckIso.State==Mode.Different && !deckIso.Bulk,"A size mismatch at the same build needs individual review");
+            deckIso.Set(checkRelease);
+            const string legacyName="unraid-installer-7.3.2-sp.1.vhd";
+            var unraid=new Row(new DiskFile(Path.Combine(builds,legacyName),"Specialty",legacyName,2202010112,DateTime.UtcNow));
+            const string unraidName="unraid-installer-7.4.0-bundled.img.zip";
+            unraid.Set(new Release("7.4.0",unraidName,UnraidInstaller.Site+"/download/Installer-7.4.0/"+unraidName,
+                sha,Size:1410816972){ AsVhd=true, DiskBytes=2186280960 });
+            items=[amd,nv,deckIso,unraid];
+            view="updates"; ResetFilters(); BuildNav(); Controls(); Refresh();
+            Test(BulkRows().Count==3 && unraid.Bulk && unraid.Local=="7.3.2-sp.1" &&
+                unraid.Remote!.TargetName=="unraid-installer-7.4.0-bundled.vhd",
+                "Unraid keeps the full service pack version and joins the Bazzite installer updates");
+            Click(Batch);
+            Test(Summary().Contains("always saved in Trash") && Summary().Contains("other selected originals") &&
+                Actions.Children.OfType<Button>().Any(b=>b.Content.ToString()=="Update 3"),"Review three installer updates with protected Unraid backups");
+            await Capture("installer-updates",Dialog);
+            Dismiss();
+            ReviewUpdates([unraid]);
+            Test(Body.Children.OfType<CheckBox>().Single() is { IsChecked:true,IsEnabled:false },
+                "Protect an Unraid installer with persistent data during an individual update");
+            Dismiss();
             var restored = new MainWindow(appearanceFile, () => false);
             Test(restored.DarkTheme.IsChecked==true && Palette.Dark && restored.CanvasRoot.Background==Palette.Get("Canvas"),
                 "A new window launches directly in saved dark mode");

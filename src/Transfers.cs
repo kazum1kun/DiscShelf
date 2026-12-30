@@ -185,6 +185,9 @@ public partial class MainWindow
         if (Working || library == null || queue.Count == 0) return;
         var lib = library;
         var options = lib.Options;
+        // Drive installs resume pending checks through the rescan. PC-only
+        // downloads leave the library in place, so resume them explicitly.
+        var interrupted = pcOnly && checks != null ? items.Where(i => i.State == Mode.Pending).ToArray() : [];
         var op = BeginTransfer();
         var issues = new List<string>();
         var completed = new List<Installed>();
@@ -260,6 +263,7 @@ public partial class MainWindow
         }
         finally { EndTransfer(); }
         if (!pcOnly) await RefreshAfterTransfer(lib);
+        else if (interrupted.Length > 0) _ = CheckRows(interrupted);
         bool newImage = queue.Count == 1 && queue[0].row == null && queue[0].release.ExploreId != null;
         ShowDialog(driveFault ? "Drive connection lost" : pcOnly ? "PC download report" :
             newImage ? (completed.Count == 1 && issues.Count == 0 ? "Image added" : "Download report") :

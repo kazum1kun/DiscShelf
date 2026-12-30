@@ -106,6 +106,7 @@ internal static class ExploreCatalog
         new("Server", "Debian", "pdm", "Manage multiple Proxmox environments from a central console."),
         new("Server", "Enterprise Linux", "xcp", "Run virtual machines on a dedicated Xen virtualization host."),
         new("Server", "Debian", "true", "Build a dedicated network storage server with ZFS."),
+        new("Server", "Other systems", "unraid", "Install Unraid from a bundled disk or download the OS during setup."),
         new("Server", "Debian", "omv", "Turn a spare PC into a network file server with a web interface."),
         new("Security", "Debian", "tails", "A privacy-focused live environment that uses Tor."),
         new("Security", "Debian", "kali", "Choose a standard installer, net installer or Purple edition."),

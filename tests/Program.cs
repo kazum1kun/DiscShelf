@@ -14,7 +14,11 @@ else if (args.Length == 1 && args[0] == "--explore-trisquel-live")
 else if (args.Length == 1 && args[0] == "--explore-mini-live")
     await Tests.ExploreInstallLive("ub-mini");
 else if (args.Length == 1 && args[0] == "--fyde-vhd-live")
-    await Tests.FydeLive();
+    await Tests.FixedVhdLive("fyde-iris");
+else if (args.Length == 1 && args[0] == "--unraid-vhd-live")
+    await Tests.FixedVhdLive("unraid");
+else if (args.Length == 1 && args[0] == "--unraid-online-live")
+    await Tests.FixedVhdLive("unraid-online");
 else if (args.Length == 1 && args[0] == "--memtest-live")
     await Tests.MemTestLive();
 else if (args.Length == 1 && args[0] == "--windows-live")

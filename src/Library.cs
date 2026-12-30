@@ -11,10 +11,13 @@ public sealed record DiskFile(string FullName, string Folder, string Name, long 
     public Product Product { get; } = Catalog.Identify(Name);
     public string DirectoryName => Path.GetDirectoryName(FullName)!;
     public string Version => Product.VersionOf(Name);
+    public DateTimeOffset? BazziteBuild { get; init; }
     public static DiskFile Read(string path, string folder = "", string? original = null, bool partial = false)
     {
         var f = new FileInfo(path);
-        return new(f.FullName, folder, original ?? f.Name, f.Length, f.LastWriteTimeUtc, original != null, partial);
+        var file = new DiskFile(f.FullName, folder, original ?? f.Name, f.Length, f.LastWriteTimeUtc, original != null, partial);
+        return original == null && file.Product.Bazzite && !f.Attributes.HasFlag(FileAttributes.ReparsePoint)
+            ? file with { BazziteBuild = BazziteIso.ReadLocal(f.FullName) } : file;
     }
     public void Check()
     {
@@ -36,8 +39,7 @@ public sealed partial class Library
     static readonly Regex Part = new(@"^[a-f0-9]{32}\.part$");
     public static readonly string[] Types = [".iso", ".vhd", ".vhdx", ".img"];
     public static bool IsImage(string name) => Types.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase) ||
-        ((name.EndsWith(".bin.zip", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".img.bz2",StringComparison.OrdinalIgnoreCase)) &&
-         Catalog.Identify(Path.GetFileName(name)).Archive);
+        DiskImage.IsSource(Path.GetFileName(name));
     public string Root { get; }
     public DriveInfo Drive { get; }
     public uint Serial { get; }
@@ -266,9 +268,9 @@ public sealed partial class Library
                 stream.Position=0;
                 using (var zip=new System.IO.Compression.ZipArchive(stream,System.IO.Compression.ZipArchiveMode.Read,true))
                 {
-                    if (Catalog.Identify(name).Feed!="fyde" || zip.Entries.Count!=1 ||
-                        !Same(zip.Entries[0].FullName, Path.GetFileNameWithoutExtension(name)) || zip.Entries[0].Length < 1_048_576)
-                        throw new InvalidDataException("The ZIP does not contain the expected FydeOS disk image.");
+                    if (!DiskImage.IsSource(name) || zip.Entries.Count!=1 ||
+                        !Same(zip.Entries[0].FullName, DiskImage.MemberName(name)) || zip.Entries[0].Length < 1_048_576)
+                        throw new InvalidDataException("The ZIP does not contain the expected disk image.");
                 }
                 break;
             case ".bz2":
