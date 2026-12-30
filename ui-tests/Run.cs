@@ -102,6 +102,19 @@ public partial class MainWindow
         }
         try
         {
+            // Use the actual embedded resources, including every edition that
+            // shares a logo, so a missing key cannot silently ship as initials.
+            var missing = Catalog.Known.Where(p => BrandIcon.Find(p.Icon) switch
+            {
+                { Shape: { } g } => !g.IsFrozen || g.GetArea() <= 0,
+                { Picture: { } image } => !image.IsFrozen || image.PixelWidth < 16 || image.PixelHeight < 16,
+                _ => true
+            }).Select(p => p.Id).ToList();
+            Test(missing.Count==0, $"All {Catalog.Known.Length} editions have usable embedded logos" +
+                (missing.Count==0 ? "" : " (missing " + string.Join(", ", missing) + ")"));
+            var custom = new Row(new DiskFile(Path.Combine(folder, "custom.iso"), "Other", "custom.iso", 1, DateTime.UtcNow));
+            Test(custom.Monogram=="ISO" && custom.Picture==null && custom.Symbol==null,
+                "Unknown media keeps a neutral fallback");
             Test(AutoTheme.IsChecked == true && !Palette.Dark && !File.Exists(appearanceFile),
                 "First launch follows Windows without writing a setting");
             File.WriteAllText(appearanceFile, "invalid");
@@ -114,7 +127,8 @@ public partial class MainWindow
                 {
                     var demo = new Row(new DiskFile(Path.Combine(folder, group, name), group, name,
                         (long)(gib * 1073741824), DateTime.UtcNow));
-                    demo.Set(new Release(version, name, "https://example.com/" + name, new string('0',64)));
+                    if (demo.Product.Check)
+                        demo.Set(new Release(version, name, "https://example.com/" + name, new string('0',64)));
                     return demo;
                 }
                 items = [
@@ -139,6 +153,29 @@ public partial class MainWindow
                 await Capture("light13");
                 DarkTheme.IsChecked=true;
                 await Capture("dark13");
+                var originalHeight = Height;
+                Height = 1100;
+                items = [
+                    Example("backbox-9-desktop-amd64.iso",4.2,"9"),
+                    Example("bazzite-nvidia-open-stable-live-amd64.iso",7.67,"Stable"),
+                    Example("cachyos-desktop-linux-260809.iso",2.97,"261123"),
+                    Example("debian-13.1.0-amd64-netinst.iso",0.76,"13.1.0"),
+                    Example("Fedora-KDE-Desktop-Live-44-1.7.x86_64.iso",3.14,"45-1.4"),
+                    Example("gentoo-livegui-amd64-20260906T170102Z.iso",4.43,"20261220.170102"),
+                    Example("gparted-live-1.8.1-6-amd64.iso",0.6,"1.8.1-6","Utilities"),
+                    Example("grml-full-2026.09-amd64.iso",1.1,"2026.12","Utilities"),
+                    Example("MacriumRescue._10_0_8843.iso",0.99,"","Utilities"),
+                    Example("memtest86-11.7.iso",0.02,"","Utilities"),
+                    Example("MX-25.2_Xfce_ahs_x64.iso",2.99,"25.4"),
+                    Example("systemrescue-13.02-amd64.iso",1.2,"13.02","Utilities")
+                ];
+                BuildNav(); Refresh();
+                Test(items.All(r => r.Monogram=="" && (r.Picture!=null || r.Symbol!=null)),
+                    "Representative filenames render artwork instead of initials");
+                await Capture("logosDark");
+                LightTheme.IsChecked=true;
+                await Capture("logosLight");
+                Height = originalHeight;
                 AutoTheme.IsChecked=true;
             }
             var bytes = new byte[6 * 1024 * 1024];

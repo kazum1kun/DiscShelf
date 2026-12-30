@@ -14,5 +14,6 @@
     <Page Include="../src/MainWindow.xaml" Link="MainWindow.xaml"/>
     <Resource Include="../src/DiscShelf.ico" Link="DiscShelf.ico"/>
     <EmbeddedResource Include="../src/Icons.json" LogicalName="DiscShelf.Icons.json"/>
+    <EmbeddedResource Include="../src/Logos/*.png" LogicalName="DiscShelf.Logos.%(Filename)%(Extension)"/>
   </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-# DiscShelf 1.3
+# DiscShelf 1.3.1
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -85,4 +85,17 @@ Product patterns live in `src/Catalog.cs`, release checks in `src/Feeds.cs` and 
 
 ## Artwork
 
+DiscShelf includes its logos in the executable. They work offline and are selected by filename through the product catalog. Multiple editions can share one logo. Unrecognized images get a generic badge. The UI tests check that every catalog entry has a usable logo.
+
 Several product marks come from [Simple Icons](https://github.com/simple-icons/simple-icons) version 15. The collection’s CC0 text is included in `Simple-Icons-LICENSE.md`. Individual sources are listed in `src/Icons.json`. Product names and logos belong to their respective owners.
+
+The additional vector marks retain the following credits and terms from the Simple Icons metadata. The app renders them at the list size and adjusts the display colors for contrast.
+
+| Project | Artwork |
+| --- | --- |
+| [Debian](https://www.debian.org/logos/) | Debian Open Use Logo, Software in the Public Interest, Inc., [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| [Fedora](https://docs.fedoraproject.org/en-US/project/brand/) | Fedora Project, [brand guidance](https://fedoraproject.org/wiki/Legal:Trademark_guidelines) |
+| [Gentoo](https://wiki.gentoo.org/wiki/Project:Artwork/Artwork) | Gentoo Foundation, [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
+| [MX Linux](https://mxlinux.org/art/) | MX Linux, [GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html). The vector source is in `src/Icons.json`. |
+
+The PNG files in `src/Logos` are small display copies of icons from BackBox, Bazzite, CachyOS, GParted, Grml, Macrium and SystemRescue. The PassMark MemTest86 logo comes from a [copy hosted by Le Crabe Info](https://lecrabeinfo.net/app/uploads/2022/02/memtest86-logo-62138ff9f4169.png). Each file's source URL appears beside its entry in `src/Icons.json`.

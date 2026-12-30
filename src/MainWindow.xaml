@@ -158,6 +158,7 @@
                                                     <Border Background="{Binding Tint}" Width="36" Height="36" CornerRadius="9" HorizontalAlignment="Left">
                                                         <Grid>
                                                             <Path Width="23" Height="23" Stretch="Uniform" Data="{Binding Symbol}" Fill="{Binding Brand}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                            <Image Width="25" Height="25" Stretch="Uniform" Source="{Binding Picture}" RenderOptions.BitmapScalingMode="HighQuality"/>
                                                             <TextBlock HorizontalAlignment="Center" FontSize="14" FontWeight="Bold" Text="{Binding Monogram}" Foreground="{Binding Brand}"/>
                                                         </Grid>
                                                     </Border>

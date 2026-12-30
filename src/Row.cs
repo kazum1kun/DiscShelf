@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using System.ComponentModel;
@@ -119,6 +118,7 @@ public sealed class Row : INotifyPropertyChanged
     }
 
     public Geometry? Symbol { get; }
+    public ImageSource? Picture { get; }
     public string Monogram { get; } = "";
     readonly Color originalBrand;
     public SolidColorBrush Brand { get; private set; } = null!;
@@ -127,20 +127,15 @@ public sealed class Row : INotifyPropertyChanged
     {
         var color = Palette.Logo(originalBrand);
         Brand = new SolidColorBrush(color);
-        Tint = new SolidColorBrush(Color.FromArgb((byte)(Palette.Dark ? 34 : 23), color.R, color.G, color.B));
+        // The navy details in this full-color mark disappear on dark surfaces.
+        var tint = Palette.Dark && Product.Icon == "memtest86"
+            ? Color.FromRgb(0xED, 0xE5, 0xD6)
+            : Color.FromArgb((byte)(Palette.Dark ? 34 : 23), color.R, color.G, color.B);
+        Tint = new SolidColorBrush(tint);
         Brand.Freeze();
         Tint.Freeze();
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
     }
-    sealed record Logo(string Color, string Path);
-    static Dictionary<string, Logo> Logos()
-    {
-        using var json = typeof(Row).Assembly.GetManifestResourceStream("DiscShelf.Icons.json");
-        var brands = JsonSerializer.Deserialize<Dictionary<string, Logo>>(json!)!;
-        brands.Add("windows", new("1571CC", "M0 0 H11 V11 H0 Z M13 0 H24 V11 H13 Z M0 13 H11 V24 H0 Z M13 13 H24 V24 H13 Z"));
-        return brands;
-    }
-    static readonly Dictionary<string, Logo> logos = Logos();
     public Row(DiskFile f)
     {
         File = f;
@@ -153,46 +148,15 @@ public sealed class Row : INotifyPropertyChanged
         if (p.Id == "ubuntu" && int.TryParse(f.Version.Split('.')[0], out int yr) && yr % 2 == 0 && f.Version.Contains(".04")) detail = "Desktop LTS · amd64";
         if (p.Id == "other" || f.Trashed) detail = f.Partial ? "Incomplete" : f.Trashed ? f.Name : f.Folder + "  ·  " + p.Edition;
         Detail = detail;
-        string hex = p.Id switch
-        {
-            "fed" or "fedwork" => "29569A",
-            "gentoo" => "66509D",
-            "mx" => "344B68",
-            "cach" => "127E80",
-            "back" => "236D99",
-            "baz" or "baznv" or "bazdeck" => "6650CE",
-            "macrium" => "2C6DB0",
-            "mem" => "B04A52",
-            "gp" => "785EA0",
-            "rescue" => "B74853",
-            "debian" or "debdvd" => "B42857",
-            _ => "456584"
-        };
-        if (logos.TryGetValue(p.Icon, out var logo))
-        {
-            try { Symbol = Geometry.Parse("F1 " + logo.Path); Symbol.Freeze(); } catch (FormatException) { }
-            hex = logo.Color;
-        }
-        if (Symbol == null)
-            Monogram = p.Id switch
-            {
-                "fed" or "fedwork" => "f",
-                "baz" or "baznv" or "bazdeck" => "B",
-                "mx" => "MX",
-                "back" => "BB",
-                "cach" => "C",
-                "gentoo" => "G",
-                "gp" => "GP",
-                "macrium" => "M",
-                "mem" => "86",
-                "rescue" => "SR",
-                "grml" => "gr",
-                "other" => f.Partial ? "…" : "ISO",
-                _ => Title[..1]
-            };
+        var logo = BrandIcon.Find(p.Icon);
+        Symbol = logo?.Shape;
+        Picture = logo?.Picture;
+        if (logo == null)
+            Monogram = f.Partial ? "…" : p.Id == "other" ? "ISO" : Title[..1];
         var brand = "#" + (p.Icon switch
         {
             "almalinux" => "303B56",
+            "mxlinux" => "344B68",
             "linuxmint" => "539931",
             "popos" => "1E8A99",
             "manjaro" => "0D9375",
@@ -202,7 +166,7 @@ public sealed class Row : INotifyPropertyChanged
             "nobaralinux" => "396AB3",
             "truenas" => "147EA5",
             "solus" => "386790",
-            _ => hex
+            _ => logo?.Color ?? "456584"
         });
         originalBrand = (Color)ColorConverter.ConvertFromString(brand);
         RefreshColors();
