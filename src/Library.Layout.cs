@@ -16,7 +16,7 @@ public sealed partial class Library
     internal static void EnsureContiguous(string path)
     {
         const uint getRetrievalPointers = 0x00090073;
-        const string advice = "The existing images are unchanged. Try uploading the PC copy with iODD VHD Tool++ or choose the ISO.";
+        const string advice = "The existing images are unchanged. Free a larger contiguous area or use iODD VHD Tool++ to transfer the PC copy.";
         using var file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         long start = 0;
         byte[] layout = new byte[16 + 64 * 16];

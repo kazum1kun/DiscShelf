@@ -27,6 +27,13 @@ section{display:grid;gap:26px;grid-template-columns:1fr 1fr}
 footer{margin:20px 0;padding:16px 0;border-top:1px solid #d5e0e8}
 strong{font-weight:600}
 a{color:#086b99}
+#catalog details{border-top:1px solid #8598aa50;padding:10px 0}
+#catalog summary{cursor:pointer;font-weight:600}
+#catalog small{opacity:.83;margin-left:8px;font-weight:400}
+#catalog dl{margin:0 0 4px 20px}
+#catalog dt{font-weight:600;margin:13px 0 1px}
+#catalog dd{margin:0;font-size:15px}
+#catalog dd span{display:block;opacity:.84;font-size:14px}
 @media screen and (prefers-color-scheme:dark){
   a{color:#89c5ff}
   body{background:#0e1520;color:#edf3fc}
@@ -40,10 +47,278 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.5.3<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.6.0<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
-<p>Connect the drive and open <strong>DiscShelf-1.5.3.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives. DiscShelf reads image filenames and checks available releases. Nothing is written to the drive until you confirm.</p>
+<p>Connect the drive and open <strong>DiscShelf.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives.</p>
+<p>DiscShelf opens in <strong>Explore</strong> and checks the supported images in your library in the background. Follow progress at the bottom of the window or select <strong>Stop checking</strong>. The <strong>Updates</strong> count changes as results arrive. Review the list before starting any transfers.</p>
+<div class="panel">
+<h2>Find a new distro</h2>
+<p>Explore has <a href="#catalog">108 projects</a>. All offer direct downloads. Browse <strong>263 ISOs</strong> and <strong>6 fixed VHD choices</strong> for 64-bit PCs. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
+<p><strong>New to Explore</strong> shows 29 recent additions. Choose <strong>Now direct</strong> for eight projects that recently gained in-app downloads. <strong>Popular</strong> shows 25 projects based on <a href="https://distrowatch.com/dwres.php?resource=popularity">DistroWatch page views</a> over the three months to 30 December 2026. This snapshot measures reader interest. DiscShelf checks current releases separately.</p>
+<p>Use <strong>Not on drive</strong> to see direct downloads for projects with no editions already present. The cards show how many editions you have. Browsing the catalog works offline. A link in each edition’s details opens the publisher’s website.</p>
+<img src="explore.png" alt="The eight projects in Now direct, including SteamOS, FydeOS and GNOME OS">
+<p>Open a card to check the release and verification options. Choose the edition and destination folder. <strong>Download to PC only</strong> saves the file for later. <strong>Add to drive</strong> uses a cached download when available and copies the file into your library.</p>
+<h3>Update Bazzite and Unraid installers</h3>
+<p><a href="https://bazzite.gg/">Bazzite</a> reuses its ISO filenames. DiscShelf compares the build dates inside the images for AMD / Intel, NVIDIA Open and Deck. Newer builds appear in <strong>Updates</strong>. Use the checksum comparison in the image details to check the entire ISO or review an unreadable build date.</p>
+<p>For <a href="https://github.com/unraid/bootable-unraid-installer/releases">Unraid Installer</a>, choose <strong>Explore → Fixed VHDs</strong>. <strong>Bundled</strong> includes the OS payload. <strong>Online</strong> downloads it during setup. Older VHDs with no edition in the filename upgrade to Bundled. Later updates keep the selected edition and format, including service packs.</p>
+<p>Unmount the installer before updating. DiscShelf always saves the previous Unraid VHD in <strong>Trash</strong>. The new VHD starts with fresh settings. Check the old disk for persistent data before emptying Trash.</p>
+<h3>SteamOS and FydeOS on iODD</h3>
+<p>Select <strong>Explore → Fixed VHDs</strong>, open SteamOS or FydeOS and leave <strong>Save as</strong> set to <strong>Fixed VHD · iODD virtual USB</strong>. For FydeOS, choose your PC’s graphics hardware. For SteamOS, read and accept Valve’s terms before downloading.</p>
+<p><strong>Download to PC only</strong> and <strong>Add to drive</strong> both create a VHD automatically. DiscShelf checks the archive and preserves the disk partitions. Select <strong>Original archive</strong> to keep the compressed file for another imaging tool.</p>
+<p>Allow space for the archive and the expanded disk together on your PC. FydeOS can show both sizes in advance. SteamOS checks space as it expands. You can pause and cancel extraction. If the transfer fails, a completed VHD stays on the PC for the retry.</p>
+<p>Mount the VHD as a virtual USB drive on your <a href="https://help.iodd.kr/product-reference-wiki/iodd-mini">iODD Mini</a> and choose it in the computer’s boot menu. The iODD needs a contiguous file. DiscShelf checks this before completing the copy. Boot support depends on the target hardware.</p>
+<p>Already downloaded an archive? Open its library row and select <strong>Convert to fixed VHD…</strong> or drag it onto DiscShelf. Use the original publisher filename. The original stays in place. Future updates keep each file in its existing format. FydeOS VHDs can join <strong>Update all</strong>. SteamOS needs individual approval.</p>
+<h3>How are downloads checked?</h3>
+<p><strong>Slackware</strong> and <strong>FydeOS</strong> provide a SHA-256 checksum. Pick the FydeOS edition for your graphics hardware. The FydeOS checksum applies to the ZIP. DiscShelf checks the expected BIN and its CRC during extraction. A local SHA-256 tracks the generated VHD separately.</p>
+<p><strong>BigLinux</strong>, <strong>Q4OS</strong> and <strong>PCLinuxOS</strong> provide MD5 for detecting transfer errors. It cannot establish authenticity. <strong>GNOME OS</strong> and <strong>SteamOS</strong> lack a usable publisher checksum here. DiscShelf checks the bzip2 stream during conversion.</p>
+<p><strong>PikaOS</strong> offers Full and Minimal ISOs. If the server blocks the release check, DiscShelf shows a catalog build dated 30 December 2026. A newer release may exist. If the SHA-256 file is blocked, review the limited checks before downloading.</p>
+<p>Downloads with limited verification require individual confirmation and stay out of <strong>Update all</strong>. DiscShelf checks the source, size and format, plus MD5 where available or a server file identifier otherwise. It saves a local SHA-256 to detect changes before reusing the PC copy. Keep this file alongside its download.</p>
+<p>Review aerynOS alpha and KDE Linux testing releases individually. Update all skips these builds. Projects such as Aurora and RakuOS reuse filenames. DiscShelf offers a checksum comparison when the filename cannot tell you which copy is newer.</p>
+<p>If an edition is already present, choose <strong>Show in library</strong> to see its update status.</p>
+</div>
+<div id="catalog" class="panel">
+<h2>Explore by family</h2>
+<p>Open a family to see its projects and editions. Project names link to publisher pages or mirrors. Use Explore in DiscShelf to download an image.</p>
+<!-- catalog start -->
+<details><summary>Arch<small>13 projects · 37 ISOs · 1 fixed VHD</small></summary><dl>
+<dt><a href="https://archlinux.org/download/">Arch Linux</a><small>Desktop</small></dt>
+<dd>A rolling release with a hands-on, command-line installation.<span>Live &#183; x86_64</span></dd>
+<dt><a href="https://archcraft.io/download.html">Archcraft</a><small>Desktop</small></dt>
+<dd>A minimalist Arch desktop with preconfigured window managers.<span>Live &#183; x86_64</span></dd>
+<dt><a href="https://artixlinux.org/download.php">Artix Linux</a><small>Lightweight</small></dt>
+<dd>An Arch alternative with OpenRC, runit, dinit or s6.<span>Community Qt &#183; OpenRC &nbsp; / &nbsp; Community GTK &#183; OpenRC &nbsp; / &nbsp; KDE Plasma &#183; OpenRC &nbsp; / &nbsp; Xfce &#183; OpenRC &nbsp; / &nbsp; Cinnamon &#183; OpenRC &nbsp; / &nbsp; LXQt &#183; OpenRC &nbsp; / &nbsp; MATE &#183; OpenRC &nbsp; / &nbsp; LXDE &#183; OpenRC &nbsp; / &nbsp; Base &#183; OpenRC &nbsp; / &nbsp; Base &#183; runit &nbsp; / &nbsp; Base &#183; dinit &nbsp; / &nbsp; Base &#183; s6</span></dd>
+<dt><a href="https://www.biglinux.com.br/en/download/">BigLinux</a><small>Desktop</small></dt>
+<dd>A Brazilian desktop with a choice of Linux kernels.<span>Kernel 6.18 &nbsp; / &nbsp; Kernel 6.12 &nbsp; / &nbsp; Kernel 7.2</span></dd>
+<dt><a href="https://cachyos.org/download/">CachyOS</a><small>Desktop</small></dt>
+<dd>An Arch system tuned for modern PCs, with a handheld edition.<span>Desktop &#183; x86_64 &nbsp; / &nbsp; Handheld &#183; x86_64</span></dd>
+<dt><a href="https://chimeraos.org/download/">ChimeraOS</a><small>Gaming</small></dt>
+<dd>Boot a living room PC directly into a controller-friendly game library.<span>Steam &#183; x86_64</span></dd>
+<dt><a href="https://endeavouros.com/download/">EndeavourOS</a><small>Desktop</small></dt>
+<dd>An Arch-based desktop with a graphical installer.<span>Desktop &#183; x86_64</span></dd>
+<dt><a href="https://garudalinux.org/downloads">Garuda Linux</a><small>Gaming</small></dt>
+<dd>An Arch desktop with a dedicated gaming edition and tiling options.<span>Dr460nized &#183; KDE Plasma &nbsp; / &nbsp; Dr460nized Gaming &nbsp; / &nbsp; Mokka &nbsp; / &nbsp; KDE Lite &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; Cinnamon &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Hyprland &nbsp; / &nbsp; Sway &nbsp; / &nbsp; i3</span></dd>
+<dt><a href="https://manjaro.org/products/download/x86/">Manjaro</a><small>Desktop</small></dt>
+<dd>A rolling desktop with graphical tools for setup and maintenance.<span>KDE Plasma &#183; x86_64 &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; GNOME</span></dd>
+<dt><a href="https://omarchy.org/">Omarchy</a><small>Desktop</small></dt>
+<dd>An Arch desktop built around Hyprland and keyboard shortcuts.<span>Hyprland &#183; x86_64</span></dd>
+<dt><a href="https://pearos.xyz/download/">pearOS</a><small>Desktop</small></dt>
+<dd>A macOS-inspired Arch desktop with a dock and global menu.<span>NiceC0re</span></dd>
+<dt><a href="https://store.steampowered.com/steamos/download/?ver=steamdeck">SteamOS</a><small>Gaming</small></dt>
+<dd>Recover or reinstall SteamOS on Steam Deck. Requires Valve’s license.<span>Steam Deck recovery &#183; Fixed VHD</span></dd>
+<dt><a href="https://www.system-rescue.org/Download/">SystemRescue</a><small>Recovery</small></dt>
+<dd>Boot into a toolkit for filesystem repair and data recovery.<span>Live &#183; amd64</span></dd>
+</dl></details>
+<details><summary>BSD<small>3 projects · 7 ISOs</small></summary><dl>
+<dt><a href="https://www.freebsd.org/where/">FreeBSD</a><small>Server</small></dt>
+<dd>A BSD operating system for servers, networking and storage.<span>Release DVD &#183; amd64 &nbsp; / &nbsp; Disc 1 &nbsp; / &nbsp; Boot only</span></dd>
+<dt><a href="https://www.ghostbsd.org/download">GhostBSD</a><small>Desktop</small></dt>
+<dd>Try a FreeBSD-based live desktop with MATE or Xfce.<span>MATE &nbsp; / &nbsp; Xfce</span></dd>
+<dt><a href="https://www.netbsd.org/releases/">NetBSD</a><small>Server</small></dt>
+<dd>A portable Unix-like system with a CD or full DVD installer.<span>CD &nbsp; / &nbsp; DVD</span></dd>
+</dl></details>
+<details><summary>Debian<small>28 projects · 68 ISOs</small></summary><dl>
+<dt><a href="https://antixlinux.com/download/">antiX</a><small>Lightweight</small></dt>
+<dd>A small live system for older hardware, available with or without a desktop.<span>Full &nbsp; / &nbsp; Core</span></dd>
+<dt><a href="https://www.bunsenlabs.org/installation.html">BunsenLabs</a><small>Lightweight</small></dt>
+<dd>A Debian system with a ready-to-use Openbox window manager.<span>Carbon &#183; Openbox</span></dd>
+<dt><a href="https://clonezilla.org/clonezilla-live.php">Clonezilla Live</a><small>Recovery</small></dt>
+<dd>Clone disks or save partition images for later restoration.<span>Stable &#183; amd64 &nbsp; / &nbsp; Alternative &#183; Ubuntu</span></dd>
+<dt><a href="https://www.debian.org/distrib/">Debian</a><small>Desktop</small></dt>
+<dd>Try a live desktop or install Debian from a network image or DVD.<span>Netinst &#183; amd64 &nbsp; / &nbsp; DVD 1 &#183; amd64 &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; Xfce &nbsp; / &nbsp; Live &#183; Cinnamon &nbsp; / &nbsp; Live &#183; MATE &nbsp; / &nbsp; Live &#183; LXQt &nbsp; / &nbsp; Live &#183; LXDE &nbsp; / &nbsp; Live &#183; Standard &nbsp; / &nbsp; Live &#183; Debian Junior</span></dd>
+<dt><a href="https://www.deepin.org/en/">deepin</a><small>Desktop</small></dt>
+<dd>Try the Deepin Desktop Environment and its integrated apps.<span>Community &#183; DDE</span></dd>
+<dt><a href="https://www.devuan.org/get-devuan">Devuan</a><small>Desktop</small></dt>
+<dd>Use Debian-style packages with a choice of init systems.<span>Desktop live &nbsp; / &nbsp; Minimal live &nbsp; / &nbsp; Desktop installer &nbsp; / &nbsp; Net install &nbsp; / &nbsp; Server installer</span></dd>
+<dt><a href="https://gparted.org/download.php">GParted Live</a><small>Recovery</small></dt>
+<dd>Inspect, resize and move disk partitions from a live desktop.<span>Live &#183; amd64</span></dd>
+<dt><a href="https://grml.org/download/">Grml</a><small>Recovery</small></dt>
+<dd>A full or compact live toolkit for system administration.<span>Full &#183; amd64 &nbsp; / &nbsp; Small &#183; amd64</span></dd>
+<dt><a href="https://www.kali.org/get-kali/">Kali Linux</a><small>Security</small></dt>
+<dd>Choose a standard installer, net installer or Purple edition.<span>Installer &#183; amd64 &nbsp; / &nbsp; Net installer &nbsp; / &nbsp; Purple</span></dd>
+<dt><a href="https://linuxmint.com/download_lmde.php">LMDE</a><small>Desktop</small></dt>
+<dd>Linux Mint Debian Edition pairs Cinnamon with a Debian base.<span>Cinnamon &#183; 64-bit</span></dd>
+<dt><a href="https://minios.dev/">MiniOS</a><small>Lightweight</small></dt>
+<dd>A portable live desktop with minimal, standard and toolbox editions.<span>Standard &#183; Xfce &nbsp; / &nbsp; Ultra &#183; Xfce &nbsp; / &nbsp; Toolbox &#183; Xfce &nbsp; / &nbsp; Minimum &#183; Fluxbox</span></dd>
+<dt><a href="https://mxlinux.org/download-links/">MX Linux</a><small>Lightweight</small></dt>
+<dd>Debian with extra hardware support, KDE, Xfce or Fluxbox.<span>Xfce AHS &#183; x64 &nbsp; / &nbsp; Xfce &#183; Standard &nbsp; / &nbsp; KDE Plasma &nbsp; / &nbsp; Fluxbox</span></dd>
+<dt><a href="https://nxos.org/download/">Nitrux</a><small>Desktop</small></dt>
+<dd>A desktop with separate Mesa and NVIDIA Open graphics images.<span>Mesa &nbsp; / &nbsp; NVIDIA Open</span></dd>
+<dt><a href="https://www.openmediavault.org/download.html">openmediavault</a><small>Server</small></dt>
+<dd>Turn a spare PC into a network file server with a web interface.<span>NAS installer</span></dd>
+<dt><a href="https://parrotsec.org/download/">Parrot OS</a><small>Security</small></dt>
+<dd>Choose a daily desktop or a dedicated security environment.<span>Home &nbsp; / &nbsp; Security &nbsp; / &nbsp; Hyprland &nbsp; / &nbsp; LXQt</span></dd>
+<dt><a href="https://peppermintos.com/">Peppermint OS</a><small>Lightweight</small></dt>
+<dd>An Xfce desktop on a Debian or Devuan base with few preinstalled apps.<span>Debian &#183; Xfce &nbsp; / &nbsp; Devuan &#183; Xfce</span></dd>
+<dt><a href="https://pika-os.com/">PikaOS</a><small>Gaming</small></dt>
+<dd>A rolling gaming desktop for x86-64-v3 PCs. Pick the live desktop or network installer.<span>Full &#183; x86-64-v3 &nbsp; / &nbsp; Minimal &#183; network &#183; x86-64-v3</span></dd>
+<dt><a href="https://www.proxmox.com/en/downloads">Proxmox Backup Server</a><small>Server</small></dt>
+<dd>Back up and restore Proxmox virtual machines and containers.<span>Installer</span></dd>
+<dt><a href="https://www.proxmox.com/en/downloads">Proxmox Datacenter Manager</a><small>Server</small></dt>
+<dd>Manage multiple Proxmox environments from a central console.<span>Installer</span></dd>
+<dt><a href="https://www.proxmox.com/en/downloads">Proxmox Mail Gateway</a><small>Server</small></dt>
+<dd>Filter spam and malware before mail reaches your server.<span>Installer</span></dd>
+<dt><a href="https://www.proxmox.com/en/downloads">Proxmox VE</a><small>Server</small></dt>
+<dd>Host virtual machines and Linux containers on a dedicated server.<span>Installer</span></dd>
+<dt><a href="https://puppylinux-woof-ce.github.io/">Puppy Linux</a><small>Lightweight</small></dt>
+<dd>BookwormPup64 is a small live system that can run from memory.<span>BookwormPup64</span></dd>
+<dt><a href="https://q4os.org/downloads1.html">Q4OS</a><small>Lightweight</small></dt>
+<dd>Try Plasma or Trinity live, or use the smaller installer on an older PC.<span>Plasma Live &nbsp; / &nbsp; Trinity Live &nbsp; / &nbsp; Trinity Install CD</span></dd>
+<dt><a href="https://siduction.org/">siduction</a><small>Desktop</small></dt>
+<dd>A rolling desktop following Debian’s unstable branch.<span>KDE Plasma &nbsp; / &nbsp; LXQt &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; No X &nbsp; / &nbsp; Xorg</span></dd>
+<dt><a href="https://sparkylinux.org/download/stable/">SparkyLinux</a><small>Lightweight</small></dt>
+<dd>Choose a lightweight desktop on the stable Debian branch.<span>LXQt &nbsp; / &nbsp; KDE Plasma &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; MATE</span></dd>
+<dt><a href="https://tails.net/install/download-iso/">Tails</a><small>Security</small></dt>
+<dd>A privacy-focused live environment that uses Tor.<span>DVD &#183; amd64</span></dd>
+<dt><a href="https://www.truenas.com/download/">TrueNAS SCALE</a><small>Server</small></dt>
+<dd>Build a dedicated network storage server with ZFS.<span>Community &#183; SCALE</span></dd>
+<dt><a href="https://vanillaos.org/">Vanilla OS</a><small>Desktop</small></dt>
+<dd>An atomic desktop with a read-only system and containerized apps.<span>Stable &#183; amd64</span></dd>
+</dl></details>
+<details><summary>Enterprise Linux<small>4 projects · 10 ISOs</small></summary><dl>
+<dt><a href="https://almalinux.org/get-almalinux/">AlmaLinux</a><small>Server</small></dt>
+<dd>Choose a full enterprise Linux DVD, minimal image or network installer.<span>DVD &#183; x86_64 &nbsp; / &nbsp; Minimal &nbsp; / &nbsp; Boot &#183; Network</span></dd>
+<dt><a href="https://www.centos.org/download/">CentOS Stream</a><small>Server</small></dt>
+<dd>Follow a continuous stream of packages ahead of Red Hat Enterprise Linux.<span>DVD &nbsp; / &nbsp; Boot &#183; Network</span></dd>
+<dt><a href="https://rockylinux.org/download">Rocky Linux</a><small>Server</small></dt>
+<dd>Run an enterprise Linux server and track its installed major version.<span>Minimal &nbsp; / &nbsp; Boot &#183; Network &nbsp; / &nbsp; DVD</span></dd>
+<dt><a href="https://xcp-ng.org/">XCP-ng</a><small>Server</small></dt>
+<dd>Run virtual machines on a dedicated Xen virtualization host.<span>Full installer &nbsp; / &nbsp; Net install</span></dd>
+</dl></details>
+<details><summary>Fedora<small>10 projects · 48 ISOs</small></summary><dl>
+<dt><a href="https://getaurora.dev/">Aurora</a><small>Desktop</small></dt>
+<dd>An image-based KDE desktop for everyday use. Choose your graphics hardware.<span>Stable &#183; AMD / Intel &nbsp; / &nbsp; Stable &#183; NVIDIA Open</span></dd>
+<dt><a href="https://bazzite.gg/">Bazzite</a><small>Gaming</small></dt>
+<dd>Choose a gaming desktop for your GPU or Steam Deck.<span>Stable &#183; AMD / Intel &nbsp; / &nbsp; Stable &#183; NVIDIA Open &nbsp; / &nbsp; Stable &#183; Deck</span></dd>
+<dt><a href="https://fedoraproject.org/workstation/">Fedora</a><small>Desktop</small></dt>
+<dd>Start with Workstation, KDE Plasma or one of the Fedora Spins.<span>Workstation &#183; x86_64 &nbsp; / &nbsp; KDE Plasma Desktop &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Cinnamon &nbsp; / &nbsp; Budgie &nbsp; / &nbsp; COSMIC &nbsp; / &nbsp; LXQt &nbsp; / &nbsp; LXDE &nbsp; / &nbsp; MATE + Compiz &nbsp; / &nbsp; i3 &nbsp; / &nbsp; Sway &nbsp; / &nbsp; Miracle WM &nbsp; / &nbsp; Sugar on a Stick &nbsp; / &nbsp; Everything &#183; Net install</span></dd>
+<dt><a href="https://fedoraproject.org/atomic-desktops/">Fedora Atomic</a><small>Desktop</small></dt>
+<dd>Image-based desktops with system rollbacks, including Silverblue and Kinoite.<span>Silverblue &#183; GNOME &nbsp; / &nbsp; Kinoite &#183; KDE Plasma &nbsp; / &nbsp; Budgie Atomic &nbsp; / &nbsp; COSMIC Atomic &nbsp; / &nbsp; Sway Atomic</span></dd>
+<dt><a href="https://fedoraproject.org/coreos/">Fedora CoreOS</a><small>Server</small></dt>
+<dd>A minimal, automatically updating host for container workloads.<span>Stable &#183; Live</span></dd>
+<dt><a href="https://fedoraproject.org/labs/">Fedora Labs</a><small>Desktop</small></dt>
+<dd>Explore software for design, music, science, teaching and games.<span>Design Suite &nbsp; / &nbsp; Jam &#183; Audio &nbsp; / &nbsp; Astronomy &nbsp; / &nbsp; Scientific &nbsp; / &nbsp; Python Classroom &nbsp; / &nbsp; Games &nbsp; / &nbsp; Security Lab</span></dd>
+<dt><a href="https://fedoraproject.org/server/">Fedora Server</a><small>Server</small></dt>
+<dd>Set up a server from a DVD or a compact network installer.<span>DVD &nbsp; / &nbsp; Net install</span></dd>
+<dt><a href="https://nobaraproject.org/download.html">Nobara</a><small>Gaming</small></dt>
+<dd>A gaming system for desktops, living room PCs and handhelds.<span>Desktop &#183; x86_64 &nbsp; / &nbsp; Steam &#183; HTPC &nbsp; / &nbsp; Steam &#183; Handheld</span></dd>
+<dt><a href="https://rakuos.org/download">RakuOS</a><small>Gaming</small></dt>
+<dd>An image-based Fedora desktop with gaming tools and a choice of window managers.<span>KDE Plasma &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; COSMIC &nbsp; / &nbsp; Niri &nbsp; / &nbsp; Hyprland &nbsp; / &nbsp; Gamescope &nbsp; / &nbsp; Minimal</span></dd>
+<dt><a href="https://ultramarine-linux.org/download/">Ultramarine</a><small>Desktop</small></dt>
+<dd>A Fedora desktop with Plasma, GNOME, Niri or Xfce.<span>KDE Plasma &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Niri</span></dd>
+</dl></details>
+<details><summary>Gentoo<small>2 projects · 10 ISOs</small></summary><dl>
+<dt><a href="https://www.calculate-linux.org/">Calculate Linux</a><small>Desktop</small></dt>
+<dd>Get a preconfigured Gentoo-based desktop with binary packages.<span>KDE Plasma &nbsp; / &nbsp; Cinnamon &nbsp; / &nbsp; LXQt &nbsp; / &nbsp; MATE &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Xfce Scientific &nbsp; / &nbsp; Directory Server &nbsp; / &nbsp; Scratch</span></dd>
+<dt><a href="https://www.gentoo.org/downloads/">Gentoo</a><small>Desktop</small></dt>
+<dd>Build a source-based system from a live desktop or minimal installer.<span>LiveGUI &#183; amd64 &nbsp; / &nbsp; Minimal installer</span></dd>
+</dl></details>
+<details><summary>Independent<small>15 projects · 31 ISOs</small></summary><dl>
+<dt><a href="https://aerynos.com/download/">aerynOS</a><small>Desktop</small></dt>
+<dd>Try the GNOME live session. The alpha installer cannot dual boot.<span>Alpha &#183; GNOME</span></dd>
+<dt><a href="https://alpinelinux.org/downloads/">Alpine Linux</a><small>Lightweight</small></dt>
+<dd>A compact base for servers, virtual machines and custom systems.<span>Standard &#183; x86_64 &nbsp; / &nbsp; Extended &#183; x86_64 &nbsp; / &nbsp; Virtual &#183; x86_64</span></dd>
+<dt><a href="https://aosc.io/downloads/">AOSC OS</a><small>Desktop</small></dt>
+<dd>An independent Linux desktop with its own package tools.<span>Desktop installer</span></dd>
+<dt><a href="https://docs.projectbluefin.io/downloads/">Bluefin</a><small>Desktop</small></dt>
+<dd>A GNOME desktop with an image-based system and developer tools.<span>Stable &#183; x86_64</span></dd>
+<dt><a href="https://os.gnome.org/">GNOME OS</a><small>Desktop</small></dt>
+<dd>Try the upstream GNOME desktop in a preview or nightly build.<span>Preview &#183; x86_64 &nbsp; / &nbsp; Nightly &#183; x86_64</span></dd>
+<dt><a href="https://kaosx.us/download/">KaOS</a><small>Desktop</small></dt>
+<dd>A focused KDE Plasma system built around Qt applications.<span>KDE Plasma</span></dd>
+<dt><a href="https://linux.kde.org/docs/install/">KDE Linux</a><small>Desktop</small></dt>
+<dd>KDE’s own Plasma system. Testing builds require individual review.<span>Testing &#183; Plasma</span></dd>
+<dt><a href="https://www.mageia.org/en/">Mageia</a><small>Desktop</small></dt>
+<dd>A community desktop with a choice of live images or a classic installer.<span>Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; Xfce &nbsp; / &nbsp; Classic installer</span></dd>
+<dt><a href="https://nixos.org/download/">NixOS</a><small>Desktop</small></dt>
+<dd>Define a system in one configuration and reproduce it on another PC.<span>Graphical &#183; x86_64 &nbsp; / &nbsp; Minimal &#183; x86_64</span></dd>
+<dt><a href="https://ftp.fau.de/pclinuxos/iso/">PCLinuxOS</a><small>Desktop</small></dt>
+<dd>A rolling desktop with KDE, MATE or Xfce.<span>KDE Plasma &nbsp; / &nbsp; KDE Darkstar &nbsp; / &nbsp; MATE &nbsp; / &nbsp; Xfce</span></dd>
+<dt><a href="https://www.slackware.com/getslack/">Slackware</a><small>Desktop</small></dt>
+<dd>A traditional Linux system with a full 64-bit installation DVD.<span>Install DVD &#183; 64-bit</span></dd>
+<dt><a href="https://getsol.us/download/">Solus</a><small>Desktop</small></dt>
+<dd>An independent desktop with Budgie, GNOME, Plasma or Xfce.<span>Budgie &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; KDE Plasma &nbsp; / &nbsp; Xfce</span></dd>
+<dt><a href="https://www.ventoy.net/en/download.html">Ventoy LiveCD</a><small>Recovery</small></dt>
+<dd>A bootable Ventoy installer. Adding this ISO does not repartition the drive.<span>Bootable installer</span></dd>
+<dt><a href="https://voidlinux.org/download/">Void Linux</a><small>Lightweight</small></dt>
+<dd>Choose a base system or Xfce with either glibc or musl.<span>Xfce &#183; x86_64 &nbsp; / &nbsp; Base &#183; glibc &nbsp; / &nbsp; Xfce &#183; musl &nbsp; / &nbsp; Base &#183; musl</span></dd>
+<dt><a href="https://www.zimaspace.com/zimaos">ZimaOS</a><small>Server</small></dt>
+<dd>Build a home NAS for files, media and self-hosted applications.<span>Installer &#183; x86_64</span></dd>
+</dl></details>
+<details><summary>openSUSE<small>3 projects · 7 ISOs</small></summary><dl>
+<dt><a href="https://get.opensuse.org/leap/">openSUSE Leap</a><small>Desktop</small></dt>
+<dd>Install a fixed release of openSUSE from offline media.<span>Offline installer &#183; x86_64</span></dd>
+<dt><a href="https://microos.opensuse.org/">openSUSE MicroOS</a><small>Server</small></dt>
+<dd>A container host with transactional updates and a read-only base.<span>DVD &#183; x86_64</span></dd>
+<dt><a href="https://get.opensuse.org/tumbleweed/">openSUSE Tumbleweed</a><small>Desktop</small></dt>
+<dd>Follow rolling snapshots or try a live desktop before installing.<span>DVD &#183; x86_64 &nbsp; / &nbsp; Network installer &nbsp; / &nbsp; Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; Xfce</span></dd>
+</dl></details>
+<details><summary>Other systems<small>5 projects · 5 ISOs · 5 fixed VHDs</small></summary><dl>
+<dt><a href="https://fydeos.io/download/pc/">FydeOS</a><small>Desktop</small></dt>
+<dd>A Chromium OS alternative for PCs with Intel or AMD graphics.<span>Intel Modern &#183; Fixed VHD &nbsp; / &nbsp; Intel Slim &#183; Fixed VHD &nbsp; / &nbsp; AMD graphics &#183; Fixed VHD</span></dd>
+<dt><a href="https://www.haiku-os.org/get-haiku/">Haiku</a><small>Desktop</small></dt>
+<dd>Explore a BeOS-inspired desktop in the current 64-bit beta.<span>Anyboot &#183; x86_64</span></dd>
+<dt><a href="https://www.openindiana.org/downloads/">OpenIndiana</a><small>Desktop</small></dt>
+<dd>Explore illumos with a live desktop or a text installer.<span>Hipster &#183; Live desktop &nbsp; / &nbsp; Text installer &nbsp; / &nbsp; Minimal installer</span></dd>
+<dt><a href="https://www.qubes-os.org/downloads/">Qubes OS</a><small>Security</small></dt>
+<dd>Separate work, personal apps and untrusted files into virtual machines.<span>Installer &#183; x86_64</span></dd>
+<dt><a href="https://github.com/unraid/bootable-unraid-installer/releases">Unraid Installer</a><small>Server</small></dt>
+<dd>Install Unraid from a bundled disk or download the OS during setup.<span>Bundled &#183; Fixed VHD &nbsp; / &nbsp; Online &#183; Fixed VHD</span></dd>
+</dl></details>
+<details><summary>Ubuntu<small>25 projects · 40 ISOs</small></summary><dl>
+<dt><a href="https://www.anduinos.com/">AnduinOS</a><small>Desktop</small></dt>
+<dd>A Windows-style GNOME desktop. Choose LTS or Fast Track.<span>2.0 LTS &nbsp; / &nbsp; 2.1 Fast Track</span></dd>
+<dt><a href="https://linux.backbox.org/download/">BackBox</a><small>Security</small></dt>
+<dd>An Ubuntu-based desktop with security assessment tools.<span>Desktop &#183; amd64</span></dd>
+<dt><a href="https://www.bodhilinux.com/download/">Bodhi Linux</a><small>Lightweight</small></dt>
+<dd>An Ubuntu base with the Moksha desktop and several kernel options.<span>Standard &nbsp; / &nbsp; Hardware Enablement &nbsp; / &nbsp; System76 kernel</span></dd>
+<dt><a href="https://www.edubuntu.org/">Edubuntu</a><small>Desktop</small></dt>
+<dd>A classroom desktop with educational software for students and teachers.<span>GNOME</span></dd>
+<dt><a href="https://elementary.io/">elementary OS</a><small>Desktop</small></dt>
+<dd>A streamlined desktop built around Pantheon.<span>Stable &#183; amd64</span></dd>
+<dt><a href="https://neon.kde.org/download">KDE neon</a><small>Desktop</small></dt>
+<dd>Try recent KDE Plasma releases on an Ubuntu base.<span>User Edition</span></dd>
+<dt><a href="https://kubuntu.org/getkubuntu/">Kubuntu</a><small>Desktop</small></dt>
+<dd>An Ubuntu desktop with KDE Plasma and its suite of applications.<span>KDE Plasma</span></dd>
+<dt><a href="https://www.linuxliteos.com/download.php">Linux Lite</a><small>Lightweight</small></dt>
+<dd>An Xfce desktop with tools to help new Linux users get started.<span>Xfce</span></dd>
+<dt><a href="https://linuxmint.com/download.php">Linux Mint</a><small>Desktop</small></dt>
+<dd>A familiar desktop with a choice of Cinnamon, MATE or Xfce.<span>Cinnamon &#183; 64-bit &nbsp; / &nbsp; MATE &#183; 64-bit &nbsp; / &nbsp; Xfce &#183; 64-bit</span></dd>
+<dt><a href="https://lubuntu.me/downloads/">Lubuntu</a><small>Lightweight</small></dt>
+<dd>A compact Ubuntu desktop built around LXQt.<span>LXQt</span></dd>
+<dt><a href="https://system76.com/download-pop/">Pop!_OS</a><small>Desktop</small></dt>
+<dd>Choose the image for your graphics hardware, including NVIDIA.<span>Generic &#183; amd64 &nbsp; / &nbsp; NVIDIA &#183; amd64</span></dd>
+<dt><a href="https://rescuezilla.com/download">Rescuezilla</a><small>Recovery</small></dt>
+<dd>Back up or restore a disk using a graphical interface.<span>Recommended &#183; 64-bit</span></dd>
+<dt><a href="https://rhinolinux.org/download.html">Rhino Linux</a><small>Desktop</small></dt>
+<dd>Rolling Ubuntu packages with a choice of Unicorn or Lomiri.<span>Unicorn &nbsp; / &nbsp; Lomiri</span></dd>
+<dt><a href="https://trisquel.info/en/download">Trisquel</a><small>Desktop</small></dt>
+<dd>A desktop built with free software, including a lightweight Mini edition.<span>MATE &nbsp; / &nbsp; Triskel &#183; KDE Plasma &nbsp; / &nbsp; Mini &#183; LXDE &nbsp; / &nbsp; Sugar &nbsp; / &nbsp; Net install</span></dd>
+<dt><a href="https://os.tuxedocomputers.com/">TUXEDO OS</a><small>Desktop</small></dt>
+<dd>A KDE Plasma desktop from the TUXEDO laptop team.<span>KDE Plasma</span></dd>
+<dt><a href="https://ubuntu.com/download/desktop">Ubuntu</a><small>Desktop</small></dt>
+<dd>A GNOME desktop with a long-term support release.<span>Desktop &#183; amd64 &nbsp; / &nbsp; Mini ISO &#183; Network</span></dd>
+<dt><a href="https://ubuntubudgie.org/">Ubuntu Budgie</a><small>Desktop</small></dt>
+<dd>A panel-based Budgie desktop with a sidebar for applets and notifications.<span>Budgie</span></dd>
+<dt><a href="https://ubuntucinnamon.org/">Ubuntu Cinnamon</a><small>Desktop</small></dt>
+<dd>Combine Ubuntu packages with the Cinnamon desktop.<span>Cinnamon</span></dd>
+<dt><a href="https://www.ubuntukylin.com/">Ubuntu Kylin</a><small>Desktop</small></dt>
+<dd>A UKUI desktop designed for Chinese-language users.<span>UKUI</span></dd>
+<dt><a href="https://ubuntu-mate.org/">Ubuntu MATE</a><small>Desktop</small></dt>
+<dd>A classic two-panel desktop with the MATE application suite.<span>MATE</span></dd>
+<dt><a href="https://ubuntu.com/download/server">Ubuntu Server</a><small>Server</small></dt>
+<dd>A long-term support installer for headless machines.<span>Live installer &#183; amd64</span></dd>
+<dt><a href="https://ubuntustudio.org/">Ubuntu Studio</a><small>Desktop</small></dt>
+<dd>A creative workstation for audio, video, photography and graphics.<span>KDE Plasma</span></dd>
+<dt><a href="https://ubuntuunity.org/">Ubuntu Unity</a><small>Desktop</small></dt>
+<dd>Use the Unity launcher, global menus and keyboard-driven search.<span>Unity</span></dd>
+<dt><a href="https://xubuntu.org/download/">Xubuntu</a><small>Lightweight</small></dt>
+<dd>An Xfce desktop with a choice of standard or minimal software.<span>Xfce Desktop &nbsp; / &nbsp; Xfce Minimal</span></dd>
+<dt><a href="https://zorin.com/os/download/">Zorin OS</a><small>Desktop</small></dt>
+<dd>A familiar layout for Windows users, with Lite and Education editions.<span>Core &nbsp; / &nbsp; Lite &nbsp; / &nbsp; Education</span></dd>
+</dl></details>
+<!-- catalog end -->
+</div>
 <p>Choose <strong>Dark</strong> or <strong>Light</strong> below Trash in the sidebar. The default, <strong>Auto</strong>, follows the Windows app theme. DiscShelf remembers your choice on this PC. Switching themes leaves transfers and search filters in place.</p>
 <figure><img src="library.png" alt="DiscShelf in dark mode with the theme selector just above the drive details"><figcaption>Sample library in dark mode. Your image list and available updates will depend on the connected drive and current releases.</figcaption></figure>
 <div class="panel">
@@ -78,12 +353,12 @@ a{color:#086b99}
 </article>
 <article>
 <h2>Review an edition or use a local file</h2>
-<p>Choose <strong>Needs review</strong> for edition changes, fixed filenames and releases that require your input. A different size or checksum means two builds differ. It cannot tell you which is newer.</p>
+<p>Choose <strong>Needs review</strong> for edition changes, images without a comparable build date or version, and releases that require your input. A different size or checksum alone cannot tell you which copy is newer.</p>
 <p>Click a row to open the publisher’s site. For custom rescue media or unrecognized editions, obtain the matching file and select <strong>Replace from file</strong>.</p>
 </article>
 <article>
 <h2>Add and find images</h2>
-<p>Select <strong>Add image</strong> or drop one ISO, VHD, VHDX or IMG onto the window. Pick its destination folder. You can paste a trusted SHA-256 or SHA-512 checksum to verify a local image.</p>
+<p>Select <strong>Add image</strong> or drop a disk image onto the window. Supported formats include ISO, VHD, VHDX, IMG and the named FydeOS, SteamOS and Unraid archives. Pick its destination folder. You can paste a trusted SHA-256 or SHA-512 checksum to verify a local image.</p>
 <p>Keep publisher filenames for automatic matching. Logos are built into the app and work offline. Unrecognized files get a generic badge. Press <strong>Ctrl+F</strong> to search and <strong>F5</strong> to rescan after making changes in Explorer.</p>
 </article>
 <article>
@@ -94,10 +369,10 @@ a{color:#086b99}
 </section>
 <div class="panel">
 <h2>Choose the transfer speed and checks</h2>
-<p>In the update dialog, choose a <strong>Drive speed limit</strong> or select <strong>Unlimited</strong> to use the available drive speed. Network downloads already run uncapped. The app remembers these settings for the current session. Each launch starts at 12 MiB/s with both checks on.</p>
-<p>For ISO files of 32 MiB or more, DiscShelf automatically uses up to four connections when the server supports matching file ranges. Other downloads use one connection. The speed shown is the combined average for the current step. Pause and cancel control all the connections together.</p>
+<p>The <strong>Drive speed limit</strong> starts at <strong>Unlimited</strong> with both checks on. You can cap drive reads and writes at 6, 12, 24 or 48 MiB/s. The app remembers your selection for this session once you start a transfer. Network downloads run uncapped.</p>
+<p>For direct file downloads of 32 MiB or more, DiscShelf automatically uses up to four connections when the server supports matching file ranges. Other downloads use one connection. The speed shown is the combined average for the current step. Pause and cancel control all the connections together.</p>
 <img src="settings.png" width="515" alt="Unlimited drive speed with both verification options enabled">
-<p><strong>Verify download</strong> checks the PC file against the publisher’s checksum. PassMark provides no separate checksum for these packages, so DiscShelf checks the ZIP entry’s CRC and compares the PC file with the image it generated. Clear the option to skip the full verification and PC read-back for those downloads. Windows updates always use the indexed SHA-256.</p>
+<p><strong>Verify download</strong> checks the PC file against the publisher’s checksum. PassMark provides no separate checksum for these packages, so DiscShelf checks the ZIP entry’s CRC and compares the PC file with the image it generated. Clear the option to skip the full verification and PC read-back for those downloads. Windows updates always use the indexed SHA-256. Downloads with limited verification retain the checks described above.</p>
 <p><strong>Verify drive copy</strong> reads the entire saved image back and compares it to the source. Clear it to skip that extra drive read. This option also appears when adding or replacing a local image. A checksum you enter manually is always checked.</p>
 <p>Skipping checks can leave corruption undetected. DiscShelf still checks the image format, known lengths, available space and drive identity. If you are unsure, keep both checks enabled and keep the previous file in Trash.</p>
 <h2>Pause or resume a transfer</h2>
@@ -107,7 +382,7 @@ a{color:#086b99}
 </div>
 <h2>When the drive disconnects</h2>
 <p>Choose <strong>Download to PC only</strong> to save images without writing to your iodd. Existing rows show <strong>On PC</strong> when the download finishes. The files stay in <strong>%LOCALAPPDATA%\DiscShelf\Downloads</strong>. Click <strong>Open PC downloads</strong> in the report to see them. A later update reuses matching downloads and removes the PC copies after installation.</p>
-<p>After a disconnect, the queue stops. Check the cable, power and USB port, then reconnect and click <strong>Rescan drive</strong>. Start with one small image and keep the old copy in Trash. The drive speed limit defaults to 12 MiB/s and can be lowered to 6 MiB/s. If it disconnects again, stop writes and check the hardware before retrying.</p>
+<p>After a disconnect, the queue stops. Check the cable, power and USB port, then reconnect and click <strong>Rescan drive</strong>. Start with one small image and keep the old copy in Trash. You can choose a 6 or 12 MiB/s limit in the transfer dialog. If it disconnects again, stop writes and check the hardware before retrying.</p>
 <footer>The Windows x64 build uses the .NET 10 Desktop Runtime. The source archive contains a full guide, build instructions, tests and artwork credits.</footer>
 </main></body>
 </html>

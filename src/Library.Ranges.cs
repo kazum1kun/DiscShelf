@@ -34,7 +34,7 @@ public sealed partial class Library
             return reply.StatusCode == HttpStatusCode.PartialContent && reply.RequestMessage?.RequestUri == uri &&
                 tag.Equals(reply.Headers.ETag) && h.ContentEncoding.Count == 0 && h.ContentLength == end - start + 1 &&
                 h.ContentRange is { Unit: "bytes" } range && range.From == start && range.To == end && range.Length == size &&
-                h.ContentType?.MediaType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) != true;
+                Web.ImageContent(reply);
         }
 
         try

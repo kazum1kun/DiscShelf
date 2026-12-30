@@ -51,7 +51,7 @@ public partial class MainWindow : Window
         Controls();
     }
 
-    public async Task Start(string? path = null, bool choose = false, bool preserve = false)
+    public async Task Start(string? path = null, bool choose = false, bool preserve = false, bool openExplore = false)
     {
         if (Working) return;
         StopChecks();
@@ -74,7 +74,11 @@ public partial class MainWindow : Window
             library = drive; inventory = scan; library.Options = transferOptions;
             offlineNote = "";
             items = scan.Images.Select(f => previous != null && previous.TryGetValue(f.FullName, out var r) && r.File == f && r.State != Mode.Error ? r : new Row(f)).ToList();
-            if (!same || choose) { view = "all"; ResetFilters(); lastCheck = ""; }
+            if (!same || choose)
+            {
+                view = openExplore || view=="explore" ? "explore" : "all";
+                ResetFilters(); lastCheck = "";
+            }
             BuildNav();
             ShowDrive();
             Refresh();
@@ -83,22 +87,29 @@ public partial class MainWindow : Window
         {
             if (choose && library != null) { Alert("Couldn’t open folder", ex.Message); return; }
             offlineNote = ex.Message;
-            library = null; inventory = null; items.Clear(); view = "all";
+            library = null; inventory = null; items.Clear();
+            view = openExplore || view=="explore" ? "explore" : "all";
             BuildNav(); ShowDrive(); Refresh();
             Note("Drive unavailable", true);
         }
         finally { scanning = false; Controls(); }
-        if (library != null)
-        {
-            var pending = items.Where(i => i.State == Mode.Pending).ToArray();
-            if (pending.Length > 0) _ = CheckRows(pending);
-            else Ready();
-        }
+        CheckPending();
+    }
+
+    // Check only the scanned library. Browsing Explore stays independent of
+    // publisher response times and never queues checks for the whole catalog.
+    void CheckPending()
+    {
+        if (checks != null || Working || library == null) return;
+        var pending = items.Where(i => i.State == Mode.Pending).ToArray();
+        if (pending.Length > 0) _ = CheckRows(pending);
+        else Ready();
     }
 
     void Controls()
     {
         bool online = library != null;
+        ExploreCards.IsEnabled = !Working;
         Add.IsEnabled = MemTestButton.IsEnabled = online && !Working;
         Browse.IsEnabled = Rescan.IsEnabled = !Working;
         Open.IsEnabled = online;
@@ -133,7 +144,7 @@ public partial class MainWindow : Window
         checks = null;
         running.Cancel();
         foreach (var r in items.Where(i => i.State == Mode.Pending)) r.Set(null, "Check stopped. Click to retry.");
-        Controls(); Refresh(); Note("Check stopped. Click Retry or check again.", true);
+        Controls(); Refresh(checksOnly: true); Note("Check stopped. Retry from All images.", true);
     }
 
     async Task CheckRows(IEnumerable<Row> requested)
@@ -146,7 +157,7 @@ public partial class MainWindow : Window
         var ct = op.Token;
         Controls();
         foreach (var row in rows) row.Set();
-        Refresh();
+        Refresh(checksOnly: true);
         var feeds = new Feeds(ct, client: library.Client);
         int done = 0;
         Note($"Checking releases    ·    0 of {rows.Length}");
@@ -173,7 +184,7 @@ public partial class MainWindow : Window
                 {
                     done++;
                     Note($"Checking releases    ·    {done} of {rows.Length}");
-                    Refresh();
+                    Refresh(checksOnly: true);
                 }
             }
         }
@@ -186,7 +197,7 @@ public partial class MainWindow : Window
             {
                 checks = null;
                 if (rows.Length > 1 || lastCheck == "") lastCheck = DateTime.Now.ToShortTimeString();
-                Controls(); Refresh(); Ready();
+                Controls(); Refresh(checksOnly: true); Ready();
             }
         }
     }
@@ -208,7 +219,7 @@ public partial class MainWindow : Window
                 var total = d.TotalSize;
                 DriveName.Text = library.Display;
                 DriveName.ToolTip = library.Root;
-                Title = "DiscShelf 1.5.3   ·   " + library.Root;
+                Title = "DiscShelf   ·   " + library.Root;
                 DriveDot.Fill = Paint("#6CE2C5");
                 Space.Text = $"{free / 1073741824d:0.#} of {total / 1073741824d:0.#} GiB free";
                 Space.ToolTip = Library.Format(free) + " free of " + Library.Format(total);
@@ -245,11 +256,15 @@ public partial class MainWindow : Window
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 Padding = new Thickness(10, 0, 10, 0)
             };
-            b.Click += (_, _) => { view = key; ResetFilters(); Refresh(true); };
+            b.Click += (_, _) =>
+            {
+                view = key; ResetFilters(); Refresh(true);
+            };
             panel.Children.Add(b);
             navigation.Add(key, (b, count));
         }
         Entry(Nav, "all", "All images", "\uE8A9");
+        Entry(Nav, "explore", "Explore", "\uE774");
         Entry(Nav, "updates", "Updates", "\uE896");
         Entry(Nav, "review", "Needs review", "\uE946");
         var groups = items.Where(i => !i.File.Trashed).Select(i => i.File.Folder).Distinct().Order(StringComparer.CurrentCultureIgnoreCase);
@@ -271,7 +286,7 @@ public partial class MainWindow : Window
     {
         silent = true; filter = "All statuses"; Search.Clear(); silent = false;
     }
-    void Refresh(bool top = false)
+    void Refresh(bool top = false, bool checksOnly = false)
     {
         if (silent) return;
         // Multiple monthly refreshes can resolve to one file in one folder.
@@ -283,11 +298,11 @@ public partial class MainWindow : Window
             row.MarkPresent(row.Remote is { Available: true, Windows: not null } target &&
                 !row.File.Name.Equals(target.Name, StringComparison.OrdinalIgnoreCase) &&
                 existing.Contains(Path.Combine(row.File.DirectoryName, target.Name)));
-        bool trash = view == "trash";
+        bool trash = view == "trash", explore = view=="explore";
         foreach (var (key, (b, t)) in navigation)
         {
             bool active = key == view;
-            int n = items.Count(i => InView(i, key));
+            int n = key == "explore" ? ExploreCatalog.Entries.Length : items.Count(i => InView(i, key));
             b.Background = active ? Paint("#2C435B") : Brushes.Transparent;
             b.Foreground = Paint(active ? "#FFFFFF" : "#CCD8E7");
             b.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
@@ -295,6 +310,19 @@ public partial class MainWindow : Window
             bool highlight = key == "updates" && n > 0;
             ((Border)t.Parent).Background = highlight ? Paint("#69E1BF") : active ? Paint("#3B566E") : Brushes.Transparent;
             t.Foreground = highlight ? Paint("#123733") : active ? Brushes.White : Paint("#9DAFC4");
+        }
+        LibraryTable.Visibility = LibraryTools.Visibility = LibraryHeading.Visibility = Visible(!explore);
+        ExplorePanel.Visibility = Visible(explore);
+        ExploreStopCheck.Visibility = Visible(explore && checks != null);
+        if (explore)
+        {
+            // Release results change the sidebar counts, not the catalog or
+            // ownership badges. Keep the user's cards and scroll position.
+            if (checksOnly) return;
+            visible = [];
+            Rows.ItemsSource = visible;
+            RefreshExplore(top);
+            return;
         }
         Hint.Visibility = Visible(Search.Text.Length == 0); Clear.Visibility = Visible(Search.Text.Length > 0);
         Heading.Text = view switch { "all" => "All images", "updates" => "Updates", "review" => "Needs review", "trash" => "Trash", _ => view[2..] };
@@ -351,7 +379,7 @@ public partial class MainWindow : Window
             trash ? ("Trash is empty", "Deleted images will appear here until you restore or permanently remove them.", "") :
             view == "updates" || view == "review" ? (checks == null ? "Nothing here right now" : "Checking releases…",
                 checks == null ? "View all images for manual replacements and publisher links." : "Results will appear as publishers respond.", "All images") :
-            ("No disk images found", "Add an ISO, VHD, VHDX or IMG file, or choose a different folder.", "Add image");
+            ("No disk images found", "Add a disk image, browse Explore or choose a different folder.", "Add image");
         EmptyAction.Visibility = Visible(EmptyAction.Content.ToString() != "");
     }
     static readonly IComparer<string> VersionOrder = Comparer<string>.Create(Catalog.Compare);
@@ -360,7 +388,7 @@ public partial class MainWindow : Window
         var existing = items.Where(i => !i.File.Trashed).Select(i => i.File.FullName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var result = new List<Row>();
         foreach (var group in visible.Where(i => i.Bulk).GroupBy(
-            i => Path.Combine(i.File.DirectoryName, i.Remote!.Name), StringComparer.OrdinalIgnoreCase))
+            i => Path.Combine(i.File.DirectoryName, i.Remote!.TargetName), StringComparer.OrdinalIgnoreCase))
         {
             var first = group.First();
             if (first.Remote!.Windows == null) { result.Add(first); continue; }
@@ -439,9 +467,17 @@ public partial class MainWindow : Window
             if (e.Key == Key.Escape) { Dismiss(); e.Handled = true; }
             return;
         }
-        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { Search.Focus(); Search.SelectAll(); e.Handled = true; }
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            var box = view == "explore" ? ExploreSearch : Search;
+            box.Focus(); box.SelectAll(); e.Handled = true;
+        }
         if (e.Key == Key.F5 && !Working) { RescanClick(sender, e); e.Handled = true; }
-        if (e.Key == Key.Escape) { ResetFilters(); Refresh(true); }
+        if (e.Key == Key.Escape)
+        {
+            if (view=="explore") ExploreResetClick(sender,e);
+            else { ResetFilters(); Refresh(true); }
+        }
     }
     void OnClosing(object? sender, CancelEventArgs e)
     {

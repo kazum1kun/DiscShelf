@@ -159,6 +159,7 @@ partial class Tests
             await ExerciseRanges(path);
             await ExerciseMemTest(path);
             await ExerciseWindows(path);
+            await ExerciseExplore(path);
             Console.WriteLine(pass + " tests passed");
         }
         finally

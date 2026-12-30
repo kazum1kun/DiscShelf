@@ -1,7 +1,7 @@
 namespace DiscShelf;
 
 // Zero means uncapped. The dialog remembers choices for this session only.
-public sealed record TransferOptions(int SpeedMiB = 12, bool VerifyDownload = true, bool VerifyCopy = true);
+public sealed record TransferOptions(int SpeedMiB = 0, bool VerifyDownload = true, bool VerifyCopy = true);
 
 // A pause affects one running job, including every subsequent item of its queue.
 // No worker or dispatcher thread is blocked while it waits.

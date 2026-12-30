@@ -11,10 +11,13 @@ public sealed record DiskFile(string FullName, string Folder, string Name, long 
     public Product Product { get; } = Catalog.Identify(Name);
     public string DirectoryName => Path.GetDirectoryName(FullName)!;
     public string Version => Product.VersionOf(Name);
+    public DateTimeOffset? BazziteBuild { get; init; }
     public static DiskFile Read(string path, string folder = "", string? original = null, bool partial = false)
     {
         var f = new FileInfo(path);
-        return new(f.FullName, folder, original ?? f.Name, f.Length, f.LastWriteTimeUtc, original != null, partial);
+        var file = new DiskFile(f.FullName, folder, original ?? f.Name, f.Length, f.LastWriteTimeUtc, original != null, partial);
+        return original == null && file.Product.Bazzite && !f.Attributes.HasFlag(FileAttributes.ReparsePoint)
+            ? file with { BazziteBuild = BazziteIso.ReadLocal(f.FullName) } : file;
     }
     public void Check()
     {
@@ -35,7 +38,8 @@ public sealed partial class Library
     static readonly Regex Removed = new(@"^[a-f0-9]{32}-(.+)\.removed$", RegexOptions.IgnoreCase);
     static readonly Regex Part = new(@"^[a-f0-9]{32}\.part$");
     public static readonly string[] Types = [".iso", ".vhd", ".vhdx", ".img"];
-    public static bool IsImage(string name) => Types.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase);
+    public static bool IsImage(string name) => Types.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase) ||
+        DiskImage.IsSource(Path.GetFileName(name));
     public string Root { get; }
     public DriveInfo Drive { get; }
     public uint Serial { get; }
@@ -260,6 +264,22 @@ public sealed partial class Library
         Span<byte> header = stackalloc byte[8];
         switch (Path.GetExtension(name).ToLowerInvariant())
         {
+            case ".zip":
+                stream.Position=0;
+                using (var zip=new System.IO.Compression.ZipArchive(stream,System.IO.Compression.ZipArchiveMode.Read,true))
+                {
+                    if (!DiskImage.IsSource(name) || zip.Entries.Count!=1 ||
+                        !Same(zip.Entries[0].FullName, DiskImage.MemberName(name)) || zip.Entries[0].Length < 1_048_576)
+                        throw new InvalidDataException("The ZIP does not contain the expected disk image.");
+                }
+                break;
+            case ".bz2":
+                stream.Position=0;
+                stream.ReadExactly(header);
+                if (Catalog.Identify(name).Feed!="steamdeck" || !header[..3].SequenceEqual("BZh"u8) ||
+                    header[3] is < (byte)'1' or > (byte)'9' || !header[4..].SequenceEqual("1AY&"u8))
+                    throw new InvalidDataException("The SteamOS recovery archive has an invalid bzip2 header.");
+                break;
             case ".iso":
                 for (int i = 16; i <= 32 && stream.Length >= i * 2048 + 8; i++)
                 {
@@ -270,6 +290,7 @@ public sealed partial class Library
                 }
                 throw new InvalidDataException("No ISO 9660 or UDF descriptor was found. Check the image format.");
             case ".vhd":
+                if (Catalog.Identify(name).Archive) { DiskImage.CheckFixed(stream); return; }
                 if (stream.Length >= 512)
                 {
                     stream.Position = stream.Length - 512;
@@ -302,16 +323,17 @@ public sealed partial class Library
         {
             string? sent, readback = null;
             long bytes;
-            // Reserve space for MemTest86 VHDs so Windows can allocate a single run
-            // for iODD. Actual writes still use one bounded block at a time.
-            bool memTestVhd = Catalog.Identify(name).Id == "mem-vhd";
+            // Reserve the entire disk before the first write to improve the
+            // chances of a single contiguous extent on iODD.
+            var product=Catalog.Identify(name);
+            bool managedVhd = product.Id=="mem-vhd" || product.Archive && DiskImage.IsVhd(name);
             var options = new FileStreamOptions
             {
                 Mode = FileMode.CreateNew,
                 Access = FileAccess.ReadWrite,
                 Share = FileShare.None,
                 BufferSize = 65536,
-                PreallocationSize = memTestVhd ? length : 0,
+                PreallocationSize = managedVhd ? length : 0,
                 Options = FileOptions.Asynchronous | FileOptions.SequentialScan | FileOptions.WriteThrough
             };
             await using (var output = new FileStream(temp, options))
@@ -334,7 +356,7 @@ public sealed partial class Library
             }
             await Pause.WaitAsync(ct);
             Guard(Path.GetDirectoryName(temp)!);
-            if (memTestVhd && MemTestPackage.PreferVhd(Label))
+            if (managedVhd && MemTestPackage.PreferVhd(Label))
                 EnsureContiguous(temp);
             dest = Destination(folder, name, old);
             var archive = old != null ? ArchivePath(old) : null;
@@ -390,7 +412,7 @@ public sealed partial class Library
     }
 
     async Task<(string? hash, long count)> Pump(Stream input, Stream? output, long? total, HashAlgorithmName? algo, string stage,
-        IProgress<Meter> progress, CancellationToken ct, DriveInfo? pc = null)
+        IProgress<Meter> progress, CancellationToken ct, DriveInfo? pc = null, IncrementalHash? secondary = null)
     {
         using var digest = algo.HasValue ? IncrementalHash.CreateHash(algo.Value) : null;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -440,6 +462,7 @@ public sealed partial class Library
                 await output.WriteAsync(buffer.AsMemory(0, n), ct);
             }
             digest?.AppendData(buffer, 0, n);
+            secondary?.AppendData(buffer, 0, n);
             if (timer.ElapsedMilliseconds - last >= 160)
             {
                 last = timer.ElapsedMilliseconds;

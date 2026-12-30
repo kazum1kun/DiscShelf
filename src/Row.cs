@@ -11,7 +11,7 @@ public sealed class Row : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public DiskFile File { get; }
     public Product Product => File.Product;
-    public string Local => Catalog.Pretty(Product, File.Version);
+    public string Local => File.BazziteBuild?.ToString("yyyy-MM-dd") ?? Catalog.Pretty(Product, File.Version);
     public string Title => File.Partial ? "Unfinished transfer" : Product.Title;
     public string Detail { get; }
     public string ListDetail => cached != null && cached == Remote ? "On PC   ·   " + Detail : Detail;
@@ -22,7 +22,9 @@ public sealed class Row : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ListDetail)));
     }
     public string Size => Library.Format(File.Length);
-    public string Latest => File.Trashed ? File.Folder : Remote == null ? "—" : Product.Id.StartsWith("baz") && Remote.Size != null ? Library.Format(Remote.Size.Value) : Catalog.Pretty(Product, Remote.Version);
+    public string Latest => File.Trashed ? File.Folder : Remote == null ? "—" :
+        Remote.BazziteBuild is { } stamp ? stamp.ToString("yyyy-MM-dd") :
+        Product.CompareContent && Remote.Size != null ? Library.Format(Remote.Size.Value) : Catalog.Pretty(Product, Remote.Version);
     public SolidColorBrush LatestInk => Palette.Get(State == Mode.Update ? "InfoInk" : Remote == null && !File.Trashed ? "HintInk" : "ValueInk");
     public FontWeight LatestWeight => IsUpdate ? FontWeights.SemiBold : FontWeights.Normal;
     public Release? Remote { get; private set; }
@@ -35,9 +37,9 @@ public sealed class Row : INotifyPropertyChanged
     public bool WindowsUpdate => Remote?.Windows != null && IsUpdate;
     public bool CanInstall => IsUpdate || State == Mode.Compare;
     public bool Review => State is Mode.Review or Mode.Compare or Mode.Error or Mode.Different;
-    public bool CanVerify => Remote is { Available: true, Package: null } &&
+    public bool CanVerify => Remote is { Available: true, Package: null, Review: null, AsVhd:false } &&
         (Remote.Windows != null ? File.Name.Equals(Remote.Name, StringComparison.OrdinalIgnoreCase) :
-            Product.Id.StartsWith("baz") || File.Version == Remote.Version);
+            Product.CompareContent || File.Version == Remote.Version);
     public string Status => State switch
     {
         Mode.Pending => "Checking",
@@ -46,6 +48,7 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Present => "On drive",
         Mode.Different => "Different",
         Mode.Review => "Review",
+        Mode.Site when Remote?.Snapshot==true => "Catalog build",
         Mode.Site => "Same release",
         Mode.Ahead => "Local newer",
         Mode.Compare => "Compare",
@@ -65,9 +68,13 @@ public sealed class Row : INotifyPropertyChanged
             ? "Filename and size match the indexed Windows ISO. Compare SHA-256 to verify the actual file."
             : "Verified against the indexed Windows ISO checksum.",
         Mode.Current when Remote?.Package != null => "The filename matches the latest MemTest86 Free build. PassMark provides no separate checksum for this image.",
+        Mode.Current when Remote?.AsVhd==true => "The fixed VHD matches the latest build by filename. Publisher checksums apply to the compressed archive.",
+        Mode.Current when Remote?.Review!=null => "The version and file size match. " + Remote.Note,
         Mode.Current when LastDigest != null => "Verified against the published checksum.",
+        Mode.Current when Remote?.BazziteBuild!=null => "The embedded build date and size match. Compare SHA-256 to verify the whole ISO.",
         Mode.Current => "The filename matches the latest version. Open details to verify the file.",
         Mode.Different => "The file differs from the published image. Review before replacing.",
+        Mode.Compare when Product.Bazzite => "Could not compare both ISO build dates. Compare the published SHA-256 before replacing this image.",
         Mode.Review or Mode.Site or Mode.Compare => Remote?.Note ?? "Check the publisher’s site.",
         Mode.Ahead => "The local version is newer than the published version. Automatic downgrade is disabled.",
         Mode.Error => Error ?? "Could not check for updates. Click to retry.",
@@ -121,7 +128,17 @@ public sealed class Row : INotifyPropertyChanged
             remote.Version.StartsWith(File.Version + ".", StringComparison.OrdinalIgnoreCase) && Product.Id is "w11" or "w10" or "server"))
             State = Mode.Review;
         else if (remote.Package != null && File.Version == "") State = Mode.Review;
-        else if (Product.Id.StartsWith("baz"))
+        else if (remote.Snapshot && Catalog.Compare(remote.Version,File.Version)<=0) State = Mode.Site;
+        else if (remote.AsVhd && File.Version==remote.Version)
+            State = remote.TargetSize!=null && remote.TargetSize!=File.Length ? Mode.Different : Mode.Current;
+        else if (remote.Review!=null && File.Version==remote.Version)
+            State = remote.Size==File.Length ? Mode.Current : Mode.Different;
+        else if (Product.Bazzite && File.BazziteBuild is { } local && remote.BazziteBuild is { } latest)
+        {
+            State = local > latest ? Mode.Ahead : local < latest ? Mode.Update :
+                remote.Size != File.Length || LastDigest != null && LastDigest != remote.Hash ? Mode.Different : Mode.Current;
+        }
+        else if (Product.CompareContent)
         {
             State = LastDigest != null ? (LastDigest == remote.Hash ? Mode.Current : Mode.Different) :
                 remote.Size != null && remote.Size != File.Length ? Mode.Different : Mode.Compare;
@@ -160,7 +177,9 @@ public sealed class Row : INotifyPropertyChanged
         // The navy details in this full-color mark disappear on dark surfaces.
         var tint = Palette.Dark && Product.Icon == "memtest86"
             ? Color.FromRgb(0xED, 0xE5, 0xD6)
-            : Color.FromArgb((byte)(Palette.Dark ? 34 : 23), color.R, color.G, color.B);
+            : Palette.Dark && Product.Icon is "pikaos" or "biglinux" or "q4os" or "gnomeos" or "fydeos"
+                ? Color.FromRgb(222,233,244)
+                : Color.FromArgb((byte)(Palette.Dark ? 34 : 23), color.R, color.G, color.B);
         Tint = new SolidColorBrush(tint);
         Brand.Freeze();
         Tint.Freeze();
@@ -171,6 +190,10 @@ public sealed class Row : INotifyPropertyChanged
         File = f;
         var p = f.Product;
         string detail = p.Edition;
+        if(p.Archive && !DiskImage.IsVhd(f.Name))
+            detail=detail.Replace("Fixed VHD",p.Id=="steamdeck" ? "BZ2 archive" : "ZIP archive");
+        if (p.Id=="unraid" && DiskImage.IsVhd(f.Name) && !f.Name.EndsWith("-bundled.vhd",StringComparison.OrdinalIgnoreCase))
+            detail="Legacy VHD · Updates to bundled";
         if (p.Icon == "windows") detail = WindowsMedia.Parse(p, f.Name).Detail;
         var date = Regex.Match(f.Name, @"updated_([a-z]+)_(\d{4})", RegexOptions.IgnoreCase);
         if (date.Success && p.Icon != "windows") detail = detail.Split(" · ")[0] + " · " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(date.Groups[1].Value) + " " + date.Groups[2].Value;

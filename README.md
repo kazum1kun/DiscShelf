@@ -1,10 +1,55 @@
-# DiscShelf 1.5.3
+# DiscShelf 1.6.0
 
-DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
+DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
 [Build and test](#rebuilding) · [Release history](HISTORY.md) · [Quick guide](docs/guide.html)
 
-![DiscShelf displaying a sample disk image library in dark mode](docs/library.png)
+![The Now direct collection with a sample library in dark mode](docs/explore.png)
+
+## Explore
+
+DiscShelf opens in **Explore**. While you browse, the app checks supported images already in your library. Watch the progress at the bottom of the window or select **Stop checking**. The **Updates** count changes as results arrive. Select **Updates** to review and start transfers.
+
+1. Browse **108 projects**. All offer direct downloads. Choose from **263 ISOs and 6 fixed VHD choices** for 64-bit PCs. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see direct downloads for projects missing from your library.
+2. Open a card to check the release, file format and verification options. Switch editions from the drop-down. Each project opens the first missing edition unless the search matches a particular one. Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track its branch on later updates.
+3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the file without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
+4. Open **All images** to see each check result. If you already have an edition, **Show in library** locates it for updates. Windows, MemTest86 and products that need manual downloads keep their existing workflows.
+
+**New to Explore** groups the 29 recent additions, including all eight projects in **Now direct**. **Popular** is a snapshot of 25 projects from [DistroWatch’s three-month page hit table](https://distrowatch.com/dwres.php?resource=popularity) captured on 30 December 2026. Page views measure reader interest. The openSUSE entry opens Tumbleweed. Collections ship with DiscShelf. No browsing data goes to the ranking site.
+
+**Now direct** collects the eight projects that previously opened a website. Filter by **ISO images** or **Fixed VHDs** to choose a format. DiscShelf never flashes a disk.
+
+- **Slackware** uses a 64-bit installation DVD and SHA-256 from Slackware’s mirror service.
+- **FydeOS** offers the Intel Modern, Intel Slim and AMD graphics ZIPs. DiscShelf checks for the expected BIN inside the archive. The publisher provides a SHA-256 for each ZIP.
+- **BigLinux**, **Q4OS** and **PCLinuxOS** publish MD5. DiscShelf checks for transfer errors using MD5. This cannot establish authenticity.
+- **GNOME OS** offers separate Preview and Nightly ISOs. **SteamOS** provides Valve’s compressed Steam Deck recovery image. Read and accept Valve’s current license in DiscShelf to download it. Neither project supplies a usable SHA-256 here.
+- **PikaOS** uses live Full and Minimal releases when reachable. If the release page refuses access, DiscShelf offers the catalog builds from 30 December 2026 and labels them accordingly. It checks the published SHA-256 when available. If the server denies access to the checksum, review the limited checks before downloading. A malformed checksum or mismatched filename stops the operation.
+
+Downloads without publisher SHA-256 or SHA-512 require individual approval and stay out of **Update all**. The app checks the file size, format and source. Where no checksum is available, it also checks the server’s file identifier. A local SHA-256 protects each cached copy against later changes. This tells you whether the PC copy has changed since download. Keep the adjacent `.sha256` file with the cached copy. The original archive option is available for use with other imaging tools.
+
+Review aerynOS alpha and KDE Linux testing images individually. Both stay out of Update all. For projects without a comparable build date or version, use the checksum comparison before replacing anything.
+
+Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. The app resolves releases live and never reads these test records. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers from the download links. Add one or more product IDs after `--explore-links` to test individual editions. Use `--explore-additions` for the 19 new choices, with small file signature samples except for SteamOS. The optional `--explore-install-live`, `--explore-trisquel-live` and `--explore-mini-live` tests download Alpine Virtual, Trisquel Net install or the Ubuntu Mini ISO into a disposable library, verify the copy and remove the test image.
+
+## Bazzite and Unraid installer updates
+
+**Bazzite** keeps the same ISO filenames across releases. For AMD / Intel, NVIDIA Open and Deck, DiscShelf reads a 2 KiB sector from the local ISO and requests the same sector from [Bazzite](https://bazzite.gg/). It compares the embedded UTC build times even for equal-sized files. Only newer builds join **Update all**. If a build date is unavailable or conflicting, compare the publisher’s SHA-256 from the image details. A matching date and size alone cannot verify the contents.
+
+**Unraid Installer** follows [stable installer releases](https://github.com/unraid/bootable-unraid-installer/releases), including service packs. In **Explore → Fixed VHDs**, choose **Bundled** for a disk with the OS payload or **Online** for a smaller installer that needs internet access at setup. Older VHDs without an edition suffix upgrade to Bundled. Explicit online and bundled versions keep their edition. Existing online ISOs and original IMG ZIPs keep their format. With verification enabled, DiscShelf checks the download against the SHA-256 from the release asset.
+
+Unmount the installer before updating. The new VHD starts with fresh settings. DiscShelf always saves the previous Unraid VHD in **Trash**, including during a batch. Check any persistent data you need before emptying Trash. This updates installation media only.
+
+## SteamOS and FydeOS
+
+1. Select **Explore → Fixed VHDs** and open **SteamOS** or **FydeOS**. Pick the correct graphics hardware for FydeOS. SteamOS downloads require acceptance of [Valve’s license](https://store.steampowered.com/steamos/download/?ver=steamdeck).
+2. Leave **Save as** on **Fixed VHD · iODD virtual USB**. Both **Download to PC only** and **Add to drive** automatically extract and convert the partitioned disk. Select **Original archive** to keep the publisher's format instead. Existing archive copies are preserved.
+3. Allow PC space for the compressed download and expanded VHD together. FydeOS shows the expected size when the ZIP header includes it. SteamOS size is checked during extraction. A completed VHD stays on the PC if copying fails. Pause and cancel also work during extraction.
+4. On the [iODD Mini](https://help.iodd.kr/product-reference-wiki/iodd-mini), mount the VHD as a virtual USB drive and select it from the computer's boot menu. Boot compatibility depends on the target hardware. The VHD must be contiguous. DiscShelf checks this before publishing on iODD volumes.
+5. To convert a saved ZIP or BZ2, open the archive’s library row and choose **Convert to fixed VHD…**. You can also drag the archive onto DiscShelf. Keep the original publisher filename. Local conversion leaves the source untouched and requires no new download.
+
+The converter reads the single matching [FydeOS BIN](https://fydeos.io/download/pc/) or the Steam Deck recovery IMG from its bzip2 stream. It checks archive integrity, partition layout and whole 512-byte sectors, then appends a fixed VHD footer. The raw sectors and boot partitions stay unchanged. DiscShelf limits an expanded disk to 64 GiB. The local SHA-256 beside a cached VHD covers the generated file. A publisher checksum covers the original download.
+
+Updates preserve the existing format, including previously saved archives. FydeOS VHDs can join **Update all**. Review SteamOS individually to accept its terms. The optional full tests `--fyde-vhd-live`, `--unraid-vhd-live` and `--unraid-online-live` download the selected archive and verify a converted VHD in a disposable PC library.
 
 ## Appearance
 
@@ -15,7 +60,7 @@ DiscShelf saves your theme choice on this PC in `%LOCALAPPDATA%\DiscShelf\appear
 ## Using the library
 
 1. DiscShelf looks for the volume labeled **iodd**, preferring K:. Use **Change folder** to select a different local drive or directory for this session. The next launch will look for iodd again.
-2. On opening a library, DiscShelf reads the filenames and checks supported releases over HTTPS. It sends requests for release information to publishers and mirrors. It does not upload your inventory. You can stop checking and still manage the local files.
+2. DiscShelf checks supported library images in the background after scanning. It requests release information from publishers and mirrors over HTTPS. It does not upload your inventory. The Explore catalog is stored locally. Opening an edition checks its download separately.
 3. Click a row for its full path and available actions. Use **Ctrl+F** to search, or select a folder on the left. **F5** rescans the library after you copy files in Explorer. **Check for updates** refreshes release metadata for the whole library.
 4. Select **Update** for one image or use the green update button to review a batch from the current view. Deselect anything you want to keep. The download and free-space estimates use server headers when available. The queue processes one image at a time. Each successful install updates the row, drive space, and counts immediately. Finished items leave the **Updates** view and appear in **All images**.
 5. **Add image** copies a local file into a library folder. You can also drag one file onto the window. **Replace from file** copies an image of the same format and keeps the source file. The selected filename becomes the new name on the drive.
@@ -72,8 +117,9 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 | --- | --- |
 | Update | Review a newer matching release and its source. Direct Windows downloads can join a batch. |
 | On drive | The new Windows ISO is already in the folder. This earlier image was kept. |
-| Current | The filename matches the release. Open the row to compare checksums when a reference is available. |
-| Review | Check a possible edition transition or a release that needs a local replacement. |
+| Current | The version or build matches the release. Open the row to compare checksums when a reference is available. |
+| Review | Check a possible edition transition, a download needing approval or a release that needs a local replacement. |
+| Catalog build | PikaOS live release data was unavailable. Check the publisher for newer builds. |
 | Compare or Different | A stable filename can be reused. Compare the checksum or review a known difference in size or content. A difference alone does not establish which file is newer. |
 | Same release | The release identifier matches. The check may exclude monthly media refreshes. |
 | Local newer | Automatic downgrades are disabled. |
@@ -82,17 +128,17 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 
 ## Updating and undoing changes
 
-**Download to PC only** saves each image under **%LOCALAPPDATA%\DiscShelf\Downloads**. Its subfolder uses the reference checksum or, for MemTest86, the ZIP’s SHA-256 hash. Existing rows show **On PC** as downloads finish. The drive stays unchanged. Open the downloads folder from the completion screen. Plan enough free PC space for the expanded images.
+**Download to PC only** saves each image under **%LOCALAPPDATA%\DiscShelf\Downloads**. Its subfolder uses the reference checksum, the MemTest86 ZIP hash or an identifier for a download that required individual review. Existing rows show **On PC** as downloads finish. The drive stays unchanged. Open the downloads folder from the completion screen. Plan enough free PC space for the expanded images.
 
 **Update drive** downloads on the PC first, then copies to the destination. Allow space on the PC for at least one full image. DiscShelf reuses matching downloads from earlier transfers. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
 
 ### Transfer controls
 
-Choose settings in the update, add or replace dialog. Starting a transfer remembers them until you close the app. Each launch starts at 12 MiB/s with both verification options enabled.
+Choose settings in the update, add or replace dialog. Starting a transfer remembers them until you close the app. Each launch starts at **Unlimited** with both verification options enabled.
 
 - **Drive speed limit** applies to drive reads and writes. Choose 6, 12, 24 or 48 MiB/s, or **Unlimited** to remove the app's speed cap. Network downloads are always uncapped.
-- **ISO downloads** use up to four simultaneous HTTP connections for files of at least 32 MiB. DiscShelf uses the built-in .NET HTTP client. The server must provide a length, byte ranges and a strong ETag identifying the file. If the additional requests cannot confirm matching ranges, DiscShelf keeps the original single connection. Pause and cancel apply to the entire download. The speed shown is the combined average for the current step.
-- **Verify download** checks the PC file against the publisher's SHA-256 or SHA-512 checksum, including when reusing a cached file. For MemTest86, DiscShelf checks the ZIP entry’s CRC and compares the PC file to a SHA-256 hash calculated during extraction or conversion. These checks detect corruption. PassMark provides no separate image checksum on these pages. Turn this setting off to skip the full verification and PC read-back.
+- **Direct image downloads** use up to four simultaneous HTTP connections for files of at least 32 MiB. DiscShelf uses the built-in .NET HTTP client. The server must provide a length, byte ranges and a strong ETag identifying the file. If the additional requests cannot confirm matching ranges, DiscShelf keeps the original single connection. Pause and cancel apply to the entire download. The speed shown is the combined average for the current step.
+- **Verify download** checks the PC file against the publisher's SHA-256 or SHA-512 checksum, including when reusing a cached file. For MemTest86, DiscShelf checks the ZIP entry’s CRC and compares the PC file to a SHA-256 hash calculated during extraction or conversion. These checks detect corruption. PassMark provides no separate image checksum on these pages. Turn this setting off to skip optional download checks. Downloads requiring review for limited verification keep their local checks.
 - **Verify drive copy** reads the staged file back from the drive and compares it with the source. Turn it off to skip the extra full drive read. An optional checksum you enter for a local file is always checked. Leave the field blank if you don't want to compare against an expected value.
 - **Pause** stops after the current I/O operation and holds the queue. **Resume** continues the active job. A pause keeps the files open. Leave the drive connected and the app running. A server can close an idle download connection during a long pause. If that happens, retry the image.
 - **Cancel** works while paused. It stops before the next installation. An installation already committing its final file moves finishes safely. Completed images stay installed.
@@ -103,7 +149,7 @@ If a drive disappears or remounts, the queue stops. Check the cable, port and po
 
 Other automatic downloads require a listed checksum from the publisher or distribution mirror over HTTPS. DiscShelf stages and flushes the image on the same volume before replacement. It checks for filename collisions and changes to the selected file or volume. DiscShelf does not verify PGP signatures. You can independently check signatures before using **Replace from file**.
 
-Individual updates and local replacements default to keeping the previous file. In a batch, the previous image is permanently removed after installation unless you check **Keep previous images in Trash**. Kept copies take space. Leave enough free space for the entire next download.
+Individual updates and local replacements default to keeping the previous file. In a batch, DiscShelf permanently removes previous images after installation unless you check **Keep previous images in Trash**. Unraid VHD updates always keep the old VHD. Kept copies take space. Leave enough free space for the entire next download.
 
 **Delete** moves the selected image into DiscShelf’s Trash. The file stays in a `.DiscShelf` subfolder beside the original, with a unique name and a `.removed` suffix. Choose **Restore** to put it back. If another file already has that name, move the current file aside first. **Empty trash** and **Delete permanently** require confirmation and cannot be undone through the app.
 
@@ -113,11 +159,11 @@ Leave the drive connected until operations finish. Incomplete transfers left aft
 
 The catalog targets common x86-64 editions, including the original mix of desktops, server DVDs and utilities on the iodd. It keeps Ubuntu LTS media on LTS releases and follows the installed major branch for AlmaLinux and FreeBSD. Bazzite checks use the specific stable image variant. An older Nobara Official image requires individual review before switching to Desktop.
 
-Unrecognized Windows editions, custom rescue images and some utilities use local replacement. The Unraid installer check shows the upstream version only. Keep using a VHD for the custom disk. Publisher URL or page changes may interrupt automatic checking. The app will show a review or retry action when it cannot establish a match.
+Unrecognized Windows editions, custom rescue images and some utilities use local replacement. Publisher URL or page changes may interrupt automatic checking. The app will show a review or retry action when it cannot establish a match.
 
 ## Rebuilding
 
-From the extracted source folder on Windows with the .NET 10 SDK, run the following commands in PowerShell.
+Run these commands in PowerShell from the extracted source folder with the .NET 10 SDK. The first build restores [SharpZipLib 1.4.2](https://www.nuget.org/packages/SharpZipLib/1.4.2) from NuGet for bzip2 and CRC checks. The runtime library and its [MIT license](SharpZipLib-LICENSE.txt) are embedded in the single-file build.
 
 ```powershell
 dotnet publish .\src\DiscShelf.csproj -c Release -o .\publish
@@ -144,7 +190,7 @@ dotnet run --project .\tests\Checks.csproj -c Release -- --windows-live
 dotnet run --project .\tests\Checks.csproj -c Release -- --windows-direct-live
 ```
 
-Product patterns live in `src/Catalog.cs`, release checks in `src/Feeds.cs` and file operations in `src/Library*.cs`. The Windows catalog and reference lookup live in `src/WindowsMedia.cs`, with archive matching in `src/WindowsMirror.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
+Product patterns live in `src/Catalog.cs` and `src/AdditionalImages.cs`. The cards, families and preferred editions are in `src/ExploreCatalog.cs`. Each card groups the products sharing its title. Release checks live in `src/Feeds.cs` and file operations in `src/Library*.cs`. The Windows catalog and reference lookup live in `src/WindowsMedia.cs`, with archive matching in `src/WindowsMirror.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
 
 ## Artwork
 
@@ -160,5 +206,7 @@ The additional vector marks retain the following credits and terms from the Simp
 | [Fedora](https://docs.fedoraproject.org/en-US/project/brand/) | Fedora Project, [brand guidance](https://fedoraproject.org/wiki/Legal:Trademark_guidelines) |
 | [Gentoo](https://wiki.gentoo.org/wiki/Project:Artwork/Artwork) | Gentoo Foundation, [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
 | [MX Linux](https://mxlinux.org/art/) | MX Linux, [GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html). The vector source is in `src/Icons.json`. |
+| [Garuda Linux](https://garudalinux.org/) | Garuda Linux, [GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html). The vector source is in `src/Icons.json`. |
+| [Rocky Linux](https://rockylinux.org/) | Rocky Linux, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
-The PNG files in `src/Logos` are small display copies of icons from BackBox, Bazzite, CachyOS, GParted, Grml, Macrium and SystemRescue. The PassMark MemTest86 logo comes from a [copy hosted by Le Crabe Info](https://lecrabeinfo.net/app/uploads/2022/02/memtest86-logo-62138ff9f4169.png). Each file's source URL appears beside its entry in `src/Icons.json`.
+Devuan’s vector mark comes from [font-logos](https://github.com/lukas-w/font-logos/blob/master/vectors/devuan.svg). The PNG files in `src/Logos` are small display copies of project icons. Some marks come from [DistroWatch](https://distrowatch.com/). The pearOS, aerynOS, MiniOS, Archcraft and Bluefin vectors use paths from their projects’ site icons. The PassMark MemTest86 logo comes from a [copy hosted by Le Crabe Info](https://lecrabeinfo.net/app/uploads/2022/02/memtest86-logo-62138ff9f4169.png). Each file's source URL appears beside its entry in `src/Icons.json`.

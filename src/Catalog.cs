@@ -7,6 +7,12 @@ namespace DiscShelf;
 
 public sealed record Product(string Id, string Title, string Edition, string Pattern, string Site, string Icon = "", bool Check = true)
 {
+    // Only the embedded catalog supplies feed names and publisher directory keys.
+    internal string Feed { get; init; } = Id;
+    internal string Variant { get; init; } = "";
+    internal bool Archive => Feed is "steamdeck" or "fyde" or "unraid";
+    internal bool Bazzite => Feed is "baz" or "baznv" or "bazdeck";
+    internal bool CompareContent => Bazzite || Feed is "bluefin" or "aurora" or "raku" or "pepper" or "nitrux";
     public Regex Matcher { get; } = new(@"^(?:" + Pattern + @")$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
 
     public string VersionOf(string name)
@@ -14,9 +20,11 @@ public sealed record Product(string Id, string Title, string Edition, string Pat
         var m = Matcher.Match(name);
         if (!m.Success) return "";
         string v = m.Groups["v"].Value, build = m.Groups["b"].Value;
-        if (Id.StartsWith("baz")) return "Stable";
+        if (CompareContent) return "Stable";
         if (Id is "macrium") return v.Replace('_', '.');
-        if (Id == "gentoo") return v[..8] + "." + v[9..15];
+        // A revision of 18.0 (18-r3) predates 18.1.
+        if (Feed == "zorin" && !v.Contains('.') && build.Length>0) v += ".0";
+        if (Feed == "gentoo") return v[..8] + "." + v[9..15];
         if (Icon == "windows") return WindowsMedia.Parse(this, name).Version;
         return build.Length > 0 ? v + "-" + build : v;
     }
@@ -70,13 +78,16 @@ public static class Catalog
         new("pve","Proxmox VE","Installer", @"proxmox-ve_(?<v>[\d.]+-\d+)\.iso",PVE,"proxmox"),
         new("tails","Tails","DVD · amd64", @"tails-amd64-(?<v>[\d.]+)\.iso","https://tails.net/install/download-iso/","tails"),
         new("true","TrueNAS SCALE","Community · SCALE", @"TrueNAS-SCALE-(?<v>[\d.]+)\.iso","https://www.truenas.com/download/","truenas"),
-        new("unraid","Unraid Installer","Virtual disk · VHD", @"unraid-installer-(?<v>[\d.]+(?:-sp\.\d+)?)\.vhd","https://github.com/unraid/bootable-unraid-installer/releases","unraid"),
+        new("unraid","Unraid Installer","Bundled · Fixed VHD", UnraidInstaller.Pattern+@"(?:-bundled\.(?:vhd|img\.zip)|\.vhd)",UnraidInstaller.Site,"unraid"),
+        new("unraid-online","Unraid Installer","Online · Fixed VHD", UnraidInstaller.Pattern+@"-online\.(?:vhd|img\.zip)",UnraidInstaller.Site,"unraid") { Feed="unraid" },
+        new("unraid-iso","Unraid Installer ISO","Online · ISO", UnraidInstaller.Pattern+@"-online\.iso",UnraidInstaller.Site,"unraid"),
         new("gp","GParted Live","Live · amd64", @"gparted-live-(?<v>[\d.]+-\d+)-amd64\.iso","https://gparted.org/download.php","gparted"),
         new("grml","Grml","Full · amd64", @"grml-full-(?<v>\d{4}\.\d+)-amd64\.iso","https://grml.org/download/","grml"),
         new("macrium","Macrium Rescue","Custom rescue media", @"MacriumRescue[._-]*(?<v>[\d_]+)?\.iso","https://www.macrium.com/","macrium",false),
         new("mem","MemTest86","Free · UEFI ISO", @"memtest86(?:-iso)?(?:-v?(?<v>\d{1,4}(?:\.\d{1,6}){0,3}))?\.iso",MemTestPackage.IsoPage,"memtest86"),
         new("mem-vhd","MemTest86","Free · Fixed VHD", @"memtest86(?:-usb)?(?:-v?(?<v>\d{1,4}(?:\.\d{1,6}){0,3}))?\.vhd",MemTestPackage.UsbPage,"memtest86"),
         new("rescue","SystemRescue","Live · amd64", @"systemrescue-(?<v>[\d.]+)-amd64\.iso","https://www.system-rescue.org/Download/","systemrescue"),
+        ..AdditionalImages.Products(),
         ..WindowsMedia.Products
     ];
     public static Product Identify(string name) => Known.FirstOrDefault(p => p.Matcher.IsMatch(name)) ??
@@ -84,7 +95,7 @@ public static class Catalog
 
     public static int Compare(string left, string right)
     {
-        static int[] Parts(string s) => Regex.Matches(s, @"\d+").Select(x => int.Parse(x.Value, CultureInfo.InvariantCulture)).ToArray();
+        static long[] Parts(string s) => Regex.Matches(s, @"\d+").Select(x => long.Parse(x.Value, CultureInfo.InvariantCulture)).ToArray();
         var a = Parts(left);
         var b = Parts(right);
         if (a.Length == 0 || b.Length == 0) throw new InvalidDataException("No comparable release number was found.");
@@ -96,13 +107,13 @@ public static class Catalog
         return 0;
     }
 
-    public static string Pretty(Product p, string v) => p.Id switch
+    public static string Pretty(Product p, string v) => p.Feed switch
     {
         _ when p.Icon == "windows" => WindowsMedia.Display(v),
         "mem" or "mem-vhd" when v.Count(ch => ch == '.') == 2 => v[..v.LastIndexOf('.')] + " b" + v[(v.LastIndexOf('.') + 1)..],
         "gentoo" when v.Length >= 8 => v[..4] + "." + v[4..6] + "." + v[6..8],
-        "tw" or "artix" or "void" when v.Length == 8 => v[..4] + "." + v[4..6] + "." + v[6..],
-        "cach" when v.Length == 6 => "20" + v[..2] + "." + v[2..4] + "." + v[4..],
+        "tw" or "artix" or "void" or "calculate" or "oi" when v.Length == 8 => v[..4] + "." + v[4..6] + "." + v[6..],
+        "cach" or "garuda" when v.Length == 6 => "20" + v[..2] + "." + v[2..4] + "." + v[4..],
         _ => v == "" ? "—" : v
     };
 }

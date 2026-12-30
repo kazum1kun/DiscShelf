@@ -23,10 +23,13 @@ public sealed partial class Library
             if (!pack.Matches(r)) throw new InvalidDataException("MemTest86 package details changed.");
             return Path.Combine(DownloadFolder, pack.Key[..24], pack.Name);
         }
-        if (!r.Available || !Regex.IsMatch(r.Hash, @"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z") ||
-            !Regex.IsMatch(r.Name, @"\A[a-zA-Z0-9][a-zA-Z0-9_+.-]{1,190}\.iso\z"))
-            throw new InvalidDataException("The selected release has no usable checksum or filename.");
-        return Path.Combine(DownloadFolder, r.Hash[..24].ToLowerInvariant(), r.Name);
+        if (!r.Available || !r.ValidImage)
+            throw new InvalidDataException("The selected release has no usable checksum or file identity.");
+        var key = r.Review?.CacheKey ?? r.Hash[..24].ToLowerInvariant();
+        // A conversion made with the publisher check switched off must never
+        // satisfy a later request for a verified download.
+        if (r.AsVhd && r.Review==null && !Options.VerifyDownload) key += "-unchecked";
+        return Path.Combine(DownloadFolder,key,r.TargetName);
     }
 
     void CheckLocalPath(string folder)
@@ -41,6 +44,15 @@ public sealed partial class Library
         }
     }
 
+    DriveInfo CacheDrive(string folder)
+    {
+        var pc=new DriveInfo(Path.GetPathRoot(folder)!);
+        if (pc.DriveType != DriveType.Fixed || (Same(pc.Name, Drive.Name) && !Same(pc.Name, Path.GetPathRoot(Environment.SystemDirectory))))
+            throw new IOException("The PC cache must be on an internal drive. Check the local application data location.");
+        CheckLocalPath(folder);
+        return pc;
+    }
+
     // This stage never opens a source or destination file on the removable drive.
     public async Task<string> DownloadToPc(Release r, IProgress<Meter> progress, CancellationToken ct) =>
         (await PreparePc(r, progress, ct)).Path;
@@ -50,25 +62,33 @@ public sealed partial class Library
         await Pause.WaitAsync(ct);
         // A Windows mirror link is separate from the index that identifies the ISO.
         // Check every such file, including cached copies, before touching the library.
-        bool verify = r.Windows != null || Options.VerifyDownload;
+        if (r.Review!=null && !r.Accepted)
+            throw new InvalidDataException("Review this publisher’s download before continuing.");
+        bool verify = r.Windows != null || r.Review!=null || Options.VerifyDownload;
         var ready = PcFile(r);
         var folder = Path.GetDirectoryName(ready)!;
-        var pc = new DriveInfo(Path.GetPathRoot(ready)!);
-        if (pc.DriveType != DriveType.Fixed || (Same(pc.Name, Drive.Name) && !Same(pc.Name, Path.GetPathRoot(Environment.SystemDirectory))))
-            throw new IOException("The PC cache must be on an internal drive. Check the local application data location.");
-        CheckLocalPath(folder);
+        var pc=CacheDrive(folder);
+        if(r.AsVhd) return await PrepareVhd(r,ready,pc,verify,progress,ct);
         var algorithm = r.Hash.Length == 128 ? HashAlgorithmName.SHA512 : HashAlgorithmName.SHA256;
+        string? localDigest=null;
         async Task VerifyPc(FileStream input, string? expected)
         {
             await Pause.WaitAsync(ct);
             if (input.Length < 1_048_576 || (r.Size is > 0 && input.Length != r.Size))
                 throw new InvalidDataException("The download size is wrong. Move the cached file out of the download folder and retry.");
             ValidateSignature(input, r.Name);
+            if (r.BazziteBuild is { } build && BazziteIso.Read(input) != build)
+                throw new InvalidDataException("The Bazzite build changed during download. Check for updates again.");
             r.Package?.CheckLayout(input);
             if (!verify) return;
             input.Position = 0;
-            var (digest, count) = await Pump(input, null, input.Length, algorithm, "Verifying PC copy", progress, ct, pc);
-            if (input.Length != count || expected == null || !Same(digest, expected))
+            using var md5=r.Review?.Md5!=null ? IncrementalHash.CreateHash(HashAlgorithmName.MD5) : null;
+            var (digest, count) = await Pump(input, null, input.Length, algorithm, "Verifying PC copy", progress, ct, pc, md5);
+            if (md5!=null && !Same(Convert.ToHexStringLower(md5.GetHashAndReset()),r.Review!.Md5))
+                throw new InvalidDataException("The publisher’s MD5 does not match this file. No library file was changed.");
+            // Only the first read of a reviewed file may create a local baseline.
+            if (r.Review!=null) localDigest=digest;
+            if (input.Length != count || (expected==null ? r.Review==null : !Same(digest, expected)))
                 throw new InvalidDataException("The copy on this PC failed verification. Move the file out of the download folder and try again.");
         }
         if (File.Exists(ready))
@@ -76,6 +96,13 @@ public sealed partial class Library
             if (File.GetAttributes(ready).HasFlag(FileAttributes.ReparsePoint)) throw new IOException("Unexpected link in the PC cache.");
             await using var saved = OpenRead(ready);
             string? expected = r.Package != null && verify ? await r.Package.Expand(null, true, Pause, progress, ct) : r.Hash;
+            if (r.Review!=null)
+            {
+                var stamp=new FileInfo(ready+".sha256");
+                if (!stamp.Exists || stamp.Attributes.HasFlag(FileAttributes.ReparsePoint) || stamp.Length!=64)
+                    throw new InvalidDataException("No local checksum for this cached file. Move it out of PC downloads and retry.");
+                expected=await File.ReadAllTextAsync(stamp.FullName,ct);
+            }
             await VerifyPc(saved, expected);
             return (ready, verify ? expected : null);
         }
@@ -131,15 +158,15 @@ public sealed partial class Library
         var final = Web.Https(response.RequestMessage!.RequestUri!.AbsoluteUri);
         if (archive && !WindowsMirror.ArchiveHost(final))
             throw new InvalidDataException("The Windows download left Internet Archive. Check for updates or choose another source.");
-        var length = response.Content.Headers.ContentLength;
+        r.Review?.CheckResponse(response);
+        var length = response.Content.Headers.ContentLength ?? r.Size;
         if (r.Windows != null)
         {
             if (length != null && length != r.Size || response.Content.Headers.ContentType?.MediaType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true)
                 throw new InvalidDataException("The link did not return the expected Windows ISO. Paste the direct file link, or choose the ISO on your PC.");
             length = r.Size;
         }
-        if (response.StatusCode != HttpStatusCode.OK || length is < 1_048_576 ||
-            response.Content.Headers.ContentType?.MediaType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true)
+        if (response.StatusCode != HttpStatusCode.OK || length is < 1_048_576 || !Web.ImageContent(response))
             throw new InvalidDataException("The publisher did not return a full disk image.");
         deadline.CancelAfter(Timeout.InfiniteTimeSpan);
         CheckPcSpace(pc, length ?? 1);
@@ -161,26 +188,36 @@ public sealed partial class Library
                         throw new InvalidDataException("Incomplete download. No library image was changed.");
                     if (r.Windows != null && !Same(sent, r.Hash))
                         throw new InvalidDataException("The Windows ISO failed the indexed SHA-256 check. No library image was changed.");
-                    if (verify && !Same(sent, r.Hash))
+                    if (r.Review!=null) localDigest=sent;
+                    else if (verify && !Same(sent, r.Hash))
                         throw new InvalidDataException("The download failed its published checksum. No library image was changed.");
                 }
                 // Parallel pieces arrive out of order. Hash the assembled PC
                 // file in order before publishing it, as with cached images.
                 await Pause.WaitAsync(ct);
                 output.Flush(true);
-                await VerifyPc(output, r.Hash);
+                await VerifyPc(output, r.Review!=null ? localDigest : r.Hash);
             }
             await Pause.WaitAsync(ct);
             CheckLocalPath(folder);
+            if (r.Review!=null)
+            {
+                // A separate SHA-256 protects reuse of this particular PC copy. It
+                // cannot substitute for a checksum published by the project.
+                await using (var stamp=new FileStream(temp+".sha256",FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                    await stamp.WriteAsync(System.Text.Encoding.ASCII.GetBytes(localDigest!),ct);
+                if (File.Exists(ready)) throw new IOException("This download already exists. Reopen it to check the PC copy.");
+                File.Move(temp+".sha256",ready+".sha256",true);
+            }
             File.Move(temp, ready);
             own = false;
-            return (ready, verify ? r.Hash : null);
+            return (ready, r.Review!=null ? localDigest : verify ? r.Hash : null);
         }
         finally
         {
             if (own)
             {
-                try { CheckLocalPath(folder); File.Delete(temp); }
+                try { CheckLocalPath(folder); File.Delete(temp); if (r.Review!=null) File.Delete(temp+".sha256"); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             }
         }
@@ -221,20 +258,30 @@ public sealed partial class Library
     internal async Task<Installed> InstallRelease(string folder, DiskFile? old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct)
     {
         await Pause.WaitAsync(ct);
-        if (old == null ? r.Package == null : !old.Product.Matcher.IsMatch(r.Name) || old.Product.Id == "other")
+        if (old == null ? r.Package == null && !ExploreCatalog.CanAdd(r) : !old.Product.Matcher.IsMatch(r.TargetName) || old.Product.Id == "other")
             throw new InvalidDataException("This edition requires manual replacement.");
         if (old?.Product.Icon == "windows" || r.Windows != null)
             CheckWindowsTarget(old ?? throw new InvalidDataException("Select a Windows image."), r);
-        Destination(folder, r.Name, old);
+        if (old?.BazziteBuild is { } installed && r.BazziteBuild is { } published && installed>published)
+            throw new InvalidDataException("The installed Bazzite build is newer. No file was changed.");
+        if (old?.Product.Feed is "unraid" or "unraid-iso")
+        {
+            if (!UnraidInstaller.Matches(r) || DiskImage.IsVhd(old.Name) != r.AsVhd ||
+                Catalog.Compare(r.Version,old.Version)<0)
+                throw new InvalidDataException("The Unraid release does not match this installer.");
+            if (r.AsVhd) keep=true; // A booted installer can contain persistent data.
+        }
+        Destination(folder, r.TargetName, old);
+        if (r.AsVhd && r.TargetSize is long length) CheckSpace(length);
         var (file, digest) = await PreparePc(r, progress, ct);
         var saved = DiskFile.Read(file);
         await Pause.WaitAsync(ct);
         Guard(folder);
         saved.Check();
-        var expected = r.Windows != null || Options.VerifyDownload && Options.VerifyCopy ? digest : null;
+        var expected = r.AsVhd || r.Windows != null || r.Review!=null || Options.VerifyDownload && Options.VerifyCopy ? digest : null;
         var result = await Import(file, folder, old, expected, keep, progress, ct);
         // A drive read-back by itself only compares the copy with the PC file.
-        if (!Options.VerifyDownload && r.Windows == null || r.Package != null) result = result with { Digest = null };
+        if (r.AsVhd || !Options.VerifyDownload && r.Windows == null || r.Package != null || r.Review!=null) result = result with { Digest = null };
         // Retain the download on any failure, including loss of the drive after commit.
         if (result.Warning != null) return result;
         Guard(folder);
@@ -243,6 +290,7 @@ public sealed partial class Library
             CheckLocalPath(saved.DirectoryName);
             saved.Check();
             File.Delete(file);
+            if (r.AsVhd || r.Review!=null) File.Delete(file+".sha256");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

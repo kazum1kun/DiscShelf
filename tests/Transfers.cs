@@ -26,7 +26,7 @@ partial class Tests
         }
         var progress = new Sink();
         var lib = NewDrive();
-        Assert(lib.Options == new TransferOptions(12, true, true), "Drive defaults are capped with both checks on");
+        Assert(lib.Options == new TransferOptions(0, true, true), "Drive defaults to unlimited with both checks on");
         foreach (bool download in new[] { false, true })
         foreach (bool copy in new[] { false, true })
         {
