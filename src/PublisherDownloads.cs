@@ -26,7 +26,7 @@ internal sealed record ReviewedSource(string ProductId, string Link, string Name
         return p.Feed switch
         {
             "pika" => Link=="https://iso.pika-os.com/"+Name+"?v="+Bytes && License==null,
-            "steamdeck" => Link=="https://steamdeck-images.steamos.cloud/recovery/"+Name && !string.IsNullOrWhiteSpace(License),
+            "steamdeck" => DiskImage.IsSource(Name) && Link=="https://steamdeck-images.steamos.cloud/recovery/"+Name && !string.IsNullOrWhiteSpace(License),
             "gnomeos" => Regex.IsMatch(Link,@"\Ahttps://\d+\.rsc\.cdn77\.org/"+
                 (p.Id=="gnomeos" ? "tag/" : @"iso/nightly\.")+Regex.Escape(r.Version)+"/"+Regex.Escape(Name)+@"\z") && License==null,
             _ => false
@@ -86,7 +86,8 @@ public sealed partial class Feeds
                     throw new InvalidDataException("The FydeOS archive does not match the hardware profile.");
                 var digest=Find(page,Regex.Escape(name)+@"</span>\)</h3>(?:(?!</p>)[\s\S]){0,8192}?"+
                     @"<code[^>]*data-release-field=""checksum""[^>]*>\s*([0-9a-f]{64})\s*</code>");
-                return Strong(link,name,digest,await ArchiveSize(link));
+                var sizes=await ArchiveSize(link);
+                return Strong(link,name,digest,sizes.Zip) with { DiskBytes=sizes.Disk };
             case "q4":
                 page=Regex.Replace(await Get(p.Site),@"<br\s*/?>","\n",Flags);
                 name=Latest(page,p);
@@ -161,23 +162,31 @@ public sealed partial class Feeds
     }
 
     // The FydeOS CDN sometimes omits Content-Length on HEAD.
-    async Task<long> ArchiveSize(string url)
+    async Task<(long Zip, long? Disk)> ArchiveSize(string url)
     {
         using var stop=CancellationTokenSource.CreateLinkedTokenSource(token);
         stop.CancelAfter(TimeSpan.FromSeconds(25));
         using var probe=new HttpRequestMessage(HttpMethod.Get,Web.Https(url));
-        probe.Headers.Range=new System.Net.Http.Headers.RangeHeaderValue(0,0);
+        probe.Headers.Range=new System.Net.Http.Headers.RangeHeaderValue(0,511);
         using var reply=await (client ?? Web.Http).SendAsync(probe,HttpCompletionOption.ResponseHeadersRead,stop.Token);
         Web.Https(reply.RequestMessage!.RequestUri!.AbsoluteUri);
         long? bytes=reply.StatusCode switch
         {
-            HttpStatusCode.PartialContent when reply.Content.Headers.ContentRange is { Unit:"bytes", From:0, To:0 } range => range.Length,
+            HttpStatusCode.PartialContent when reply.Content.Headers.ContentRange is { Unit:"bytes", From:0, To:511 } range => range.Length,
             HttpStatusCode.OK => reply.Content.Headers.ContentLength,
             _ => null
         };
         if(!Web.ImageContent(reply) || bytes is not (>1_048_576 and <100_000_000_000))
             throw new InvalidDataException("Could not confirm the FydeOS archive size.");
-        return bytes.Value;
+        long? raw=null;
+        if(reply.StatusCode==HttpStatusCode.PartialContent)
+        {
+            byte[] head=new byte[512];
+            await using var source=await reply.Content.ReadAsStreamAsync(stop.Token);
+            await source.ReadExactlyAsync(head,stop.Token);
+            raw=DiskImage.ZipDiskLength(head,Path.GetFileName(Web.Https(url).AbsolutePath));
+        }
+        return (bytes.Value,raw);
     }
 
     async Task<Release> Reviewed(Product p,string link,string? name=null,string? md5=null,string? license=null,long? expectedSize=null)

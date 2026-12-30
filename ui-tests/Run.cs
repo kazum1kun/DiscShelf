@@ -165,6 +165,8 @@ public partial class MainWindow
                 await Capture("explore-new");
                 ExploreCollection.SelectedItem="Now direct";
                 await Capture("explore-direct");
+                ExploreCollection.SelectedItem="Fixed VHDs";
+                await Capture("explore-fixed");
                 ExploreCollection.SelectedItem="Popular";
                 await Capture("explore-popular");
                 ExploreCollection.SelectedIndex=0;
@@ -595,8 +597,8 @@ public partial class MainWindow
             ExploreSearch.Text="PikaOS Minimal";
             Test(Cards().Single().EditionText.StartsWith("Minimal"),"Find PikaOS Minimal by edition");
             ExploreSearch.Clear();
-            ExploreCollection.SelectedItem="Disk archives";
-            Test(Cards().Length==2 && Cards().All(c=>c.Entry.Archive),"Separate compressed recovery images from ISOs");
+            ExploreCollection.SelectedItem="Fixed VHDs";
+            Test(Cards().Length==2 && Cards().All(c=>c.Entry.Archive),"Separate fixed VHD downloads from ISOs");
             ExploreCollection.SelectedItem="ISO images";
             Test(Cards().Length==105 && Cards().Sum(c=>c.Entry.Editions.Length)==263,"Filter by ISO format");
             ExploreCollection.SelectedIndex=0;
@@ -674,13 +676,23 @@ public partial class MainWindow
             var agree=Body.Children.OfType<CheckBox>().Single();
             Test(agree.IsChecked==false && !ActionNamed("Add to drive").IsEnabled && !ActionNamed("Download to PC only").IsEnabled &&
                 Body.Children.OfType<TextBox>().Single().Text.Contains("Steam license test fixture") &&
-                Summary().Contains("Disk archive") && !Summary().Contains("publisher provides"),
+                Summary().Contains("Fixed VHD") && !Summary().Contains("publisher provides"),
                 "SteamOS displays the current terms and holds both downloads until consent");
             Toggle(agree);
             Test(ActionNamed("Add to drive").IsEnabled && ActionNamed("Download to PC only").IsEnabled,
                 "Agreement enables both archive destinations");
             Toggle(agree);
             Test(!ActionNamed("Add to drive").IsEnabled && !ActionNamed("Download to PC only").IsEnabled,"Withdrawing agreement disables both downloads");
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Test(Body.Children.OfType<ComboBox>().ElementAt(1).SelectedIndex==0 &&
+                Body.Children.OfType<Border>().Any(b=>b.Child is TextBox t && t.Text==DiskImage.VhdName(deck.Name)),
+                "SteamOS defaults to a versioned VHD");
+            Toggle(agree);
+            Body.Children.OfType<ComboBox>().ElementAt(1).SelectedIndex=1;
+            await Until(()=>Summary().Contains("Disk archive"));
+            Test(!ActionNamed("Add to drive").IsEnabled && Body.Children.OfType<CheckBox>().Single().IsChecked==false &&
+                Body.Children.OfType<Border>().Any(b=>b.Child is TextBox t && t.Text==deck.Name),
+                "Choosing the original archive refreshes consent and the file name");
             Dismiss();
             var earlier="steamdeck-repair-20250521.10-3.7.7.img.bz2";
             var deckRow=new Row(new DiskFile(Path.Combine(linuxFolder,earlier),"Linux",earlier,bytes.Length,DateTime.UtcNow));
@@ -709,6 +721,51 @@ public partial class MainWindow
                 File.ReadAllBytes(Path.Combine(linuxFolder,q4Name)).SequenceEqual(bytes) && Cards().Single().Status=="1 of 3 on drive",
                 "A simulated Q4OS transfer updates Explore and reports only the checks performed");
             Dismiss();
+            var diskBytes=DiskFixture.Image();
+            var diskZip=DiskFixture.Zip(diskBytes);
+            var diskHttp=new Fake(diskZip);
+            diskHttp.Continue.SetResult();
+            using var fixtureHttp=new HttpClient(diskHttp);
+            library=new Library(exploreRoot,()=>"test-volume"){Client=fixtureHttp,DownloadFolder=Path.Combine(root,"VhdCache"),SpeedMiB=0};
+            var fyde=new Release("23.2",DiskFixture.Fyde,"https://download.fydeos.io/v23.2/"+DiskFixture.Fyde,
+                Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(diskZip)),Size:diskZip.Length)
+                { ExploreId="fyde-iris",AsVhd=true,DiskBytes=diskBytes.Length };
+            ExploreLookup=(_,_)=>Task.FromResult(fyde);
+            ExploreSearch.Text="FydeOS Intel Modern";
+            PickProject("FydeOS");
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"));
+            Test(Summary().Contains("original archive") && Summary().Contains("virtual USB") &&
+                Body.Children.OfType<ComboBox>().ElementAt(1).SelectedIndex==0,"FydeOS explains extraction, disk space and verification");
+            await Capture("review-vhd-fixture");
+            Run("Add to drive");
+            await Until(()=>!Working && DialogTitle.Text=="Image added");
+            var liveVhd=items.Single(i=>i.Product.Id==fyde.ExploreId);
+            Test(Summary().Contains("fixed VHD layout checked") && liveVhd.File.Name==fyde.TargetName &&
+                liveVhd.File.Length==diskBytes.Length+512 && File.ReadAllBytes(liveVhd.File.FullName).AsSpan(0,diskBytes.Length).SequenceEqual(diskBytes) &&
+                Cards().Single().Status=="1 of 3 on drive","Explore converts FydeOS and refreshes the correct hardware badge");
+            Dismiss();
+            liveVhd.Set(fyde);
+            Test(liveVhd.State==Mode.Current && !liveVhd.CanVerify && liveVhd.Detail.Contains("Fixed VHD"),
+                "A VHD is never compared with the compressed archive’s checksum or size");
+            var oldVhd=new Row(new DiskFile(Path.Combine(linuxFolder,"FydeOS_for_PC_iris_v22.2-io.vhd"),"Linux",
+                "FydeOS_for_PC_iris_v22.2-io.vhd",diskBytes.Length+512,DateTime.UtcNow));
+            oldVhd.Set(fyde);
+            Test(oldVhd.Bulk,"FydeOS disk updates keep their format and support batch updates");
+            ReviewUpdates([oldVhd]);
+            Test(Body.Children.OfType<Border>().Any(b=>b.Child is TextBox t && t.Text==fyde.TargetName) &&
+                Summary().Contains("Publisher archive"),"Review lists the target VHD and labels the ZIP checksum");
+            Dismiss();
+            var localZip=Path.Combine(exploreRoot,DiskFixture.Fyde);
+            File.WriteAllBytes(localZip,diskZip);
+            var localArchive=new Row(DiskFile.Read(localZip));
+            Details(localArchive);
+            Click(Body.Children.OfType<Button>().Single(b=>b.Content.ToString()=="Convert to fixed VHD…"));
+            Test(Body.Children.OfType<CheckBox>().Single().IsChecked==true &&
+                Body.Children.OfType<ComboBox>().First().SelectedItem.ToString()==exploreRoot,
+                "Previously saved ZIPs offer offline conversion alongside the source");
+            Run("Copy to library");
+            await Until(()=>!Working && File.Exists(Path.Combine(exploreRoot,fyde.TargetName)));
+            Test(File.Exists(localZip) && diskHttp.Calls==1,"Local conversion leaves the original archive untouched without redownloading");
             var restored = new MainWindow(appearanceFile, () => false);
             Test(restored.DarkTheme.IsChecked==true && Palette.Dark && restored.CanvasRoot.Background==Palette.Get("Canvas"),
                 "A new window launches directly in saved dark mode");

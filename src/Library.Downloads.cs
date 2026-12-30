@@ -25,7 +25,11 @@ public sealed partial class Library
         }
         if (!r.Available || !r.ValidImage)
             throw new InvalidDataException("The selected release has no usable checksum or file identity.");
-        return Path.Combine(DownloadFolder, r.Review?.CacheKey ?? r.Hash[..24].ToLowerInvariant(), r.Name);
+        var key = r.Review?.CacheKey ?? r.Hash[..24].ToLowerInvariant();
+        // A conversion made with the publisher check switched off must never
+        // satisfy a later request for a verified download.
+        if (r.AsVhd && r.Review==null && !Options.VerifyDownload) key += "-unchecked";
+        return Path.Combine(DownloadFolder,key,r.TargetName);
     }
 
     void CheckLocalPath(string folder)
@@ -38,6 +42,15 @@ public sealed partial class Library
             if (dir.Exists && dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
                 throw new IOException("The PC download location contains a linked folder. Choose a local copy instead.");
         }
+    }
+
+    DriveInfo CacheDrive(string folder)
+    {
+        var pc=new DriveInfo(Path.GetPathRoot(folder)!);
+        if (pc.DriveType != DriveType.Fixed || (Same(pc.Name, Drive.Name) && !Same(pc.Name, Path.GetPathRoot(Environment.SystemDirectory))))
+            throw new IOException("The PC cache must be on an internal drive. Check the local application data location.");
+        CheckLocalPath(folder);
+        return pc;
     }
 
     // This stage never opens a source or destination file on the removable drive.
@@ -54,10 +67,8 @@ public sealed partial class Library
         bool verify = r.Windows != null || r.Review!=null || Options.VerifyDownload;
         var ready = PcFile(r);
         var folder = Path.GetDirectoryName(ready)!;
-        var pc = new DriveInfo(Path.GetPathRoot(ready)!);
-        if (pc.DriveType != DriveType.Fixed || (Same(pc.Name, Drive.Name) && !Same(pc.Name, Path.GetPathRoot(Environment.SystemDirectory))))
-            throw new IOException("The PC cache must be on an internal drive. Check the local application data location.");
-        CheckLocalPath(folder);
+        var pc=CacheDrive(folder);
+        if(r.AsVhd) return await PrepareVhd(r,ready,pc,verify,progress,ct);
         var algorithm = r.Hash.Length == 128 ? HashAlgorithmName.SHA512 : HashAlgorithmName.SHA256;
         string? localDigest=null;
         async Task VerifyPc(FileStream input, string? expected)
@@ -245,20 +256,21 @@ public sealed partial class Library
     internal async Task<Installed> InstallRelease(string folder, DiskFile? old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct)
     {
         await Pause.WaitAsync(ct);
-        if (old == null ? r.Package == null && !ExploreCatalog.CanAdd(r) : !old.Product.Matcher.IsMatch(r.Name) || old.Product.Id == "other")
+        if (old == null ? r.Package == null && !ExploreCatalog.CanAdd(r) : !old.Product.Matcher.IsMatch(r.TargetName) || old.Product.Id == "other")
             throw new InvalidDataException("This edition requires manual replacement.");
         if (old?.Product.Icon == "windows" || r.Windows != null)
             CheckWindowsTarget(old ?? throw new InvalidDataException("Select a Windows image."), r);
-        Destination(folder, r.Name, old);
+        Destination(folder, r.TargetName, old);
+        if (r.AsVhd && r.TargetSize is long length) CheckSpace(length);
         var (file, digest) = await PreparePc(r, progress, ct);
         var saved = DiskFile.Read(file);
         await Pause.WaitAsync(ct);
         Guard(folder);
         saved.Check();
-        var expected = r.Windows != null || r.Review!=null || Options.VerifyDownload && Options.VerifyCopy ? digest : null;
+        var expected = r.AsVhd || r.Windows != null || r.Review!=null || Options.VerifyDownload && Options.VerifyCopy ? digest : null;
         var result = await Import(file, folder, old, expected, keep, progress, ct);
         // A drive read-back by itself only compares the copy with the PC file.
-        if (!Options.VerifyDownload && r.Windows == null || r.Package != null || r.Review!=null) result = result with { Digest = null };
+        if (r.AsVhd || !Options.VerifyDownload && r.Windows == null || r.Package != null || r.Review!=null) result = result with { Digest = null };
         // Retain the download on any failure, including loss of the drive after commit.
         if (result.Warning != null) return result;
         Guard(folder);
@@ -267,7 +279,7 @@ public sealed partial class Library
             CheckLocalPath(saved.DirectoryName);
             saved.Check();
             File.Delete(file);
-            if (r.Review!=null) File.Delete(file+".sha256");
+            if (r.AsVhd || r.Review!=null) File.Delete(file+".sha256");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -386,7 +386,7 @@ public partial class MainWindow : Window
         var existing = items.Where(i => !i.File.Trashed).Select(i => i.File.FullName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var result = new List<Row>();
         foreach (var group in visible.Where(i => i.Bulk).GroupBy(
-            i => Path.Combine(i.File.DirectoryName, i.Remote!.Name), StringComparer.OrdinalIgnoreCase))
+            i => Path.Combine(i.File.DirectoryName, i.Remote!.TargetName), StringComparer.OrdinalIgnoreCase))
         {
             var first = group.First();
             if (first.Remote!.Windows == null) { result.Add(first); continue; }

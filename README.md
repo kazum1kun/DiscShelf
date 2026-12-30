@@ -1,4 +1,4 @@
-# DiscShelf Explore preview 4
+# DiscShelf Explore preview 5
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS and FydeOS disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -8,16 +8,16 @@ DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the origina
 
 ## Explore
 
-This standalone preview builds on 1.5.3. Run **DiscShelf-Explore-Preview-4.exe** on your PC. It opens Explore and shares your regular library, appearance preference and PC download cache. Operations on actual files take effect in both versions. Use one version at a time for transfers.
+This standalone preview builds on 1.5.3. Run **DiscShelf-Explore-Preview-5.exe** on your PC. It opens Explore and shares your regular library, appearance preference and PC download cache. Operations on actual files take effect in both versions. Use one version at a time for transfers.
 
-1. Browse **107 projects**. All offer direct downloads. Choose from **263 ISOs and 4 disk archives** for 64-bit PCs. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see direct downloads for projects missing from your library.
+1. Browse **107 projects**. All offer direct downloads. Choose from **263 ISOs and 4 fixed VHD choices** for 64-bit PCs. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see direct downloads for projects missing from your library.
 2. Open a card to check the release, file format and verification options. Switch editions from the drop-down. Each project opens the first missing edition unless the search matches a particular one. Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track its branch on later updates.
 3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the file without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
 4. Open **All images** for the usual release checks. If you already have an edition, **Show in library** locates it for updates. Windows, MemTest86 and products that need manual downloads keep their existing workflows.
 
 **New to Explore** shows the 29 projects introduced in preview 3, including the eight that gained direct downloads in preview 4. **Popular** is a snapshot of 25 projects from [DistroWatch’s three-month page hit table](https://distrowatch.com/dwres.php?resource=popularity) captured on 30 December 2026. Page views measure reader interest. The openSUSE entry opens Tumbleweed. Collections ship with the preview. DiscShelf checks releases on demand and sends no browsing data to the ranking site.
 
-**Now direct** collects the eight projects that previously opened a website. Filter by **ISO images** or **Disk archives** to choose a format. DiscShelf saves the original files. It never flashes a disk.
+**Now direct** collects the eight projects that previously opened a website. Filter by **ISO images** or **Fixed VHDs** to choose a format. DiscShelf never flashes a disk.
 
 - **Slackware** uses a 64-bit installation DVD and SHA-256 from Slackware’s mirror service.
 - **FydeOS** offers the Intel Modern, Intel Slim and AMD graphics ZIPs. DiscShelf checks for the expected BIN inside the archive. The publisher provides a SHA-256 for each ZIP.
@@ -25,11 +25,23 @@ This standalone preview builds on 1.5.3. Run **DiscShelf-Explore-Preview-4.exe**
 - **GNOME OS** offers separate Preview and Nightly ISOs. **SteamOS** provides Valve’s compressed Steam Deck recovery image. Read and accept Valve’s current license in DiscShelf to download it. Neither project supplies a usable SHA-256 here.
 - **PikaOS** uses live Full and Minimal releases when reachable. If the release page refuses access, DiscShelf offers the catalog builds from 30 December 2026 and labels them accordingly. It checks the published SHA-256 when available. If the server denies access to the checksum, review the limited checks before downloading. A malformed checksum or mismatched filename stops the operation.
 
-Downloads without publisher SHA-256 or SHA-512 require individual approval and stay out of **Update all**. The app checks the file size, format and source. Where no checksum is available, it also checks the server’s file identifier. A local SHA-256 protects each cached copy against later changes. This tells you whether the PC copy has changed since download. Keep the adjacent `.sha256` file with the cached copy. For a compressed archive, use the publisher’s separate instructions to prepare bootable media.
+Downloads without publisher SHA-256 or SHA-512 require individual approval and stay out of **Update all**. The app checks the file size, format and source. Where no checksum is available, it also checks the server’s file identifier. A local SHA-256 protects each cached copy against later changes. This tells you whether the PC copy has changed since download. Keep the adjacent `.sha256` file with the cached copy. The original archive option is available for use with other imaging tools.
 
 Review aerynOS alpha and KDE Linux testing images individually. Both stay out of Update all. For projects with fixed filenames or unsortable build IDs, use the checksum comparison before replacing anything.
 
 Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. The app resolves releases live and never reads these test records. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers from the download links. Add one or more product IDs after `--explore-links` to test individual editions. Use `--explore-additions` for the 19 new choices, with small file signature samples except for SteamOS. The optional `--explore-install-live`, `--explore-trisquel-live` and `--explore-mini-live` tests download Alpine Virtual, Trisquel Net install or the Ubuntu Mini ISO into a disposable library, verify the copy and remove the test image.
+
+## SteamOS and FydeOS
+
+1. Select **Explore → Fixed VHDs** and open **SteamOS** or **FydeOS**. Pick the correct graphics hardware for FydeOS. SteamOS downloads require acceptance of [Valve’s license](https://store.steampowered.com/steamos/download/?ver=steamdeck).
+2. Leave **Save as** on **Fixed VHD · iODD virtual USB**. Both **Download to PC only** and **Add to drive** automatically extract and convert the partitioned disk. Select **Original archive** to keep the publisher's format instead. Existing archive copies are preserved.
+3. Allow PC space for the compressed download and expanded VHD together. FydeOS shows the expected size when the ZIP header includes it. SteamOS size is checked during extraction. A completed VHD stays on the PC if copying fails. Pause and cancel also work during extraction.
+4. On the [iODD Mini](https://help.iodd.kr/product-reference-wiki/iodd-mini), mount the VHD as a virtual USB drive and select it from the computer's boot menu. Boot compatibility depends on the target hardware. The VHD must be contiguous. DiscShelf checks this before publishing on iODD volumes.
+5. To convert a saved ZIP or BZ2, open the archive’s library row and choose **Convert to fixed VHD…**. You can also drag the archive onto DiscShelf. Keep the original publisher filename. Local conversion leaves the source untouched and requires no new download.
+
+The converter reads the single matching [FydeOS BIN](https://fydeos.io/download/pc/) or the Steam Deck recovery IMG from its bzip2 stream. It checks archive integrity, partition layout and whole 512-byte sectors, then appends a fixed VHD footer. The raw sectors and boot partitions stay unchanged. The preview limits an expanded disk to 64 GiB. The local SHA-256 beside a cached VHD covers the generated file. A publisher checksum covers the original download.
+
+Updates preserve the existing format, including archives saved in preview 4. FydeOS VHDs can join **Update all**. Review SteamOS individually to accept its terms. The optional full FydeOS test uses `--fyde-vhd-live` and downloads several gigabytes into a disposable PC library.
 
 ## Appearance
 
@@ -143,7 +155,7 @@ Unrecognized Windows editions, custom rescue images and some utilities use local
 
 ## Rebuilding
 
-From the extracted source folder on Windows with the .NET 10 SDK, run the following commands in PowerShell.
+Run these commands in PowerShell from the extracted source folder with the .NET 10 SDK. The first build restores [SharpZipLib 1.4.2](https://www.nuget.org/packages/SharpZipLib/1.4.2) from NuGet for bzip2 and CRC checks. The runtime library and its [MIT license](SharpZipLib-LICENSE.txt) are embedded in the single-file build.
 
 ```powershell
 dotnet publish .\src\DiscShelf.csproj -c Release -o .\publish

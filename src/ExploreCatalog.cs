@@ -143,8 +143,8 @@ internal static class ExploreCatalog
         new("Lightweight", "Debian", "q4", "Try Plasma or Trinity live, or use the smaller installer on an older PC.", Added:true, NowDirect:true),
         new("Desktop", "Independent", "pcl-kde", "A rolling desktop with KDE, MATE or Xfce.", Added:true, NowDirect:true),
         new("Desktop", "Independent", "gnomeos", "Try the upstream GNOME desktop in a preview or nightly build.", Added:true, NowDirect:true),
-        new("Gaming", "Arch", "steamdeck", "Valve’s compressed recovery image for Steam Deck. Requires license acceptance.", Added:true, NowDirect:true),
-        new("Desktop", "Other systems", "fyde-iris", "A Chromium OS alternative. Choose the ZIP for your PC’s graphics hardware.", Added:true, NowDirect:true),
+        new("Gaming", "Arch", "steamdeck", "Recover or reinstall SteamOS on Steam Deck. Requires Valve’s license.", Added:true, NowDirect:true),
+        new("Desktop", "Other systems", "fyde-iris", "A Chromium OS alternative for PCs with Intel or AMD graphics.", Added:true, NowDirect:true),
         new("Desktop", "Independent", "slack", "A traditional Linux system with a full 64-bit installation DVD.", Added:true, NowDirect:true)
     ];
 
@@ -156,14 +156,14 @@ internal static class ExploreCatalog
         "AnduinOS","Arch Linux","Manjaro","openSUSE Tumbleweed","EndeavourOS","Artix Linux","pearOS","PikaOS",
         "NixOS","BigLinux","Q4OS","antiX","Void Linux","PCLinuxOS","MiniOS"
     ];
-    public static readonly string[] Collections = ["All projects","New to Explore","Popular","Now direct","ISO images","Disk archives"];
+    public static readonly string[] Collections = ["All projects","New to Explore","Popular","Now direct","ISO images","Fixed VHDs"];
     public static IEnumerable<ExploreEntry> Browse(string? collection) => collection switch
     {
         "New to Explore" => Entries.Where(e=>e.NewToExplore),
         "Popular" => PopularTitles.Select(t=>Entries.Single(e=>e.Title==t)),
         "Now direct" => Entries.Where(e=>e.NewlyDirect),
         "ISO images" => Entries.Where(e=>!e.Archive),
-        "Disk archives" => Entries.Where(e=>e.Archive),
+        "Fixed VHDs" => Entries.Where(e=>e.Archive),
         _ => Entries
     };
 

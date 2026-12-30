@@ -100,7 +100,7 @@ partial class Tests
         var steamDisk=new Library(lib.Root,()=>"mock"){Client=valveHttp, DownloadFolder=lib.DownloadFolder,SpeedMiB=0};
         await Fails(()=>steamDisk.DownloadToPc(steam,sink,ct),"SteamOS requires explicit consent before a PC download");
         Assert(valve.Downloads==0 && steam.Review!.License!.Contains("[test fixture]"),"Only the current terms and metadata load before consent");
-        var testSteam=steam with { Accepted=true };
+        var testSteam=steam with { Accepted=true, AsVhd=false };
         await steamDisk.InstallRelease(lib.Root,null,testSteam,true,sink,ct);
         var identified=lib.Scan().Images.Single(i=>i.Product.Id=="steamdeck");
         Assert(identified.Name==steamName && identified.Version==steam.Version,"A simulated SteamOS recovery archive survives rescan");
@@ -125,7 +125,7 @@ partial class Tests
             string index="<a href=\""+url+"\"><h3>SHA-256 (<span data-release-field=\"file-name\">"+zipName+
                 "</span>)</h3><p><code data-release-field=\"checksum\">"+Convert.ToHexStringLower(SHA256.HashData(bytes))+"</code>";
             var item=await new Feeds(ct,(_,_)=>Task.FromResult(index),http).Discover(Of("fyde-iris"));
-            await test.InstallRelease(lib.Root,null,item,true,sink,ct);
+            await test.InstallRelease(lib.Root,null,item with { AsVhd=false },true,sink,ct);
         }
         await Fails(()=>InstallFyde("../wrong.bin"),"A FydeOS ZIP must contain exactly the expected disk image");
         await InstallFyde(Path.GetFileNameWithoutExtension(zipName));

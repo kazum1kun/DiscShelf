@@ -35,7 +35,7 @@ public sealed class Row : INotifyPropertyChanged
     public bool WindowsUpdate => Remote?.Windows != null && IsUpdate;
     public bool CanInstall => IsUpdate || State == Mode.Compare;
     public bool Review => State is Mode.Review or Mode.Compare or Mode.Error or Mode.Different;
-    public bool CanVerify => Remote is { Available: true, Package: null, Review: null } &&
+    public bool CanVerify => Remote is { Available: true, Package: null, Review: null, AsVhd:false } &&
         (Remote.Windows != null ? File.Name.Equals(Remote.Name, StringComparison.OrdinalIgnoreCase) :
             Product.CompareContent || File.Version == Remote.Version);
     public string Status => State switch
@@ -66,6 +66,7 @@ public sealed class Row : INotifyPropertyChanged
             ? "Filename and size match the indexed Windows ISO. Compare SHA-256 to verify the actual file."
             : "Verified against the indexed Windows ISO checksum.",
         Mode.Current when Remote?.Package != null => "The filename matches the latest MemTest86 Free build. PassMark provides no separate checksum for this image.",
+        Mode.Current when Remote?.AsVhd==true => "The fixed VHD matches the latest build by filename. Publisher checksums apply to the compressed archive.",
         Mode.Current when Remote?.Review!=null => "The version and file size match. " + Remote.Note,
         Mode.Current when LastDigest != null => "Verified against the published checksum.",
         Mode.Current => "The filename matches the latest version. Open details to verify the file.",
@@ -124,6 +125,8 @@ public sealed class Row : INotifyPropertyChanged
             State = Mode.Review;
         else if (remote.Package != null && File.Version == "") State = Mode.Review;
         else if (remote.Snapshot && Catalog.Compare(remote.Version,File.Version)<=0) State = Mode.Site;
+        else if (remote.AsVhd && File.Version==remote.Version)
+            State = remote.TargetSize!=null && remote.TargetSize!=File.Length ? Mode.Different : Mode.Current;
         else if (remote.Review!=null && File.Version==remote.Version)
             State = remote.Size==File.Length ? Mode.Current : Mode.Different;
         else if (Product.CompareContent)
@@ -178,6 +181,8 @@ public sealed class Row : INotifyPropertyChanged
         File = f;
         var p = f.Product;
         string detail = p.Edition;
+        if(p.Archive && !DiskImage.IsVhd(f.Name))
+            detail=detail.Replace("Fixed VHD",p.Id=="steamdeck" ? "BZ2 archive" : "ZIP archive");
         if (p.Icon == "windows") detail = WindowsMedia.Parse(p, f.Name).Detail;
         var date = Regex.Match(f.Name, @"updated_([a-z]+)_(\d{4})", RegexOptions.IgnoreCase);
         if (date.Success && p.Icon != "windows") detail = detail.Split(" · ")[0] + " · " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(date.Groups[1].Value) + " " + date.Groups[2].Value;

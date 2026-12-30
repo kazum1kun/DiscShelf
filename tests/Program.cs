@@ -13,6 +13,8 @@ else if (args.Length == 1 && args[0] == "--explore-trisquel-live")
     await Tests.ExploreInstallLive("trisquel-trisquel-netinst");
 else if (args.Length == 1 && args[0] == "--explore-mini-live")
     await Tests.ExploreInstallLive("ub-mini");
+else if (args.Length == 1 && args[0] == "--fyde-vhd-live")
+    await Tests.FydeLive();
 else if (args.Length == 1 && args[0] == "--memtest-live")
     await Tests.MemTestLive();
 else if (args.Length == 1 && args[0] == "--windows-live")

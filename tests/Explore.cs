@@ -13,6 +13,7 @@ partial class Tests
             "Local and dedicated installers stay outside Explore");
         await ExerciseDistroFeeds(root,ids);
         await ExercisePublisherDownloads(root);
+        await ExerciseDiskImages(root);
         Assert(entries.Single(e=>e.Title=="Linux Mint").Match("mint xfce")?.Id=="mintxfce" &&
             entries.Single(e=>e.Title=="Fedora").Match("fedora kde")?.Id=="fed",
             "Search project and edition together");
@@ -146,8 +147,8 @@ partial class Tests
         }));
         await Fails(()=>mismatch.Discover(Of("mageia")),"Do not bypass a mismatched filename using a mirror");
         Assert(ExploreCatalog.Entries.All(e=>e.Editions.Length>0) && ExploreCatalog.Browse("Now direct").Count()==8 &&
-            ExploreCatalog.Browse("Disk archives").SelectMany(e=>e.Editions).Count()==4,
-            "All projects have direct downloads and disk archives have their own filter");
+            ExploreCatalog.Browse("Fixed VHDs").SelectMany(e=>e.Editions).Count()==4,
+            "All projects have direct downloads and fixed VHDs have their own filter");
         Assert(ExploreCatalog.Browse("Popular").Select(e=>e.Title).Distinct().Count()==25 &&
             ExploreCatalog.Browse("New to Explore").Any(e=>e.Title=="RakuOS"),"Popular and new collections resolve to distinct projects");
         var recent=new Feeds(CancellationToken.None,(url,_)=>Task.FromResult(url switch
@@ -195,8 +196,11 @@ partial class Tests
                     throw new Exception("Filename does not round-trip through the library.");
                 if (release.Version!="Stable" && Catalog.Compare(release.Version,"0")<=0)
                     throw new Exception("Unusable release number.");
-                var update=await feeds.Check(product,release.Name);
-                if (update.Name!=release.Name || update.Hash!=release.Hash || update.Review!=release.Review)
+                if(product.Archive && (!release.AsVhd || Catalog.Identify(release.TargetName)!=product ||
+                    product.VersionOf(release.TargetName)!=release.Version || (await feeds.Check(product,release.Name)).AsVhd))
+                    throw new Exception("Archive and VHD formats did not round-trip through Explore.");
+                var update=await feeds.Check(product,release.TargetName);
+                if (update.Name!=release.Name || update.TargetName!=release.TargetName || update.Hash!=release.Hash || update.Review!=release.Review)
                     throw new Exception("Update check did not resolve to the selected edition.");
                 if(checkLinks)
                 {

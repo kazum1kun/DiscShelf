@@ -47,21 +47,26 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf Explore preview 4<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf Explore preview 5<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
-<p>Connect the drive and open <strong>DiscShelf-Explore-Preview-4.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives. You can browse without writing to the drive. The preview uses the same drive and PC cache as DiscShelf 1.5.3. Run one version at a time for transfers.</p>
+<p>Connect the drive and open <strong>DiscShelf-Explore-Preview-5.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives. You can browse without writing to the drive. The preview uses the same drive and PC cache as DiscShelf 1.5.3. Run one version at a time for transfers.</p>
 <div class="panel">
 <h2>Find a new distro</h2>
-<p>Explore has <a href="#catalog">107 projects</a>. All offer direct downloads. Browse <strong>263 ISOs</strong> and <strong>4 disk archives</strong> for 64-bit PCs. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
+<p>Explore has <a href="#catalog">107 projects</a>. All offer direct downloads. Browse <strong>263 ISOs</strong> and <strong>4 fixed VHD choices</strong> for 64-bit PCs. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
 <p><strong>New to Explore</strong> shows the 29 projects introduced in preview 3. Choose <strong>Now direct</strong> for the eight that gained in-app downloads in preview 4. <strong>Popular</strong> shows 25 projects based on <a href="https://distrowatch.com/dwres.php?resource=popularity">DistroWatch page views</a> over the three months to 30 December 2026. This snapshot measures reader interest. DiscShelf checks current releases separately.</p>
 <p>Use <strong>Not on drive</strong> to see direct downloads for projects with no editions already present. The cards show how many editions you have. Browsing the catalog works offline. A link in each edition’s details opens the publisher’s website.</p>
 <img src="explore.png" alt="The eight projects in Now direct, including SteamOS, FydeOS and GNOME OS">
 <p>Open a card to check the release and verification options. Choose the edition and destination folder. <strong>Download to PC only</strong> saves the file for later. <strong>Add to drive</strong> uses a cached download when available and copies the file into your library.</p>
-<h3>Which file should I choose?</h3>
-<p>Select <strong>ISO images</strong> for mountable ISOs. Choose <strong>Disk archives</strong> for FydeOS ZIPs and the SteamOS recovery image for Steam Deck. These are compressed downloads. DiscShelf saves them as files on your PC or drive. Use the publisher’s instructions to prepare bootable media separately.</p>
-<p><strong>Slackware</strong> and <strong>FydeOS</strong> provide a SHA-256 checksum. Pick the FydeOS edition for your graphics hardware. DiscShelf also checks that its ZIP contains the expected BIN.</p>
-<p><strong>BigLinux</strong>, <strong>Q4OS</strong> and <strong>PCLinuxOS</strong> provide MD5 for detecting transfer errors. It cannot establish authenticity. <strong>GNOME OS</strong> and <strong>SteamOS</strong> lack a usable publisher checksum here. SteamOS requires your agreement to Valve’s terms before each transfer.</p>
+<h3>SteamOS and FydeOS on iODD</h3>
+<p>Select <strong>Explore → Fixed VHDs</strong>, open SteamOS or FydeOS and leave <strong>Save as</strong> set to <strong>Fixed VHD · iODD virtual USB</strong>. For FydeOS, choose your PC’s graphics hardware. For SteamOS, read and accept Valve’s terms before downloading.</p>
+<p><strong>Download to PC only</strong> and <strong>Add to drive</strong> both create a VHD automatically. DiscShelf checks the archive and preserves the disk partitions. Select <strong>Original archive</strong> to keep the compressed file for another imaging tool.</p>
+<p>Allow space for the archive and the expanded disk together on your PC. FydeOS can show both sizes in advance. SteamOS checks space as it expands. You can pause and cancel extraction. If the transfer fails, a completed VHD stays on the PC for the retry.</p>
+<p>Mount the VHD as a virtual USB drive on your <a href="https://help.iodd.kr/product-reference-wiki/iodd-mini">iODD Mini</a> and choose it in the computer’s boot menu. The iODD needs a contiguous file. DiscShelf checks this before completing the copy. Boot support depends on the target hardware.</p>
+<p>Already downloaded an archive? Open its library row and select <strong>Convert to fixed VHD…</strong> or drag it onto DiscShelf. Use the original publisher filename. The original stays in place. Future updates keep each file in its existing format. FydeOS VHDs can join <strong>Update all</strong>. SteamOS needs individual approval.</p>
+<h3>How are downloads checked?</h3>
+<p><strong>Slackware</strong> and <strong>FydeOS</strong> provide a SHA-256 checksum. Pick the FydeOS edition for your graphics hardware. The FydeOS checksum applies to the ZIP. DiscShelf checks the expected BIN and its CRC during extraction. A local SHA-256 tracks the generated VHD separately.</p>
+<p><strong>BigLinux</strong>, <strong>Q4OS</strong> and <strong>PCLinuxOS</strong> provide MD5 for detecting transfer errors. It cannot establish authenticity. <strong>GNOME OS</strong> and <strong>SteamOS</strong> lack a usable publisher checksum here. DiscShelf checks the bzip2 stream during conversion.</p>
 <p><strong>PikaOS</strong> offers Full and Minimal ISOs. If the server blocks the release check, DiscShelf shows a catalog build dated 30 December 2026. A newer release may exist. If the SHA-256 file is blocked, review the limited checks before downloading.</p>
 <p>Downloads with limited verification require individual confirmation and stay out of <strong>Update all</strong>. DiscShelf checks the source, size and format, plus MD5 where available or a server file identifier otherwise. It saves a local SHA-256 to detect changes before reusing the PC copy. Keep this file alongside its download.</p>
 <p>Review aerynOS alpha and KDE Linux testing releases individually. Update all skips these builds. Projects such as Aurora and RakuOS reuse filenames. DiscShelf offers a checksum comparison when the filename cannot tell you which copy is newer.</p>
@@ -71,7 +76,7 @@ a{color:#086b99}
 <h2>Explore by family</h2>
 <p>Open a family to see its projects and editions. Project names link to publisher pages or mirrors. Use Explore in DiscShelf to download an image.</p>
 <!-- catalog start -->
-<details><summary>Arch<small>13 projects · 37 ISOs · 1 archive</small></summary><dl>
+<details><summary>Arch<small>13 projects · 37 ISOs · 1 fixed VHD</small></summary><dl>
 <dt><a href="https://archlinux.org/download/">Arch Linux</a><small>Desktop</small></dt>
 <dd>A rolling release with a hands-on, command-line installation.<span>Live &#183; x86_64</span></dd>
 <dt><a href="https://archcraft.io/download.html">Archcraft</a><small>Desktop</small></dt>
@@ -95,7 +100,7 @@ a{color:#086b99}
 <dt><a href="https://pearos.xyz/download/">pearOS</a><small>Desktop</small></dt>
 <dd>A macOS-inspired Arch desktop with a dock and global menu.<span>NiceC0re</span></dd>
 <dt><a href="https://store.steampowered.com/steamos/download/?ver=steamdeck">SteamOS</a><small>Gaming</small></dt>
-<dd>Valve’s compressed recovery image for Steam Deck. Requires license acceptance.<span>Steam Deck recovery &#183; BZ2</span></dd>
+<dd>Recover or reinstall SteamOS on Steam Deck. Requires Valve’s license.<span>Steam Deck recovery &#183; Fixed VHD</span></dd>
 <dt><a href="https://www.system-rescue.org/Download/">SystemRescue</a><small>Recovery</small></dt>
 <dd>Boot into a toolkit for filesystem repair and data recovery.<span>Live &#183; amd64</span></dd>
 </dl></details>
@@ -243,9 +248,9 @@ a{color:#086b99}
 <dt><a href="https://get.opensuse.org/tumbleweed/">openSUSE Tumbleweed</a><small>Desktop</small></dt>
 <dd>Follow rolling snapshots or try a live desktop before installing.<span>DVD &#183; x86_64 &nbsp; / &nbsp; Network installer &nbsp; / &nbsp; Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; Xfce</span></dd>
 </dl></details>
-<details><summary>Other systems<small>4 projects · 5 ISOs · 3 archives</small></summary><dl>
+<details><summary>Other systems<small>4 projects · 5 ISOs · 3 fixed VHDs</small></summary><dl>
 <dt><a href="https://fydeos.io/download/pc/">FydeOS</a><small>Desktop</small></dt>
-<dd>A Chromium OS alternative. Choose the ZIP for your PC’s graphics hardware.<span>Intel Modern &#183; ZIP &nbsp; / &nbsp; Intel Slim &#183; ZIP &nbsp; / &nbsp; AMD graphics &#183; ZIP</span></dd>
+<dd>A Chromium OS alternative for PCs with Intel or AMD graphics.<span>Intel Modern &#183; Fixed VHD &nbsp; / &nbsp; Intel Slim &#183; Fixed VHD &nbsp; / &nbsp; AMD graphics &#183; Fixed VHD</span></dd>
 <dt><a href="https://www.haiku-os.org/get-haiku/">Haiku</a><small>Desktop</small></dt>
 <dd>Explore a BeOS-inspired desktop in the current 64-bit beta.<span>Anyboot &#183; x86_64</span></dd>
 <dt><a href="https://www.openindiana.org/downloads/">OpenIndiana</a><small>Desktop</small></dt>

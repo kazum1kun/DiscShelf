@@ -36,12 +36,12 @@ internal static class AdditionalImages
             @"gnome_os_(?<v>\d+\.\d+(?:\.\d+)?)-x86_64\.iso","https://os.gnome.org/","gnomeos"),
         new("gnomeos-nightly","GNOME OS","Nightly · x86_64",
             @"gnome_os_nightly\.(?<v>\d{8}\.\d+)-x86_64\.iso","https://os.gnome.org/","gnomeos") { Feed="gnomeos" },
-        new("steamdeck","SteamOS","Steam Deck recovery · BZ2",
-            @"steamdeck-(?:oobe-)?repair-(?<b>\d{8}\.\d+)-(?<v>\d+\.\d+\.\d+)\.img\.bz2",
+        new("steamdeck","SteamOS","Steam Deck recovery · Fixed VHD",
+            @"steamdeck-(?:oobe-)?repair-(?<b>\d{8}\.\d+)-(?<v>\d+\.\d+\.\d+)(?:\.img\.bz2|\.vhd)",
             "https://store.steampowered.com/steamos/download/?ver=steamdeck","steamos"),
         ..Series("fyde","FydeOS","fydeos","https://fydeos.io/download/pc/",
-            @"FydeOS_for_PC_%_v(?<v>\d+\.\d+(?:\.\d+)?)-io\.bin\.zip",
-            ("iris","Intel Modern · ZIP"), ("slim","Intel Slim · ZIP"), ("apu","AMD graphics · ZIP")),
+            @"FydeOS_for_PC_%_v(?<v>\d+\.\d+(?:\.\d+)?)-io(?:\.bin\.zip|\.vhd)",
+            ("iris","Intel Modern · Fixed VHD"), ("slim","Intel Slim · Fixed VHD"), ("apu","AMD graphics · Fixed VHD")),
 
         // New to Explore. Keep publisher channels and architectures separate.
         new("omarchy","Omarchy","Hyprland · x86_64", @"omarchy-(?<v>\d+\.\d+\.\d+)-x86\.iso","https://omarchy.org/","omarchy"),

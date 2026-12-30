@@ -12,10 +12,16 @@ public sealed record Release(string Version, string Name, string Url, string Has
     internal ReviewedSource? Review { get; init; }
     internal bool Accepted { get; init; }
     internal bool Snapshot { get; init; }
-    internal bool ValidImage => Review != null ? Review.Matches(this) :
+    // Name, Size and Hash always describe the publisher's original download.
+    internal bool AsVhd { get; init; }
+    internal long? DiskBytes { get; init; }
+    internal string TargetName => AsVhd ? DiskImage.VhdName(Name) : Name;
+    internal long? TargetSize => AsVhd ? DiskBytes + FixedVhd.FooterSize : Size;
+    internal bool ValidImage => (!AsVhd || DiskImage.IsSource(Name)) && ValidDownload;
+    bool ValidDownload => Review != null ? Review.Matches(this) :
         Regex.IsMatch(Hash, @"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z") &&
         (Regex.IsMatch(Name, @"\A[a-zA-Z0-9][a-zA-Z0-9_+.-]{1,190}\.iso\z") ||
-            Hash.Length == 64 && Catalog.Identify(Name).Feed == "fyde" &&
+            Hash.Length == 64 && DiskImage.IsSource(Name) && Catalog.Identify(Name).Feed == "fyde" &&
             Url == "https://download.fydeos.io/v" + Version + "/" + Name && Catalog.Identify(Name).VersionOf(Name)==Version);
     public bool Available => Name != "" && (Windows != null ? Hash.Length == 64 && Size > 0 :
         Url != "" && (Hash != "" || Package != null || Review?.Matches(this)==true));
@@ -346,7 +352,8 @@ public sealed partial class Feeds(CancellationToken token, Func<string, Cancella
             case "q4":
             case "big":
             case "pcl":
-                return await PublisherDownload(p);
+                var download=await PublisherDownload(p);
+                return download with { AsVhd=p.Archive && (file=="" || DiskImage.IsVhd(file)) };
             case "solus":
                 name = Latest(await Get(p.Site), p);
                 return await Sidecar("https://downloads.getsol.us/isos/" + p.VersionOf(name) + "/" + name, ".sha256sum");

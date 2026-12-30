@@ -107,7 +107,7 @@ public partial class MainWindow
         if (!equal) ActionButton("Review update", () => ReviewUpdates([row]), "Primary");
     }
 
-    async Task CopyLocal(Row? row, string path, string folder, string expected, bool keep)
+    async Task CopyLocal(Row? row, string path, string folder, string expected, bool keep, bool convert=false)
     {
         if (Working || library == null) return;
         var lib = library;
@@ -117,7 +117,8 @@ public partial class MainWindow
         Installed? result = null;
         try
         {
-            result = await Task.Run(() => lib.Import(path, folder, row?.File, expected, keep, progress, op.Token));
+            result = await Task.Run(() => convert ? lib.ConvertArchive(path,folder,expected,progress,op.Token)
+                : lib.Import(path, folder, row?.File, expected, keep, progress, op.Token));
         }
         catch (OperationCanceledException) { error = "Copy canceled before installation."; }
         catch (Exception ex) { error = ex.Message; }
@@ -190,11 +191,12 @@ public partial class MainWindow
         var downloaded = new List<string>();
         bool driveFault = false;
         bool stopped = false;
-        bool usedPackage = false, usedChecksum = false;
+        bool usedPackage = false, usedChecksum = false, usedVhd=false;
         ReviewedSource? limited=null;
         int windowsCount = 0;
         void RecordSuccess(Release release)
         {
+            usedVhd |= release.AsVhd;
             if (release.Windows != null) windowsCount++;
             else if (release.Package != null) usedPackage = true;
             else if (release.Review!=null) limited=release.Review;
@@ -208,7 +210,7 @@ public partial class MainWindow
                 if (op.IsCancellationRequested) { stopped = true; break; }
                 var (row, release) = queue[ix];
                 var title = row?.Title ?? Catalog.Identify(release.Name).Title;
-                var progress = Progress($"{ix + 1} of {queue.Count}    ·    {release.Name}");
+                var progress = Progress($"{ix + 1} of {queue.Count}    ·    {release.TargetName}");
                 try
                 {
                     // Keep known lengths for basic completeness checks even if hashes are skipped.
@@ -274,12 +276,13 @@ public partial class MainWindow
             if (skipped) checks.Add(windowsCount > 0 ? "Verification skipped for other downloads" : "Download verification skipped");
             else
             {
-                if (usedChecksum) checks.Add("Publisher checksum verified");
+                if (usedChecksum) checks.Add(usedVhd ? "Publisher download checksum verified" : "Publisher checksum verified");
                 if (usedPackage) checks.Add("MemTest86 ZIP CRC and PC image verified");
             }
             if (limited!=null) checks.Add(limited.Md5!=null
                 ? "MD5 matched for transfer errors only. Local SHA-256 calculated."
                 : "Size and format checked. Local SHA-256 calculated without a publisher checksum.");
+            if (usedVhd) checks.Add("Archive integrity and fixed VHD layout checked");
             if (!pcOnly) checks.Add(options.VerifyCopy ? "Drive copy verified" : "Drive verification skipped");
             Say(string.Join("    ·    ", checks), limited==null && !skipped && (pcOnly || options.VerifyCopy) ? "GoodInk" : "WarnInk", 13);
         }
@@ -287,7 +290,7 @@ public partial class MainWindow
             Say(string.Join("\n", completed.Select(i => Path.GetFileName(i.Path))), "GoodInk", 13);
         foreach (var issue in issues) Say(issue, "ErrorInk", 13);
         if (completed.Any(c => c.TrashPath != null)) Say("The previous copies are in Trash. Empty it to free space.");
-        if ((windowsCount > 0 || usedPackage) && pcOnly) Say(string.Join("\n", downloaded.Select(Path.GetFileName)), "GoodInk", 13);
+        if ((windowsCount > 0 || usedPackage || usedVhd) && pcOnly) Say(string.Join("\n", downloaded.Select(Path.GetFileName)), "GoodInk", 13);
         if (driveFault) Say("Check the cable and USB port. Reconnect and rescan before retrying. The queue will not restart on its own.");
         else if (stopped) Say("The queue has stopped. Completed items were kept.");
         if (Directory.Exists(lib.DownloadFolder) && (pcOnly || stopped || issues.Count > 0))
