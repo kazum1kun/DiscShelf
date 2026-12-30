@@ -1,4 +1,4 @@
-# DiscShelf Explore preview
+# DiscShelf Explore preview 2
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -8,14 +8,14 @@ DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.e
 
 ## Explore
 
-This standalone preview builds on 1.5.3. Run **DiscShelf-Explore-Preview.exe** on your PC. It opens Explore and shares your regular library, appearance preference and PC download cache. Operations on actual files take effect in both versions. Use one version at a time for transfers.
+This standalone preview builds on 1.5.3. Run **DiscShelf-Explore-Preview-2.exe** on your PC. It opens Explore and shares your regular library, appearance preference and PC download cache. Operations on actual files take effect in both versions. Use one version at a time for transfers.
 
-1. Browse 33 projects and 42 editions from the existing catalog. Search by name, edition or use, such as **Mint Xfce**. Select **Not on drive** to hide projects with any edition already present.
-2. Choose a card to check its publisher’s current ISO and checksum. Switch editions from the drop-down. A project with several editions opens the first missing one unless the search matches a particular edition. Ubuntu starts on LTS. FreeBSD and AlmaLinux start on the latest listed release and follow their usual major version rules on later updates.
+1. Browse **78 projects and 207 editions** for 64-bit PCs, including Linux distributions, BSD systems and rescue tools. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to hide projects with any edition already present.
+2. Open a card to check its current ISO and SHA-256 or SHA-512 checksum. Switch editions from the drop-down. Each project opens the first missing edition unless the search matches a particular one. Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track its branch on later updates.
 3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the ISO without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
 4. Open **All images** for the usual release checks. If you already have an edition, **Show in library** locates it for updates. Windows, MemTest86 and products that need manual downloads keep their existing workflows.
 
-The optional `--explore-live` test checks release metadata across the catalog. The `--explore-install-live` test downloads a small Alpine Virtual ISO into a disposable library, verifies it and removes the test image.
+Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. The app resolves releases live and never reads these test records. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers from the ISO links. The optional `--explore-install-live` and `--explore-trisquel-live` tests download a small Alpine Virtual or Trisquel Net install ISO into a disposable library, verify it and remove the test image.
 
 ## Appearance
 
@@ -155,7 +155,7 @@ dotnet run --project .\tests\Checks.csproj -c Release -- --windows-live
 dotnet run --project .\tests\Checks.csproj -c Release -- --windows-direct-live
 ```
 
-Product patterns live in `src/Catalog.cs`, release checks in `src/Feeds.cs` and file operations in `src/Library*.cs`. The Windows catalog and reference lookup live in `src/WindowsMedia.cs`, with archive matching in `src/WindowsMirror.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
+Product patterns live in `src/Catalog.cs` and `src/AdditionalImages.cs`. The cards, families and preferred editions are in `src/ExploreCatalog.cs`. Each card groups the products sharing its title. Release checks live in `src/Feeds.cs` and file operations in `src/Library*.cs`. The Windows catalog and reference lookup live in `src/WindowsMedia.cs`, with archive matching in `src/WindowsMirror.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
 
 ## Artwork
 
@@ -171,5 +171,7 @@ The additional vector marks retain the following credits and terms from the Simp
 | [Fedora](https://docs.fedoraproject.org/en-US/project/brand/) | Fedora Project, [brand guidance](https://fedoraproject.org/wiki/Legal:Trademark_guidelines) |
 | [Gentoo](https://wiki.gentoo.org/wiki/Project:Artwork/Artwork) | Gentoo Foundation, [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
 | [MX Linux](https://mxlinux.org/art/) | MX Linux, [GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html). The vector source is in `src/Icons.json`. |
+| [Garuda Linux](https://garudalinux.org/) | Garuda Linux, [GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html). The vector source is in `src/Icons.json`. |
+| [Rocky Linux](https://rockylinux.org/) | Rocky Linux, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
-The PNG files in `src/Logos` are small display copies of icons from BackBox, Bazzite, CachyOS, GParted, Grml, Macrium and SystemRescue. The PassMark MemTest86 logo comes from a [copy hosted by Le Crabe Info](https://lecrabeinfo.net/app/uploads/2022/02/memtest86-logo-62138ff9f4169.png). Each file's source URL appears beside its entry in `src/Icons.json`.
+Devuan’s vector mark comes from [font-logos](https://github.com/lukas-w/font-logos/blob/master/vectors/devuan.svg). The PNG files in `src/Logos` are small display copies of project icons. The siduction icon comes from [DistroWatch](https://distrowatch.com/images/yvzhuwbpy/siduction.png). The PassMark MemTest86 logo comes from a [copy hosted by Le Crabe Info](https://lecrabeinfo.net/app/uploads/2022/02/memtest86-logo-62138ff9f4169.png). Each file's source URL appears beside its entry in `src/Icons.json`.

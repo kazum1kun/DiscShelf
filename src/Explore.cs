@@ -8,8 +8,7 @@ namespace DiscShelf;
 internal sealed class ExploreCard
 {
     public ExploreEntry Entry { get; }
-    public string EditionText => Entry.Editions.Length == 1 ? ExploreEntry.Label(Entry.Editions[0]) :
-        Entry.Editions.Length + " editions";
+    public string EditionText { get; }
     public string Action => Entry.Editions.Length == 1 ? "View details" : "View editions";
     public string Status { get; }
     public Visibility Badge => Status == "" ? Visibility.Collapsed : Visibility.Visible;
@@ -19,9 +18,10 @@ internal sealed class ExploreCard
     public Geometry? Symbol { get; }
     public ImageSource? Picture { get; }
 
-    public ExploreCard(ExploreEntry entry, int owned, bool cached)
+    public ExploreCard(ExploreEntry entry, int owned, bool cached, Product? selection)
     {
         Entry = entry;
+        EditionText = selection!=null ? ExploreEntry.Label(selection) : entry.Editions.Length + " editions";
         Status = owned == 0 ? (cached ? "Saved on PC" : "") :
             entry.Editions.Length == 1 ? "On drive" : $"{owned} of {entry.Editions.Length} on drive";
         var logo = BrandIcon.Find(entry.Icon);
@@ -46,6 +46,7 @@ public partial class MainWindow
     void ExploreResetClick(object sender, RoutedEventArgs e)
     {
         category="All";
+        ExploreFamily.SelectedIndex=0;
         ExploreMissing.IsChecked=false;
         ExploreSearch.Clear();
         RefreshExplore(true);
@@ -54,6 +55,7 @@ public partial class MainWindow
     void RefreshExplore(bool top=false)
     {
         if (ExploreTabs.Children.Count==0)
+        {
             foreach (var name in ExploreCatalog.Categories)
             {
                 var chip = new Button { Content=name, Padding=new Thickness(13,7,13,7), Margin=new Thickness(0,0,7,0),
@@ -61,6 +63,9 @@ public partial class MainWindow
                 chip.Click += (_,_) => { category = name; RefreshExplore(true); };
                 ExploreTabs.Children.Add(chip);
             }
+            ExploreFamily.ItemsSource=ExploreCatalog.Families;
+            ExploreFamily.SelectedIndex=0;
+        }
         foreach (Button chip in ExploreTabs.Children)
         {
             bool current=(string)chip.Content==category;
@@ -70,13 +75,17 @@ public partial class MainWindow
         }
         var owned=items.Where(i=>!i.File.Trashed).Select(i=>i.Product.Id).ToHashSet();
         var cards = new List<ExploreCard>();
+        var family=ExploreFamily.SelectedItem as string;
         foreach (var entry in ExploreCatalog.Entries)
         {
-            if (category!="All" && entry.Category!=category || entry.Match(ExploreSearch.Text)==null) continue;
+            if (category!="All" && entry.Category!=category || ExploreFamily.SelectedIndex>0 && entry.Family!=family) continue;
+            var match=entry.Match(ExploreSearch.Text);
+            if (match==null) continue;
             int onDrive = entry.Editions.Count(p=>owned.Contains(p.Id));
             if (onDrive>0 && ExploreMissing.IsChecked==true) continue;
             bool cached=library!=null && entry.Editions.Any(p=>explored.TryGetValue(p.Id,out var r) && File.Exists(library.PcFile(r)));
-            cards.Add(new(entry,onDrive,cached));
+            var selection=entry.Editions.Length==1 || entry.IsEditionSearch(ExploreSearch.Text) ? match : null;
+            cards.Add(new(entry,onDrive,cached,selection));
         }
         int editions=cards.Sum(c=>c.Entry.Editions.Length);
         ExploreCount.Text=$"{cards.Count} {(cards.Count==1 ? "project" : "projects")}   ·   " +
@@ -87,7 +96,8 @@ public partial class MainWindow
         ExploreMissing.IsEnabled=library!=null;
         var previous=ExploreCards.ItemsSource as List<ExploreCard>;
         if (previous==null || previous.Count!=cards.Count || !previous.Zip(cards).All(pair=>
-            pair.First.Entry==pair.Second.Entry && pair.First.Status==pair.Second.Status && pair.First.Brand.ToString()==pair.Second.Brand.ToString()))
+            pair.First.Entry==pair.Second.Entry && pair.First.Status==pair.Second.Status && pair.First.EditionText==pair.Second.EditionText &&
+            pair.First.Brand.ToString()==pair.Second.Brand.ToString()))
             ExploreCards.ItemsSource=cards;
         if (top) ExploreScroll.ScrollToTop();
     }
@@ -96,7 +106,7 @@ public partial class MainWindow
     {
         if (Working || sender is not Button { DataContext: ExploreCard card }) return;
         var entry=card.Entry;
-        var match=string.IsNullOrWhiteSpace(ExploreSearch.Text) ?
+        var match=!entry.IsEditionSearch(ExploreSearch.Text) ?
             entry.Editions.FirstOrDefault(p=>!items.Any(i=>!i.File.Trashed && i.Product.Id==p.Id)) :
             entry.Match(ExploreSearch.Text);
         _ = ExploreDetails(entry,match ?? entry.Editions[0]);
@@ -117,6 +127,7 @@ public partial class MainWindow
         if (Working) return;
         var lib=library;
         ShowDialog(entry.Title,595);
+        Say(entry.Family+"   ·   "+entry.Category,"Muted",12,true);
         Say(entry.Summary,"ValueInk",14);
         var owned=items.Where(i=>!i.File.Trashed).ToLookup(i=>i.Product.Id);
         var picker=ExplorePicker("Edition",entry.Editions.Select(p=>ExploreEntry.Label(p) +

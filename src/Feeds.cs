@@ -43,6 +43,21 @@ public static class Web
         return uri;
     }
 
+    internal static bool ImageContent(HttpResponseMessage response)
+    {
+        var headers=response.Content.Headers;
+        var type=headers.ContentType?.MediaType;
+        if (type?.StartsWith("text/",StringComparison.OrdinalIgnoreCase)!=true) return true;
+        // TUXEDO serves both the ISO and its byte ranges as text/plain.
+        // Keep the exception tied to the official versioned path. The PC copy
+        // still has to pass ValidateSignature, even when hashing is disabled.
+        var uri=response.RequestMessage?.RequestUri;
+        return type.Equals("text/plain",StringComparison.OrdinalIgnoreCase) &&
+            (headers.ContentRange?.Length ?? headers.ContentLength) is > 1_000_000_000 and < 100_000_000_000 &&
+            uri is { Scheme:"https", Host:"os.tuxedocomputers.com", IsDefaultPort:true, UserInfo:"", Query:"" } &&
+            Regex.IsMatch(uri.AbsolutePath,@"\A/TUXEDO-OS-[0-9]{12}\.iso\z");
+    }
+
     public static async Task<long?> Size(string link, CancellationToken token)
     {
         try
@@ -164,18 +179,34 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
         {
             var iso = Path.GetFileName(Web.Https(link).AbsolutePath);
             var sums = await Get(link + suffix);
-            if (id == "gentoo") sums = Find(sums, @"# SHA512 HASH\s+([a-f0-9]{128}\s+" + Regex.Escape(iso) + @")\s");
+            if (p.Feed == "gentoo") sums = Find(sums, @"# SHA512 HASH\s+([a-f0-9]{128}\s+" + Regex.Escape(iso) + @")\s");
             return Found(link, Sum(sums, iso, bits), note, false, localName);
         }
-        switch (id)
+        async Task<string> LatestFolder(string folder, string pattern)
+        {
+            var versions=Regex.Matches(await Get(folder), "href=\""+pattern+"/\"", Flags, TimeSpan.FromSeconds(2));
+            return Maximum(versions.Select(m=>m.Groups[1].Value),s=>s);
+        }
+        // Retry an unreachable mirror only. A bad manifest must still stop the lookup.
+        async Task<Release> Mirror(string primary, string backup, Func<string,Task<Release>> resolve)
+        {
+            try { return await resolve(primary); }
+            catch (IOException) when (!token.IsCancellationRequested) { return await resolve(backup); }
+        }
+        switch (p.Feed)
         {
             case "mem":
             case "mem-vhd":
                 return await MemTest(id == "mem-vhd");
+            case "centos":
+                dir = "https://mirror.stream.centos.org/";
+                num = file == "" ? await LatestFolder(dir,@"(\d{1,2})-stream") : v.Split('-')[0];
+                dir += num+"-stream/BaseOS/x86_64/iso/";
+                return await Sidecar(dir+Latest(await Get(dir),p),".SHA256SUM",256,"Tracks the installed stream.");
+            case "rocky":
             case "alma":
-                dir = "https://repo.almalinux.org/almalinux/";
-                num = file == "" ? Maximum(Regex.Matches(await Get(dir), @"href=""(\d{1,2})/""")
-                    .Select(m => m.Groups[1].Value), s => s) : v.Split('.')[0];
+                dir = p.Feed == "alma" ? "https://repo.almalinux.org/almalinux/" : "https://download.rockylinux.org/pub/rocky/";
+                num = file == "" ? await LatestFolder(dir,@"(\d{1,2})") : v.Split('.')[0];
                 return await List(dir + num + "/isos/x86_64/", "CHECKSUM", "Tracks the installed major release.");
             case "alpine":
             case "standard":
@@ -202,9 +233,12 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
                     return fetch == null ? stable with { Size = await Web.Size(stable.Url, token) } : stable;
                 }
             case "cach":
-                dir = "https://mirror.cachyos.org/ISO/desktop/";
-                num = Maximum(Regex.Matches(await Get(dir), "href=\"(\\d{6})/\"").Select(m => m.Groups[1].Value), s => s);
-                return await Sidecar(dir + num + "/cachyos-desktop-linux-" + num + ".iso");
+                var target = id=="cach" ? "desktop" : p.Variant;
+                dir = "https://mirror.cachyos.org/ISO/"+target+"/";
+                num = await LatestFolder(dir,@"(\d{6})");
+                return await Sidecar(dir + num + "/cachyos-"+target+"-linux-" + num + ".iso");
+            case "deblive":
+                return await List("https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/","SHA256SUMS");
             case "debian":
             case "debdvd":
                 return await List("https://cdimage.debian.org/debian-cd/current/amd64/iso-" + (id == "debian" ? "cd" : "dvd") + "/", "SHA256SUMS");
@@ -228,9 +262,10 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
                         e.GetProperty("arch").GetString() == "x86_64" &&
                         int.TryParse(e.GetProperty("version").GetString(), out _) &&
                         e.GetProperty("link").GetString() is string link &&
-                        link.StartsWith("https://download.fedoraproject.org/pub/fedora/linux/releases/") &&
+                        Regex.IsMatch(link,@"\Ahttps://download\.fedoraproject\.org/pub/(?:fedora/linux|alt)/releases/\d+/") &&
                         !link.Contains("/test/") && p.Matcher.IsMatch(Path.GetFileName(link)))
-                        .OrderByDescending(e => int.Parse(e.GetProperty("version").GetString()!)).First();
+                        .OrderByDescending(e => int.Parse(e.GetProperty("version").GetString()!)).FirstOrDefault();
+                    if (entry.ValueKind!=JsonValueKind.Object) throw new InvalidDataException("Fedora did not list a stable image for this edition.");
                     return Found(entry.GetProperty("link").GetString()!, entry.GetProperty("sha256").GetString()!);
                 }
             case "free":
@@ -238,19 +273,20 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
                 num = Maximum(Regex.Matches(await Get(dir), @"href=""(" + (file == "" ? @"\d+" : v.Split('.')[0]) + @"\.\d+)/""").Select(m => m.Groups[1].Value), s => s);
                 return await List(dir + num + "/", "CHECKSUM.SHA256-FreeBSD-" + num + "-RELEASE-amd64", "Tracks the installed major release.");
             case "gentoo":
-                dir = "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-livegui-amd64/";
-                name = Find(await Get(dir), @"href=""(livegui-amd64-\d{8}T\d{6}Z\.iso)""");
+                dir = "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-"+(id=="gentoo"?"livegui-amd64":p.Variant)+"/";
+                name = Latest(await Get(dir),p);
                 return await Sidecar(dir + name, ".DIGESTS", 512, "", file.StartsWith("gentoo-", StringComparison.OrdinalIgnoreCase) ? "gentoo-" + name : name);
             case "mint":
             case "mintmate":
             case "mintxfce":
                 num = Find(await Get(p.Site), @"<title>\s*Download Linux Mint (\d+(?:\.\d+)?)\s*[-<]");
-                return await List("https://mirrors.edge.kernel.org/linuxmint/stable/" + num + "/", "sha256sum.txt");
+                return await Mirror("https://mirrors.dotsrc.org/linuxmint-cd/","https://ftp.acc.umu.se/mirror/linuxmint.com/iso/",
+                    root=>List(root+"stable/"+num+"/","sha256sum.txt"));
             case "man":
-                url = Find(await Get(p.Site), @"href=""(https://download\.manjaro\.org/kde/[\d.]+/" + p.Pattern + @")""");
+                url = Find(await Get(p.Site), @"href=""(https://download\.manjaro\.org/"+(id=="man"?"kde":p.Variant)+@"/[\d.]+/" + p.Pattern + @")""");
                 return await Sidecar(url);
             case "mx":
-                dir = "https://mirror.math.princeton.edu/pub/mxlinux-iso/MX/Final/Xfce/";
+                dir = "https://mirror.math.princeton.edu/pub/mxlinux-iso/MX/Final/"+(id=="mx"?"Xfce":p.Variant)+"/";
                 return await Sidecar(dir + Latest(await Get(dir), p));
             case "nix":
                 num = Find(await Get(p.Site), @"channels\.nixos\.org/nixos-(\d+\.\d+)/latest-nixos-graphical-x86_64-linux\.iso");
@@ -272,7 +308,8 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
                 return await Sidecar(dir + name, ".sha512", 512, "", file.StartsWith("openSUSE-", StringComparison.OrdinalIgnoreCase) && name.StartsWith("Leap-") ? "openSUSE-" + name : name);
             case "tw":
                 dir = "https://download.opensuse.org/tumbleweed/iso/";
-                body = await Get(dir + "openSUSE-Tumbleweed-DVD-x86_64-Current.iso.sha256");
+                var media = id switch { "tw"=>"Tumbleweed-DVD", "micro"=>"MicroOS-DVD", _=>"Tumbleweed-"+p.Variant };
+                body = await Get(dir + "openSUSE-"+media+"-x86_64-Current.iso.sha256");
                 name = Latest(body, p);
                 return Found(dir + name, Sum(body, name));
             case "pop":
@@ -292,14 +329,23 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
             case "solus":
                 name = Latest(await Get(p.Site), p);
                 return await Sidecar("https://downloads.getsol.us/isos/" + p.VersionOf(name) + "/" + name, ".sha256sum");
+            case "flavor":
             case "ubuntu":
             case "ubserver":
                 {
                     const string root = "https://releases.ubuntu.com/";
-                    bool lts = file == "" || v.Length >= 5 && v.Substring(2, 3) == ".04" && int.Parse(v[..2]) % 2 == 0;
+                    bool lts = file == "" ? id!="ubuntu-mate" : v.Length >= 5 && v.Substring(2, 3) == ".04" && int.Parse(v[..2]) % 2 == 0;
                     var versions = Regex.Matches(await Get(root), @"href=""(\d{2}\.(?:04|10))/""").Select(m => m.Groups[1].Value);
+                    // Flavour directories also list development cycles. Require a released Ubuntu version.
+                    dir = p.Feed=="flavor" ? "https://cdimage.ubuntu.com/"+p.Variant+"/releases/" : root;
+                    if (dir!=root)
+                    {
+                        var published = await Get(dir);
+                        versions=versions.Where(s=>published.Contains("href=\""+s+"/\""));
+                    }
                     num = Maximum(versions.Where(s => !lts || (s.EndsWith(".04") && int.Parse(s[..2]) % 2 == 0)), s => s);
-                    return await List(root + num + "/", "SHA256SUMS", lts ? "Follows Ubuntu LTS releases." : "Follows the latest stable release.");
+                    return await List(dir + num + (dir==root ? "/" : "/release/"), "SHA256SUMS",
+                        lts ? "Follows Ubuntu LTS releases." : "Follows the latest stable release.");
                 }
             case "void":
                 return await List("https://repo-default.voidlinux.org/live/current/", "sha256sum.txt");
@@ -351,6 +397,157 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
                 dir = "releases/" + p.VersionOf(name) + "/";
                 hash = Sum(await Get("https://www.system-rescue.org/" + dir + name + ".sha256"), name);
                 return Found("https://fastly-cdn.system-rescue.org/" + dir + name, hash);
+            case "lmde":
+                return await List("https://mirrors.dotsrc.org/linuxmint-cd/debian/","sha256sum.txt");
+            case "zorin":
+                dir="https://mirror.umd.edu/zorin/";
+                num=await LatestFolder(dir,@"(\d+)");
+                var zorin=await List(dir+num+"/","SHA256SUMS.txt");
+                var official=await Get("https://help.zorin.com/docs/getting-started/check-the-integrity-of-your-copy-of-zorin-os/");
+                hash=Find(official, @"Zorin OS "+Regex.Escape(zorin.Version.Split('-')[0])+" "+p.Variant+
+                    @" 64-bit:</strong>\s*<code>([0-9a-f]{64})</code>");
+                if (!hash.Equals(zorin.Hash,StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("The Zorin mirror and publisher disagree. Try again later.");
+                return zorin;
+            case "neon":
+                return await List("https://files.kde.org/neon/images/desk/user/current/","neon-user-desk-current.sha256sum");
+            case "tuxedo":
+                name=Latest(await Get(p.Site),p);
+                return Found(p.Site+name,Sum(await Get(p.Site+"checksums/"+name+".sha256"),name));
+            case "deepin":
+                dir="https://cdimage.deepin.com/releases/";
+                num=await LatestFolder(dir,@"(\d+\.\d+\.\d+)");
+                return await List(dir+num+"/amd64/","SHA256SUMS");
+            case "trisquel":
+                dir="https://mirror.math.princeton.edu/pub/trisquel-iso/";
+                return await Sidecar(dir+Latest(await Get(dir),p));
+            case "lite":
+                dir="https://repo.linuxliteos.com/linuxlite/isos/";
+                num=await LatestFolder(dir,@"(\d+(?:\.\d+)+)");
+                return await Sidecar(dir+num+"/linux-lite-"+num+"-64bit.iso");
+            case "antix":
+                dir="https://mirror.math.princeton.edu/pub/mxlinux-iso/ANTIX/Final/";
+                num=await LatestFolder(dir,@"antiX-(\d+(?:\.\d+)*)");
+                return await Sidecar(dir+"antiX-"+num+"/antiX-"+num+"_x64-"+p.Variant+".iso");
+            case "devuan":
+                dir="https://files.devuan.org/";
+                var code=Find(await Get(dir),@"href=""LATEST_STABLE_IS_([a-z]+)""").ToLowerInvariant();
+                dir+="devuan_"+code+"/";
+                if (!p.Variant.EndsWith("-live")) return await List(dir+"installer-iso/","SHA256SUMS.txt");
+                dir+=p.Variant+"/";
+                return await Sidecar(dir+Latest(await Get(dir),p));
+            case "siduction":
+                dir="https://ftp.gwdg.de/pub/linux/siduction/iso/";
+                // A publisher may retain older named releases alongside the current one.
+                var named=Regex.Matches(await Get(dir),@"href=""([A-Za-z][A-Za-z0-9_]+)/""")
+                    .Select(m=>m.Groups[1].Value).Distinct().Take(8).ToArray();
+                var files=new Dictionary<string,string>();
+                foreach(var folder in named)
+                {
+                    var path=dir+folder+"/"+p.Variant+"/";
+                    foreach(Match m in Regex.Matches(await Get(path),@"href=""("+p.Pattern+@")""",Flags,TimeSpan.FromSeconds(2)))
+                        files[m.Groups[1].Value]=path;
+                }
+                name=Maximum(files.Keys,p.VersionOf);
+                return await Sidecar(files[name]+name);
+            case "garuda":
+                dir="https://iso.builds.garudalinux.org/iso/";
+                body=await Get(dir+"latest/garuda/"+p.Variant+"/latest.iso.sha256");
+                name=Latest(body,p);
+                return Found(dir+"garuda/"+p.Variant+"/"+p.VersionOf(name)+"/"+name,Sum(body,name));
+            case "mageia":
+                return await Mirror("https://distrib-coffee.ipsl.jussieu.fr/pub/linux/Mageia/iso/",
+                    "https://mirror.math.princeton.edu/pub/mageia/iso/",async root=>
+                    {
+                        var major=await LatestFolder(root,@"(\d+)");
+                        var stem="Mageia-"+major+"-"+p.Variant+"x86_64";
+                        return await Sidecar(root+major+"/"+stem+"/"+stem+".iso",".sha512",512);
+                    });
+            case "calculate":
+                dir="https://mirror.calculate-linux.org/release/";
+                num=await LatestFolder(dir,@"(\d{8})");
+                return await List(dir+num+"/","SHA256SUMS");
+            case "kaos":
+                body=await Get(p.Site);
+                url=Find(body,@"href=""(https://mirror\.math\.princeton\.edu/pub/kaoslinux/"+p.Pattern+@")""");
+                hash=Find(body,@"SHA256Sum KaOS "+Regex.Escape(p.VersionOf(Path.GetFileName(url)))+@"\s*</span>[\s\S]{1,180}?([a-f0-9]{64})\s");
+                return Found(url,hash);
+            case "qubes":
+                url="https://ftp.qubes-os.org/iso/"+Latest(await Get(p.Site),p);
+                return await Sidecar(url,".DIGESTS");
+            case "parrot":
+                dir="https://deb.parrot.sh/parrot/iso/";
+                num=await LatestFolder(dir,@"(\d+(?:\.\d+)+)");
+                return await List(dir+num+"/","signed-hashes.txt");
+            case "coreos":
+                {
+                    const string host="https://builds.coreos.fedoraproject.org/";
+                    using var doc=JsonDocument.Parse(await Get(host+"streams/stable.json"));
+                    var disk=doc.RootElement.GetProperty("architectures").GetProperty("x86_64").GetProperty("artifacts")
+                        .GetProperty("metal").GetProperty("formats").GetProperty("iso").GetProperty("disk");
+                    url=disk.GetProperty("location").GetString()!;
+                    if (!url.StartsWith(host+"prod/streams/stable/builds/",StringComparison.Ordinal))
+                        throw new InvalidDataException("Unexpected Fedora CoreOS source.");
+                    return Found(url,disk.GetProperty("sha256").GetString()!);
+                }
+            case "ultra":
+                name=Latest(await Get(p.Site),p);
+                url="https://ultramarine-linux.org/fyra-images/isos/ultramarine/"+p.VersionOf(name)+"/"+name;
+                body=await Get(url+".sha256sum");
+                hash=Find(body,@"(?m)^([0-9a-f]{64})[ \t]+(?:artifacts/[a-z0-9_-]+/)?"+Regex.Escape(name)+@"[ \t]*\r?$");
+                return Found(url,hash);
+            case "netbsd":
+                dir="https://ftp.netbsd.org/pub/NetBSD/iso/";
+                num=await LatestFolder(dir,@"(\d+\.\d+)");
+                body=await Get(dir+num+"/SHA512");
+                name=Latest(body,p);
+                return Found(dir+num+"/"+name,Sum(body,name,512));
+            case "ghost":
+                url=Find(await Get(p.Site),@"href=""(https://download\.ghostbsd\.org/releases/amd64/[a-z\d.]+/"+p.Pattern+@")""");
+                return await Sidecar(url);
+            case "oi":
+                name=Latest(await Get(p.Site),p);
+                return await Sidecar("https://dlc.openindiana.org/isos/hipster/"+p.VersionOf(name)+"/"+name,".sha256sum");
+            case "haiku":
+                body=await Get(p.Site);
+                name=Latest(body,p);
+                url=Find(body,@"(https://ftp\.osuosl\.org/pub/haiku/r[\da-z]+/"+Regex.Escape(name)+@")>");
+                return Found(url,Sum(body,name),"Haiku's published beta for 64-bit PCs.");
+            case "xcp":
+                name=Latest(await Get(p.Site),p);
+                num=Find(name,@"xcp-ng-(\d+\.\d+)\.");
+                dir="https://updates.xcp-ng.org/isos/"+num+"/";
+                return Found(dir+name,Sum(await Get(dir+"SHA256SUMS"),name));
+            case "omv":
+                body=await Get(p.Site);
+                name=Latest(body,p);
+                hash=Find(body,Regex.Escape(name)+@"[\s\S]{1,650}?SHA256</p>[\s\S]{1,300}?>([a-f0-9]{64})<");
+                return Found("https://downloads.sourceforge.net/project/openmediavault/iso/"+p.VersionOf(name)+"/"+name,hash);
+            case "clone":
+                var branch=id=="clone" ? "stable" : "alternative";
+                body=await Get("https://clonezilla.org/downloads/"+branch+"/data/CHECKSUMS.TXT");
+                name=Latest(body,p);
+                // This document also contains 64-digit BLAKE3 digests.
+                var sha=Find(body,@"### SHA256SUMS:\s*([\s\S]+?)\s*###");
+                return Found("https://downloads.sourceforge.net/clonezilla/"+name,Sum(sha,name));
+            case "rescuezilla":
+            case "vanilla":
+                {
+                    var repo=id=="rescuezilla"?"rescuezilla/rescuezilla":"Vanilla-OS/live-iso";
+                    using var doc=JsonDocument.Parse(await Get("https://api.github.com/repos/"+repo+"/releases/latest"));
+                    var current=doc.RootElement;
+                    if (current.GetProperty("prerelease").GetBoolean() || current.GetProperty("draft").GetBoolean())
+                        throw new InvalidDataException("The latest release is a preview.");
+                    // Rescuezilla lists its recommended build first in the release notes alongside fallback ISOs.
+                    var chosen=id=="rescuezilla" ? Find(current.GetProperty("body").GetString()!,@"\[("+p.Pattern+@")\]") : null;
+                    var asset=current.GetProperty("assets").EnumerateArray().Single(a=>
+                        a.GetProperty("name").GetString() is string fn && p.Matcher.IsMatch(fn) && (chosen==null || chosen==fn));
+                    url=asset.GetProperty("browser_download_url").GetString()!;
+                    if (!url.StartsWith("https://github.com/"+repo+"/releases/download/",StringComparison.OrdinalIgnoreCase) ||
+                        Path.GetFileName(url)!=asset.GetProperty("name").GetString()) throw new InvalidDataException("Unexpected ISO source.");
+                    hash=Find(asset.GetProperty("digest").GetString()??"",@"^sha256:([a-f0-9]{64})$");
+                    return Found(url,hash) with { Size=asset.GetProperty("size").GetInt64() };
+                }
             default: throw new NotSupportedException("Choose a replacement file for this image.");
         }
     }

@@ -212,8 +212,12 @@
                                         ToolTip="Clear search" AutomationProperties.Name="Clear search"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="11"/></Button>
                             </Grid>
                         </Border>
-                        <StackPanel>
-                            <TextBlock Text="Explore" FontSize="28" FontWeight="SemiBold"/>
+                            <ComboBox x:Name="ExploreFamily" DockPanel.Dock="Right" Width="162" Height="39" Padding="10,6"
+                                      VerticalAlignment="Center" Margin="0,0,10,0" FontSize="13"
+                                      SelectionChanged="ExploreFilterChanged" AutomationProperties.Name="Filter by family"
+                                      ToolTip="Narrow the list by distribution family"/>
+                            <StackPanel>
+                                <TextBlock Text="Explore" FontSize="28" FontWeight="SemiBold"/>
                             <TextBlock x:Name="ExploreCount" Margin="1,5,0,0" FontSize="13" Foreground="{DynamicResource Muted}"/>
                         </StackPanel>
                     </DockPanel>
@@ -242,8 +246,8 @@
                                                     </Grid>
                                                 </Border>
                                                 <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Entry.Title}" FontSize="17" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="{Binding EditionText}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,3,0,0"/>
+                                                    <TextBlock Text="{Binding Entry.Title}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Entry.Title}"/>
+                                                    <TextBlock Text="{Binding EditionText}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding EditionText}"/>
                                                 </StackPanel>
                                             </DockPanel>
                                             <TextBlock Grid.Row="1" Text="{Binding Entry.Summary}" TextWrapping="Wrap" Foreground="{DynamicResource ValueInk}"

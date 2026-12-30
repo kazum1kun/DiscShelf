@@ -27,6 +27,13 @@ section{display:grid;gap:26px;grid-template-columns:1fr 1fr}
 footer{margin:20px 0;padding:16px 0;border-top:1px solid #d5e0e8}
 strong{font-weight:600}
 a{color:#086b99}
+#catalog details{border-top:1px solid #8598aa50;padding:10px 0}
+#catalog summary{cursor:pointer;font-weight:600}
+#catalog small{opacity:.83;margin-left:8px;font-weight:400}
+#catalog dl{margin:0 0 4px 20px}
+#catalog dt{font-weight:600;margin:13px 0 1px}
+#catalog dd{margin:0;font-size:15px}
+#catalog dd span{display:block;opacity:.84;font-size:14px}
 @media screen and (prefers-color-scheme:dark){
   a{color:#89c5ff}
   body{background:#0e1520;color:#edf3fc}
@@ -40,16 +47,199 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf Explore preview<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf Explore preview 2<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
-<p>Connect the drive and open <strong>DiscShelf-Explore-Preview.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives. You can browse without writing to the drive. The preview uses the same drive and PC cache as DiscShelf 1.5.3.</p>
+<p>Connect the drive and open <strong>DiscShelf-Explore-Preview-2.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives. You can browse without writing to the drive. The preview uses the same drive and PC cache as DiscShelf 1.5.3. Run one version at a time for transfers.</p>
 <div class="panel">
 <h2>Find a new distro</h2>
-<p>Start in Explore. Browse categories or search for a specific edition, such as <strong>Mint Xfce</strong>. Use <strong>Not on drive</strong> to see projects missing from your library. The cards show how many editions of each project you have.</p>
+<p>Explore has <a href="#catalog">78 projects and 207 editions</a> for 64-bit PCs. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
+<p>Use <strong>Not on drive</strong> to hide projects with any edition already present. The cards show how many editions you have. Browsing the catalog works offline. Open a card to check the current release online.</p>
 <img src="explore.png" alt="Explore in dark mode with categories, search and installed edition counts">
 <p>Open a card to look up the latest release and checksum. Choose the edition and destination folder. <strong>Download to PC only</strong> saves the ISO for later. <strong>Add to drive</strong> uses a cached download when available and copies the ISO into your library.</p>
 <p>If an edition is already present, use <strong>Show in library</strong> to find it. The regular update checks start when you switch to your library.</p>
+</div>
+<div id="catalog" class="panel">
+<h2>Explore by family</h2>
+<p>Open a family to see its projects and editions. Project names link to publisher pages. Use Explore in DiscShelf to download an image.</p>
+<!-- catalog start -->
+<details><summary>Arch<small>7 projects · 30 editions</small></summary><dl>
+<dt><a href="https://archlinux.org/download/">Arch Linux</a><small>Desktop</small></dt>
+<dd>A rolling release with a hands-on, command-line installation.<span>Live &#183; x86_64</span></dd>
+<dt><a href="https://artixlinux.org/download.php">Artix Linux</a><small>Lightweight</small></dt>
+<dd>An Arch alternative with OpenRC, runit, dinit or s6.<span>Community Qt &#183; OpenRC &nbsp; / &nbsp; Community GTK &#183; OpenRC &nbsp; / &nbsp; KDE Plasma &#183; OpenRC &nbsp; / &nbsp; Xfce &#183; OpenRC &nbsp; / &nbsp; Cinnamon &#183; OpenRC &nbsp; / &nbsp; LXQt &#183; OpenRC &nbsp; / &nbsp; MATE &#183; OpenRC &nbsp; / &nbsp; LXDE &#183; OpenRC &nbsp; / &nbsp; Base &#183; OpenRC &nbsp; / &nbsp; Base &#183; runit &nbsp; / &nbsp; Base &#183; dinit &nbsp; / &nbsp; Base &#183; s6</span></dd>
+<dt><a href="https://cachyos.org/download/">CachyOS</a><small>Desktop</small></dt>
+<dd>An Arch system tuned for modern PCs, with a handheld edition.<span>Desktop &#183; x86_64 &nbsp; / &nbsp; Handheld &#183; x86_64</span></dd>
+<dt><a href="https://endeavouros.com/download/">EndeavourOS</a><small>Desktop</small></dt>
+<dd>An Arch-based desktop with a graphical installer.<span>Desktop &#183; x86_64</span></dd>
+<dt><a href="https://garudalinux.org/downloads">Garuda Linux</a><small>Gaming</small></dt>
+<dd>An Arch desktop with a dedicated gaming edition and tiling options.<span>Dr460nized &#183; KDE Plasma &nbsp; / &nbsp; Dr460nized Gaming &nbsp; / &nbsp; Mokka &nbsp; / &nbsp; KDE Lite &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; Cinnamon &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Hyprland &nbsp; / &nbsp; Sway &nbsp; / &nbsp; i3</span></dd>
+<dt><a href="https://manjaro.org/products/download/x86/">Manjaro</a><small>Desktop</small></dt>
+<dd>A rolling desktop with graphical tools for setup and maintenance.<span>KDE Plasma &#183; x86_64 &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; GNOME</span></dd>
+<dt><a href="https://www.system-rescue.org/Download/">SystemRescue</a><small>Recovery</small></dt>
+<dd>Boot into a toolkit for filesystem repair and data recovery.<span>Live &#183; amd64</span></dd>
+</dl></details>
+<details><summary>BSD<small>3 projects · 7 editions</small></summary><dl>
+<dt><a href="https://www.freebsd.org/where/">FreeBSD</a><small>Server</small></dt>
+<dd>A BSD operating system for servers, networking and storage.<span>Release DVD &#183; amd64 &nbsp; / &nbsp; Disc 1 &nbsp; / &nbsp; Boot only</span></dd>
+<dt><a href="https://www.ghostbsd.org/download">GhostBSD</a><small>Desktop</small></dt>
+<dd>Try a FreeBSD-based live desktop with MATE or Xfce.<span>MATE &nbsp; / &nbsp; Xfce</span></dd>
+<dt><a href="https://www.netbsd.org/releases/">NetBSD</a><small>Server</small></dt>
+<dd>A portable Unix-like system with a CD or full DVD installer.<span>CD &nbsp; / &nbsp; DVD</span></dd>
+</dl></details>
+<details><summary>Debian<small>20 projects · 49 editions</small></summary><dl>
+<dt><a href="https://antixlinux.com/download/">antiX</a><small>Lightweight</small></dt>
+<dd>A small live system for older hardware, available with or without a desktop.<span>Full &nbsp; / &nbsp; Core</span></dd>
+<dt><a href="https://clonezilla.org/clonezilla-live.php">Clonezilla Live</a><small>Recovery</small></dt>
+<dd>Clone disks or save partition images for later restoration.<span>Stable &#183; amd64 &nbsp; / &nbsp; Alternative &#183; Ubuntu</span></dd>
+<dt><a href="https://www.debian.org/distrib/">Debian</a><small>Desktop</small></dt>
+<dd>Try a live desktop or install Debian from a network image or DVD.<span>Netinst &#183; amd64 &nbsp; / &nbsp; DVD 1 &#183; amd64 &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; Xfce &nbsp; / &nbsp; Live &#183; Cinnamon &nbsp; / &nbsp; Live &#183; MATE &nbsp; / &nbsp; Live &#183; LXQt &nbsp; / &nbsp; Live &#183; LXDE &nbsp; / &nbsp; Live &#183; Standard &nbsp; / &nbsp; Live &#183; Debian Junior</span></dd>
+<dt><a href="https://www.deepin.org/en/">deepin</a><small>Desktop</small></dt>
+<dd>Try the Deepin Desktop Environment and its integrated apps.<span>Community &#183; DDE</span></dd>
+<dt><a href="https://www.devuan.org/get-devuan">Devuan</a><small>Desktop</small></dt>
+<dd>Use Debian-style packages with a choice of init systems.<span>Desktop live &nbsp; / &nbsp; Minimal live &nbsp; / &nbsp; Desktop installer &nbsp; / &nbsp; Net install &nbsp; / &nbsp; Server installer</span></dd>
+<dt><a href="https://gparted.org/download.php">GParted Live</a><small>Recovery</small></dt>
+<dd>Inspect, resize and move disk partitions from a live desktop.<span>Live &#183; amd64</span></dd>
+<dt><a href="https://grml.org/download/">Grml</a><small>Recovery</small></dt>
+<dd>A full or compact live toolkit for system administration.<span>Full &#183; amd64 &nbsp; / &nbsp; Small &#183; amd64</span></dd>
+<dt><a href="https://www.kali.org/get-kali/">Kali Linux</a><small>Security</small></dt>
+<dd>Choose a standard installer, net installer or Purple edition.<span>Installer &#183; amd64 &nbsp; / &nbsp; Net installer &nbsp; / &nbsp; Purple</span></dd>
+<dt><a href="https://linuxmint.com/download_lmde.php">LMDE</a><small>Desktop</small></dt>
+<dd>Linux Mint Debian Edition pairs Cinnamon with a Debian base.<span>Cinnamon &#183; 64-bit</span></dd>
+<dt><a href="https://mxlinux.org/download-links/">MX Linux</a><small>Lightweight</small></dt>
+<dd>Debian with extra hardware support, KDE, Xfce or Fluxbox.<span>Xfce AHS &#183; x64 &nbsp; / &nbsp; Xfce &#183; Standard &nbsp; / &nbsp; KDE Plasma &nbsp; / &nbsp; Fluxbox</span></dd>
+<dt><a href="https://www.openmediavault.org/download.html">openmediavault</a><small>Server</small></dt>
+<dd>Turn a spare PC into a network file server with a web interface.<span>NAS installer</span></dd>
+<dt><a href="https://parrotsec.org/download/">Parrot OS</a><small>Security</small></dt>
+<dd>Choose a daily desktop or a dedicated security environment.<span>Home &nbsp; / &nbsp; Security &nbsp; / &nbsp; Hyprland &nbsp; / &nbsp; LXQt</span></dd>
+<dt><a href="https://www.proxmox.com/en/downloads">Proxmox Backup Server</a><small>Server</small></dt>
+<dd>Back up and restore Proxmox virtual machines and containers.<span>Installer</span></dd>
+<dt><a href="https://www.proxmox.com/en/downloads">Proxmox Datacenter Manager</a><small>Server</small></dt>
+<dd>Manage multiple Proxmox environments from a central console.<span>Installer</span></dd>
+<dt><a href="https://www.proxmox.com/en/downloads">Proxmox Mail Gateway</a><small>Server</small></dt>
+<dd>Filter spam and malware before mail reaches your server.<span>Installer</span></dd>
+<dt><a href="https://www.proxmox.com/en/downloads">Proxmox VE</a><small>Server</small></dt>
+<dd>Host virtual machines and Linux containers on a dedicated server.<span>Installer</span></dd>
+<dt><a href="https://siduction.org/">siduction</a><small>Desktop</small></dt>
+<dd>A rolling desktop following Debian’s unstable branch.<span>KDE Plasma &nbsp; / &nbsp; LXQt &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; No X &nbsp; / &nbsp; Xorg</span></dd>
+<dt><a href="https://tails.net/install/download-iso/">Tails</a><small>Security</small></dt>
+<dd>A privacy-focused live environment that uses Tor.<span>DVD &#183; amd64</span></dd>
+<dt><a href="https://www.truenas.com/download/">TrueNAS SCALE</a><small>Server</small></dt>
+<dd>Build a dedicated network storage server with ZFS.<span>Community &#183; SCALE</span></dd>
+<dt><a href="https://vanillaos.org/">Vanilla OS</a><small>Desktop</small></dt>
+<dd>An atomic desktop with a read-only system and containerized apps.<span>Stable &#183; amd64</span></dd>
+</dl></details>
+<details><summary>Enterprise Linux<small>4 projects · 10 editions</small></summary><dl>
+<dt><a href="https://almalinux.org/get-almalinux/">AlmaLinux</a><small>Server</small></dt>
+<dd>Choose a full enterprise Linux DVD, minimal image or network installer.<span>DVD &#183; x86_64 &nbsp; / &nbsp; Minimal &nbsp; / &nbsp; Boot &#183; Network</span></dd>
+<dt><a href="https://www.centos.org/download/">CentOS Stream</a><small>Server</small></dt>
+<dd>Follow a continuous stream of packages ahead of Red Hat Enterprise Linux.<span>DVD &nbsp; / &nbsp; Boot &#183; Network</span></dd>
+<dt><a href="https://rockylinux.org/download">Rocky Linux</a><small>Server</small></dt>
+<dd>Run an enterprise Linux server and track its installed major version.<span>Minimal &nbsp; / &nbsp; Boot &#183; Network &nbsp; / &nbsp; DVD</span></dd>
+<dt><a href="https://xcp-ng.org/">XCP-ng</a><small>Server</small></dt>
+<dd>Run virtual machines on a dedicated Xen virtualization host.<span>Full installer &nbsp; / &nbsp; Net install</span></dd>
+</dl></details>
+<details><summary>Fedora<small>8 projects · 39 editions</small></summary><dl>
+<dt><a href="https://bazzite.gg/">Bazzite</a><small>Gaming</small></dt>
+<dd>Choose a gaming desktop for your GPU or Steam Deck.<span>Stable &#183; AMD / Intel &nbsp; / &nbsp; Stable &#183; NVIDIA Open &nbsp; / &nbsp; Stable &#183; Deck</span></dd>
+<dt><a href="https://fedoraproject.org/workstation/">Fedora</a><small>Desktop</small></dt>
+<dd>Start with Workstation, KDE Plasma or one of the Fedora Spins.<span>Workstation &#183; x86_64 &nbsp; / &nbsp; KDE Plasma Desktop &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Cinnamon &nbsp; / &nbsp; Budgie &nbsp; / &nbsp; COSMIC &nbsp; / &nbsp; LXQt &nbsp; / &nbsp; LXDE &nbsp; / &nbsp; MATE + Compiz &nbsp; / &nbsp; i3 &nbsp; / &nbsp; Sway &nbsp; / &nbsp; Miracle WM &nbsp; / &nbsp; Sugar on a Stick &nbsp; / &nbsp; Everything &#183; Net install</span></dd>
+<dt><a href="https://fedoraproject.org/atomic-desktops/">Fedora Atomic</a><small>Desktop</small></dt>
+<dd>Image-based desktops with system rollbacks, including Silverblue and Kinoite.<span>Silverblue &#183; GNOME &nbsp; / &nbsp; Kinoite &#183; KDE Plasma &nbsp; / &nbsp; Budgie Atomic &nbsp; / &nbsp; COSMIC Atomic &nbsp; / &nbsp; Sway Atomic</span></dd>
+<dt><a href="https://fedoraproject.org/coreos/">Fedora CoreOS</a><small>Server</small></dt>
+<dd>A minimal, automatically updating host for container workloads.<span>Stable &#183; Live</span></dd>
+<dt><a href="https://fedoraproject.org/labs/">Fedora Labs</a><small>Desktop</small></dt>
+<dd>Explore software for design, music, science, teaching and games.<span>Design Suite &nbsp; / &nbsp; Jam &#183; Audio &nbsp; / &nbsp; Astronomy &nbsp; / &nbsp; Scientific &nbsp; / &nbsp; Python Classroom &nbsp; / &nbsp; Games &nbsp; / &nbsp; Security Lab</span></dd>
+<dt><a href="https://fedoraproject.org/server/">Fedora Server</a><small>Server</small></dt>
+<dd>Set up a server from a DVD or a compact network installer.<span>DVD &nbsp; / &nbsp; Net install</span></dd>
+<dt><a href="https://nobaraproject.org/download.html">Nobara</a><small>Gaming</small></dt>
+<dd>A gaming system for desktops, living room PCs and handhelds.<span>Desktop &#183; x86_64 &nbsp; / &nbsp; Steam &#183; HTPC &nbsp; / &nbsp; Steam &#183; Handheld</span></dd>
+<dt><a href="https://ultramarine-linux.org/download/">Ultramarine</a><small>Desktop</small></dt>
+<dd>A Fedora desktop with Plasma, GNOME, Niri or Xfce.<span>KDE Plasma &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Niri</span></dd>
+</dl></details>
+<details><summary>Gentoo<small>2 projects · 10 editions</small></summary><dl>
+<dt><a href="https://www.calculate-linux.org/">Calculate Linux</a><small>Desktop</small></dt>
+<dd>Get a preconfigured Gentoo-based desktop with binary packages.<span>KDE Plasma &nbsp; / &nbsp; Cinnamon &nbsp; / &nbsp; LXQt &nbsp; / &nbsp; MATE &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Xfce Scientific &nbsp; / &nbsp; Directory Server &nbsp; / &nbsp; Scratch</span></dd>
+<dt><a href="https://www.gentoo.org/downloads/">Gentoo</a><small>Desktop</small></dt>
+<dd>Build a source-based system from a live desktop or minimal installer.<span>LiveGUI &#183; amd64 &nbsp; / &nbsp; Minimal installer</span></dd>
+</dl></details>
+<details><summary>Independent<small>6 projects · 18 editions</small></summary><dl>
+<dt><a href="https://alpinelinux.org/downloads/">Alpine Linux</a><small>Lightweight</small></dt>
+<dd>A compact base for servers, virtual machines and custom systems.<span>Standard &#183; x86_64 &nbsp; / &nbsp; Extended &#183; x86_64 &nbsp; / &nbsp; Virtual &#183; x86_64</span></dd>
+<dt><a href="https://kaosx.us/download/">KaOS</a><small>Desktop</small></dt>
+<dd>A focused KDE Plasma system built around Qt applications.<span>KDE Plasma</span></dd>
+<dt><a href="https://www.mageia.org/en/">Mageia</a><small>Desktop</small></dt>
+<dd>A community desktop with a choice of live images or a classic installer.<span>Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; Xfce &nbsp; / &nbsp; Classic installer</span></dd>
+<dt><a href="https://nixos.org/download/">NixOS</a><small>Desktop</small></dt>
+<dd>Define a system in one configuration and reproduce it on another PC.<span>Graphical &#183; x86_64 &nbsp; / &nbsp; Minimal &#183; x86_64</span></dd>
+<dt><a href="https://getsol.us/download/">Solus</a><small>Desktop</small></dt>
+<dd>An independent desktop with Budgie, GNOME, Plasma or Xfce.<span>Budgie &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; KDE Plasma &nbsp; / &nbsp; Xfce</span></dd>
+<dt><a href="https://voidlinux.org/download/">Void Linux</a><small>Lightweight</small></dt>
+<dd>Choose a base system or Xfce with either glibc or musl.<span>Xfce &#183; x86_64 &nbsp; / &nbsp; Base &#183; glibc &nbsp; / &nbsp; Xfce &#183; musl &nbsp; / &nbsp; Base &#183; musl</span></dd>
+</dl></details>
+<details><summary>openSUSE<small>3 projects · 7 editions</small></summary><dl>
+<dt><a href="https://get.opensuse.org/leap/">openSUSE Leap</a><small>Desktop</small></dt>
+<dd>Install a fixed release of openSUSE from offline media.<span>Offline installer &#183; x86_64</span></dd>
+<dt><a href="https://microos.opensuse.org/">openSUSE MicroOS</a><small>Server</small></dt>
+<dd>A container host with transactional updates and a read-only base.<span>DVD &#183; x86_64</span></dd>
+<dt><a href="https://get.opensuse.org/tumbleweed/">openSUSE Tumbleweed</a><small>Desktop</small></dt>
+<dd>Follow rolling snapshots or try a live desktop before installing.<span>DVD &#183; x86_64 &nbsp; / &nbsp; Network installer &nbsp; / &nbsp; Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; Xfce</span></dd>
+</dl></details>
+<details><summary>Other systems<small>3 projects · 5 editions</small></summary><dl>
+<dt><a href="https://www.haiku-os.org/get-haiku/">Haiku</a><small>Desktop</small></dt>
+<dd>Explore a BeOS-inspired desktop in the current 64-bit beta.<span>Anyboot &#183; x86_64</span></dd>
+<dt><a href="https://www.openindiana.org/downloads/">OpenIndiana</a><small>Desktop</small></dt>
+<dd>Explore illumos with a live desktop or a text installer.<span>Hipster &#183; Live desktop &nbsp; / &nbsp; Text installer &nbsp; / &nbsp; Minimal installer</span></dd>
+<dt><a href="https://www.qubes-os.org/downloads/">Qubes OS</a><small>Security</small></dt>
+<dd>Separate work, personal apps and untrusted files into virtual machines.<span>Installer &#183; x86_64</span></dd>
+</dl></details>
+<details><summary>Ubuntu<small>22 projects · 32 editions</small></summary><dl>
+<dt><a href="https://linux.backbox.org/download/">BackBox</a><small>Security</small></dt>
+<dd>An Ubuntu-based desktop with security assessment tools.<span>Desktop &#183; amd64</span></dd>
+<dt><a href="https://www.edubuntu.org/">Edubuntu</a><small>Desktop</small></dt>
+<dd>A classroom desktop with educational software for students and teachers.<span>GNOME</span></dd>
+<dt><a href="https://elementary.io/">elementary OS</a><small>Desktop</small></dt>
+<dd>A streamlined desktop built around Pantheon.<span>Stable &#183; amd64</span></dd>
+<dt><a href="https://neon.kde.org/download">KDE neon</a><small>Desktop</small></dt>
+<dd>Try recent KDE Plasma releases on an Ubuntu base.<span>User Edition</span></dd>
+<dt><a href="https://kubuntu.org/getkubuntu/">Kubuntu</a><small>Desktop</small></dt>
+<dd>An Ubuntu desktop with KDE Plasma and its suite of applications.<span>KDE Plasma</span></dd>
+<dt><a href="https://www.linuxliteos.com/download.php">Linux Lite</a><small>Lightweight</small></dt>
+<dd>An Xfce desktop with tools to help new Linux users get started.<span>Xfce</span></dd>
+<dt><a href="https://linuxmint.com/download.php">Linux Mint</a><small>Desktop</small></dt>
+<dd>A familiar desktop with a choice of Cinnamon, MATE or Xfce.<span>Cinnamon &#183; 64-bit &nbsp; / &nbsp; MATE &#183; 64-bit &nbsp; / &nbsp; Xfce &#183; 64-bit</span></dd>
+<dt><a href="https://lubuntu.me/downloads/">Lubuntu</a><small>Lightweight</small></dt>
+<dd>A compact Ubuntu desktop built around LXQt.<span>LXQt</span></dd>
+<dt><a href="https://system76.com/download-pop/">Pop!_OS</a><small>Desktop</small></dt>
+<dd>Choose the image for your graphics hardware, including NVIDIA.<span>Generic &#183; amd64 &nbsp; / &nbsp; NVIDIA &#183; amd64</span></dd>
+<dt><a href="https://rescuezilla.com/download">Rescuezilla</a><small>Recovery</small></dt>
+<dd>Back up or restore a disk using a graphical interface.<span>Recommended &#183; 64-bit</span></dd>
+<dt><a href="https://trisquel.info/en/download">Trisquel</a><small>Desktop</small></dt>
+<dd>A desktop built with free software, including a lightweight Mini edition.<span>MATE &nbsp; / &nbsp; Triskel &#183; KDE Plasma &nbsp; / &nbsp; Mini &#183; LXDE &nbsp; / &nbsp; Sugar &nbsp; / &nbsp; Net install</span></dd>
+<dt><a href="https://os.tuxedocomputers.com/">TUXEDO OS</a><small>Desktop</small></dt>
+<dd>A KDE Plasma desktop from the TUXEDO laptop team.<span>KDE Plasma</span></dd>
+<dt><a href="https://ubuntu.com/download/desktop">Ubuntu</a><small>Desktop</small></dt>
+<dd>A GNOME desktop with a long-term support release.<span>Desktop &#183; amd64</span></dd>
+<dt><a href="https://ubuntubudgie.org/">Ubuntu Budgie</a><small>Desktop</small></dt>
+<dd>A panel-based Budgie desktop with a sidebar for applets and notifications.<span>Budgie</span></dd>
+<dt><a href="https://ubuntucinnamon.org/">Ubuntu Cinnamon</a><small>Desktop</small></dt>
+<dd>Combine Ubuntu packages with the Cinnamon desktop.<span>Cinnamon</span></dd>
+<dt><a href="https://www.ubuntukylin.com/">Ubuntu Kylin</a><small>Desktop</small></dt>
+<dd>A UKUI desktop designed for Chinese-language users.<span>UKUI</span></dd>
+<dt><a href="https://ubuntu-mate.org/">Ubuntu MATE</a><small>Desktop</small></dt>
+<dd>A classic two-panel desktop with the MATE application suite.<span>MATE</span></dd>
+<dt><a href="https://ubuntu.com/download/server">Ubuntu Server</a><small>Server</small></dt>
+<dd>A long-term support installer for headless machines.<span>Live installer &#183; amd64</span></dd>
+<dt><a href="https://ubuntustudio.org/">Ubuntu Studio</a><small>Desktop</small></dt>
+<dd>A creative workstation for audio, video, photography and graphics.<span>KDE Plasma</span></dd>
+<dt><a href="https://ubuntuunity.org/">Ubuntu Unity</a><small>Desktop</small></dt>
+<dd>Use the Unity launcher, global menus and keyboard-driven search.<span>Unity</span></dd>
+<dt><a href="https://xubuntu.org/download/">Xubuntu</a><small>Lightweight</small></dt>
+<dd>An Xfce desktop with a choice of standard or minimal software.<span>Xfce Desktop &nbsp; / &nbsp; Xfce Minimal</span></dd>
+<dt><a href="https://zorin.com/os/download/">Zorin OS</a><small>Desktop</small></dt>
+<dd>A familiar layout for Windows users, with Lite and Education editions.<span>Core &nbsp; / &nbsp; Lite &nbsp; / &nbsp; Education</span></dd>
+</dl></details>
+<!-- catalog end -->
 </div>
 <p>Choose <strong>Dark</strong> or <strong>Light</strong> below Trash in the sidebar. The default, <strong>Auto</strong>, follows the Windows app theme. DiscShelf remembers your choice on this PC. Switching themes leaves transfers and search filters in place.</p>
 <figure><img src="library.png" alt="DiscShelf in dark mode with the theme selector just above the drive details"><figcaption>Sample library in dark mode. Your image list and available updates will depend on the connected drive and current releases.</figcaption></figure>

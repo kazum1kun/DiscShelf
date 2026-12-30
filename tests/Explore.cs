@@ -11,6 +11,7 @@ partial class Tests
             "Explore lists each supported edition once");
         Assert(!ids.Any(id=>id is "macrium" or "slack" or "unraid" or "mem" or "w11"),
             "Local, version-only and special-format products stay outside the ISO catalog");
+        await ExerciseDistroFeeds(root,ids);
         Assert(entries.Single(e=>e.Title=="Linux Mint").Match("mint xfce")?.Id=="mintxfce" &&
             entries.Single(e=>e.Title=="Fedora").Match("fedora kde")?.Id=="fed",
             "Search project and edition together");
@@ -45,9 +46,109 @@ partial class Tests
             "No writes to an occupied destination");
     }
 
-    internal static async Task ExploreLive()
+    static async Task ExerciseDistroFeeds(string root,string[] ids)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+        // Captured filenames only. These examples never supply a version or URL to the app.
+        using var stream=typeof(Tests).Assembly.GetManifestResourceStream("DiscShelf.ExploreSamples.tsv");
+        using var reader=new StreamReader(stream!);
+        var examples=reader.ReadToEnd().Split('\n',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
+            .Select(line=>line.Split('\t')).ToDictionary(cols=>cols[0],cols=>cols[1]);
+        Assert(examples.Keys.ToHashSet().SetEquals(ids), "A real filename sample exists for every Explore edition");
+        var dir=Directory.CreateDirectory(Path.Combine(root,"Examples")).FullName;
+        foreach(var file in examples.Values)
+        {
+            if(Path.GetFileName(file)!=file || !file.EndsWith(".iso")) throw new InvalidDataException("Unexpected sample filename.");
+            File.WriteAllText(Path.Combine(dir,file),"TEST");
+        }
+        var scan=new Library(dir,()=>"Samples").Scan();
+        Assert(scan.Images.Count==examples.Count && scan.Images.All(i=>examples[i.Product.Id]==i.Name &&
+            (i.Version=="Stable" || Catalog.Compare(i.Version,"0")>0) &&
+            Catalog.Known.Count(p=>p.Matcher.IsMatch(i.Name))==1), "Library scan recognizes every sample exactly once with a usable version");
+        Assert(ExploreCatalog.Entries.All(e=>e.Editions.All(p=>p.Title==e.Title && p.Icon==e.Icon &&
+            Web.Https(p.Site).Host.Length>0)), "Project editions share an identity and supply HTTPS project pages");
+        Product Of(string id)=>Catalog.Known.Single(p=>p.Id==id);
+        Assert(ExploreCatalog.Entries.Single(e=>e.Title=="Fedora Atomic").Match("Fedora Kinoite")?.Id=="fed-kinoite" &&
+            ExploreCatalog.Entries.Single(e=>e.Title=="Debian").Match("Debian Live KDE")?.Id=="deblive-kde" &&
+            ExploreCatalog.Entries.Single(e=>e.Title=="Xubuntu").Match("Xubuntu minimal")?.Id=="xubuntu-minimal",
+            "Desktop, atomic and minimal searches target the requested edition");
+        Assert(Catalog.Identify("debian-live-14.2.0-arm64-xfce.iso").Id=="other" &&
+            Catalog.Identify("Zorin-OS-18-Core-Beta-64-bit.iso").Id=="other" &&
+            Catalog.Identify("Zorin-OS-18-Pro-64-bit.iso").Id=="other" &&
+            Catalog.Identify("xcp-ng-9.0-alpha.iso").Id=="other",
+            "Ignore other architectures, test releases and paid Zorin images");
+        var hash=new string('c',64);
+        var wrong=new string('b',64);
+        var f=new Feeds(CancellationToken.None,(url,_)=>Task.FromResult(url switch
+        {
+            "https://releases.ubuntu.com/" => "<a href=\"26.04/\"> <a href=\"26.10/\">",
+            "https://cdimage.ubuntu.com/xubuntu/releases/" => "<a href=\"26.04/\"> <a href=\"26.10/\"> <a href=\"28.04/\">",
+            "https://cdimage.ubuntu.com/xubuntu/releases/26.04/release/SHA256SUMS" =>
+                wrong+" *xubuntu-26.04.8-desktop-amd64.iso\n"+hash+" *xubuntu-26.04.1-minimal-amd64.iso",
+            "https://cdimage.ubuntu.com/xubuntu/releases/26.10/release/SHA256SUMS" => hash+" *xubuntu-26.10-minimal-amd64.iso",
+            "https://download.rockylinux.org/pub/rocky/" => "<a href=\"9/\"> <a href=\"10/\"> <a href=\"11.0/\">",
+            "https://download.rockylinux.org/pub/rocky/10/isos/x86_64/CHECKSUM" =>
+                "SHA256 (Rocky-10.3-x86_64-minimal.iso) = "+hash,
+            "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/CHECKSUM" =>
+                "SHA256 (Rocky-9.6-x86_64-minimal.iso) = "+hash+"\nSHA256 (Rocky-9.6-x86_64-dvd.iso) = "+hash,
+            "https://fedoraproject.org/releases.json" =>
+                "[{\"arch\":\"x86_64\",\"version\":\"47\",\"link\":\"https://download.fedoraproject.org/pub/alt/releases/test/47_Beta/Labs/x86_64/iso/Fedora-Games-Live-47-1.1.x86_64.iso\",\"sha256\":\""+wrong+"\"},"+
+                "{\"arch\":\"x86_64\",\"version\":\"46\",\"link\":\"https://download.fedoraproject.org/pub/alt/releases/46/Labs/x86_64/iso/Fedora-Games-Live-46-1.1.x86_64.iso\",\"sha256\":\""+hash+"\"}]",
+            "https://mirror.umd.edu/zorin/" => "<a href=\"18/\">",
+            "https://mirror.umd.edu/zorin/18/SHA256SUMS.txt" => wrong+"  Zorin-OS-18-Core-64-bit-r3.iso\n"+
+                hash+"  Zorin-OS-18.2-Core-64-bit.iso\n"+wrong+"  Zorin-OS-18.2-Lite-64-bit.iso",
+            "https://help.zorin.com/docs/getting-started/check-the-integrity-of-your-copy-of-zorin-os/" =>
+                "Zorin OS 18.2 Core 64-bit:</strong> <code>"+hash+"</code> Zorin OS 18.2 Lite 64-bit:</strong> <code>"+hash+"</code>",
+            "https://clonezilla.org/downloads/stable/data/CHECKSUMS.TXT" =>
+                "### B3SUMS:\n"+wrong+"  clonezilla-live-3.3.5-12-amd64.iso\n### SHA256SUMS:\n"+hash+"  clonezilla-live-3.3.5-12-amd64.iso\n### SHA512SUMS:",
+            _=>throw new Exception("Unexpected URL "+url)
+        }));
+        var xubuntu=await f.Discover(Of("xubuntu-minimal"));
+        Assert(xubuntu.Hash==hash && xubuntu.Version=="26.04.1" &&
+            (await f.Check(Of("xubuntu-minimal"),"xubuntu-25.10-minimal-amd64.iso")).Version=="26.10",
+            "Ubuntu flavors keep the installed branch and reject future development directories");
+        Assert((await f.Discover(Of("rocky-minimal"))).Version=="10.3" &&
+            (await f.Check(Of("rocky-minimal"),"Rocky-9.5-x86_64-minimal.iso")).Version=="9.6",
+            "New Rocky images use the latest major, existing images stay on their major");
+        const string oldDvd="Rocky-9.5-x86_64-dvd.iso";
+        Assert((await f.Check(Catalog.Identify(oldDvd),oldDvd)).Name=="Rocky-9.6-x86_64-dvd.iso",
+            "Identify and update the older Rocky DVD naming scheme");
+        Assert((await f.Discover(Of("fed-games"))).Hash==hash,"Skip Fedora Labs beta paths, even with numeric versions");
+        Assert((await f.Discover(Of("zorin-core"))).Version=="18.2","Zorin point releases sort above older revisions");
+        await Fails(()=>f.Discover(Of("zorin-lite")),"Reject disagreeing publisher and mirror hashes");
+        Assert((await f.Discover(Of("clone"))).Hash==hash,"Read Clonezilla SHA256 independently of other 64-digit digests");
+        using var request=new HttpRequestMessage(HttpMethod.Head,"https://os.tuxedocomputers.com/TUXEDO-OS-202612231528.iso");
+        using var response=new HttpResponseMessage { RequestMessage=request, Content=new StringContent("test") };
+        Assert(!Web.ImageContent(response),"Reject a small text response even from the TUXEDO server");
+        response.Content.Headers.ContentLength=4946890752L;
+        Assert(Web.ImageContent(response),"Accept TUXEDO’s text/plain label on its full-size versioned ISO");
+        response.Content.Headers.ContentType=new("text/html");
+        Assert(!Web.ImageContent(response),"Reject HTML in place of an ISO");
+        response.Content.Headers.ContentType=new("text/plain");
+        request.RequestUri=new("https://example.org/TUXEDO-OS-202612231528.iso");
+        Assert(!Web.ImageContent(response),"Keep the content type exception limited to the publisher");
+        const string primary="https://distrib-coffee.ipsl.jussieu.fr/pub/linux/Mageia/iso/";
+        const string mirror="https://mirror.math.princeton.edu/pub/mageia/iso/";
+        const string dvd="Mageia-10-x86_64";
+        var fallback=new Feeds(CancellationToken.None,(url,_)=>Task.FromResult(url switch {
+            primary=>throw new IOException("Timed out"),
+            mirror=>"<a href=\"10/\"> <a href=\"cauldron/\">",
+            mirror+"10/"+dvd+"/"+dvd+".iso.sha512"=>hash+hash+"  "+dvd+".iso",
+            _=>throw new Exception("Unexpected mirror "+url)
+        }));
+        var found=await fallback.Discover(Of("mageia"));
+        Assert(found.Algorithm=="SHA-512" && found.Url==mirror+"10/"+dvd+"/"+dvd+".iso",
+            "Use a second Mageia mirror for both the image and SHA-512 after an outage");
+        var mismatch=new Feeds(CancellationToken.None,(url,_)=>Task.FromResult(url switch {
+            primary=>"<a href=\"10/\">",
+            primary+"10/"+dvd+"/"+dvd+".iso.sha512"=>hash+hash+"  Mageia-10-i686.iso",
+            _=>throw new Exception("Unexpected fallback after conflicting data")
+        }));
+        await Fails(()=>mismatch.Discover(Of("mageia")),"Do not bypass a mismatched filename using a mirror");
+    }
+
+    internal static async Task ExploreLive(bool checkLinks=false)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(9));
         var ct = timeout.Token;
         var feeds = new Feeds(ct);
         int failures = 0;
@@ -57,6 +158,23 @@ partial class Tests
             try
             {
                 var release = await feeds.Discover(product);
+                if (Catalog.Known.Single(p=>p.Matcher.IsMatch(release.Name))!=product)
+                    throw new Exception("Filename does not round-trip through the library.");
+                if (release.Version!="Stable" && Catalog.Compare(release.Version,"0")<=0)
+                    throw new Exception("Unusable release number.");
+                var update=await feeds.Check(product,release.Name);
+                if (update.Name!=release.Name || update.Hash!=release.Hash)
+                    throw new Exception("Update check did not resolve to the selected edition.");
+                if(checkLinks)
+                {
+                    using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    deadline.CancelAfter(TimeSpan.FromSeconds(19));
+                    using var head=new HttpRequestMessage(HttpMethod.Head,release.Url);
+                    using var r=await Web.Http.SendAsync(head,HttpCompletionOption.ResponseHeadersRead,deadline.Token);
+                    Web.Https(r.RequestMessage!.RequestUri!.AbsoluteUri);
+                    if(!r.IsSuccessStatusCode || r.Content.Headers.ContentLength is <= 1048576 || !Web.ImageContent(r))
+                        throw new Exception($"HEAD {(int)r.StatusCode} {r.Content.Headers.ContentType} {release.Url}");
+                }
                 Console.WriteLine($"PASS {product.Id} {release.Name} {new Uri(release.Url).Host}");
             }
             catch(Exception e) { Interlocked.Increment(ref failures); Console.WriteLine($"FAIL {product.Id} {e.Message}"); }
@@ -64,20 +182,27 @@ partial class Tests
         if (failures != 0) throw new Exception($"{failures} catalog lookups failed.");
     }
 
-    internal static async Task ExploreInstallLive()
+    internal static async Task ExploreInstallLive(bool trisquel=false)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         var ct = timeout.Token;
-        var release = await new Feeds(ct).Discover(Catalog.Known.Single(p => p.Id=="virt"));
+        string id=trisquel ? "trisquel-trisquel-netinst" : "virt";
+        string host=trisquel ? "mirror.math.princeton.edu" : "dl-cdn.alpinelinux.org";
+        var feeds=new Feeds(ct);
+        var product=Catalog.Known.Single(p=>p.Id==id);
+        var release=await feeds.Discover(product);
         long? size = await Web.Size(release.Url, ct);
-        if (size is not (> 0 and < 110_000_000) || new Uri(release.Url).Host != "dl-cdn.alpinelinux.org")
-            throw new Exception("Unexpected Alpine Virtual source or size.");
+        if (size is not (> 0 and < 110_000_000) || new Uri(release.Url).Host != host)
+            throw new Exception("Unexpected ISO source or size.");
         var root=Directory.CreateDirectory(Path.GetFullPath(Path.Combine("work","explore-"+Guid.NewGuid().ToString("N")))).FullName;
         var drive=new Library(root) { DownloadFolder=Path.Combine(root,".pc-cache"),SpeedMiB=0 };
         var added=await drive.InstallRelease(root,null,release with { Size=size },true,new Sink(),ct);
-        if(added.Warning!=null || added.Digest!=release.Hash || drive.Scan().Images.Single().Product.Id!="virt")
+        var installed=drive.Scan().Images.Single();
+        var recheck=await feeds.Check(installed.Product,installed.Name);
+        if(added.Warning!=null || added.Digest!=release.Hash || installed.Product.Id!=id ||
+           recheck.Hash!=release.Hash || recheck.Version!=installed.Version)
             throw new Exception("New image failed verification or recognition.");
-        Console.WriteLine($"PASS {release.Name} from Alpine · {size} bytes · verified on PC and in the test library");
+        Console.WriteLine($"PASS {release.Name} · {size} bytes · verified on PC, in the test library and on recheck");
         drive.Trash(drive.Scan().Images.Single());
         drive.Purge(drive.Scan().Images.Single());
     }

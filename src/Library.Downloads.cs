@@ -138,8 +138,7 @@ public sealed partial class Library
                 throw new InvalidDataException("The link did not return the expected Windows ISO. Paste the direct file link, or choose the ISO on your PC.");
             length = r.Size;
         }
-        if (response.StatusCode != HttpStatusCode.OK || length is < 1_048_576 ||
-            response.Content.Headers.ContentType?.MediaType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true)
+        if (response.StatusCode != HttpStatusCode.OK || length is < 1_048_576 || !Web.ImageContent(response))
             throw new InvalidDataException("The publisher did not return a full disk image.");
         deadline.CancelAfter(Timeout.InfiniteTimeSpan);
         CheckPcSpace(pc, length ?? 1);

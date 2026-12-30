@@ -161,6 +161,9 @@ public partial class MainWindow
                 await Capture("dark13");
                 Click(navigation["explore"].button);
                 await Capture("explore-dark");
+                ExploreFamily.SelectedItem="Ubuntu";
+                await Capture("explore-family");
+                ExploreResetClick(this,new RoutedEventArgs());
                 LightTheme.IsChecked=true;
                 await Capture("explore-light");
                 DarkTheme.IsChecked=true;
@@ -570,14 +573,19 @@ public partial class MainWindow
                 var presenter=(ContentPresenter)ExploreCards.ItemContainerGenerator.ContainerFromItem(card);
                 Click((Button)VisualTreeHelper.GetChild(presenter,0));
             }
-            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==33 &&
-                Cards().Sum(c=>c.Entry.Editions.Length)==42 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
+            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==78 &&
+                Cards().Sum(c=>c.Entry.Editions.Length)==207 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
                 "Explore groups verified editions by project and uses the embedded artwork");
             Click(ExploreTabs.Children.OfType<Button>().Single(b=>(string)b.Content=="Gaming"));
-            Test(Cards().All(c=>c.Entry.Category=="Gaming") && Cards().Length==2,"Browse Explore categories");
+            Test(Cards().All(c=>c.Entry.Category=="Gaming") && Cards().Length==3,"Browse Explore categories");
+            ExploreFamily.SelectedItem="Arch";
+            Test(Cards().Single().Entry.Title=="Garuda Linux","Combine family and category filters");
             ExploreSearch.Text="Alpine";
             Test(ExploreEmpty.IsVisible && Cards().Length==0,"Search works alongside categories");
             ExploreResetClick(this,new RoutedEventArgs());
+            Test(ExploreFamily.SelectedIndex==0 && Cards().Length==78,"Clear filters also resets the family");
+            ExploreSearch.Text="Debian Live Xfce";
+            Test(Cards().Single(c=>c.Entry.Title=="Debian").EditionText=="Live · Xfce","Show the matching desktop before opening a project");
             ExploreSearch.Text="Alpine Virtual";
             Test(Cards().Single().Entry.Title=="Alpine Linux","Search by edition");
             ExploreSearch.Clear();
