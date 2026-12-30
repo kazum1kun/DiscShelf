@@ -161,6 +161,11 @@ public partial class MainWindow
                 await Capture("dark13");
                 Click(navigation["explore"].button);
                 await Capture("explore-dark");
+                ExploreCollection.SelectedItem="New to Explore";
+                await Capture("explore-new");
+                ExploreCollection.SelectedItem="Popular";
+                await Capture("explore-popular");
+                ExploreCollection.SelectedIndex=0;
                 ExploreFamily.SelectedItem="Ubuntu";
                 await Capture("explore-family");
                 ExploreResetClick(this,new RoutedEventArgs());
@@ -573,17 +578,31 @@ public partial class MainWindow
                 var presenter=(ContentPresenter)ExploreCards.ItemContainerGenerator.ContainerFromItem(card);
                 Click((Button)VisualTreeHelper.GetChild(presenter,0));
             }
-            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==78 &&
-                Cards().Sum(c=>c.Entry.Editions.Length)==207 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
+            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==107 &&
+                Cards().Sum(c=>c.Entry.Editions.Length)==248 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
                 "Explore groups verified editions by project and uses the embedded artwork");
+            ExploreCollection.SelectedItem="New to Explore";
+            Test(Cards().Length==29 && Cards().All(c=>c.Entry.NewToExplore) &&
+                Cards().Any(c=>c.Entry.Title=="Omarchy"),"New to Explore lists the projects added in preview 3");
+            ExploreCollection.SelectedItem="Popular";
+            Test(Cards().Length==25 && Cards().First().Entry.Title=="CachyOS" &&
+                ExploreContext.Text.Contains("DistroWatch"),"Popular shows the dated page-hit collection");
+            ExploreCollection.SelectedItem="Publisher sites";
+            Test(Cards().Length==8 && Cards().All(c=>c.Entry.Editions.Length==0 && c.Action=="Visit site")
+                && ExploreMissing.Visibility==Visibility.Collapsed,"Website links are separate from direct ISO downloads");
+            ExploreSearch.Text="PikaOS";
+            Test(Cards().Single().Entry.PublisherLink=="https://pika-os.com/","Search the website-only collection");
+            ExploreSearch.Clear();
+            ExploreCollection.SelectedItem="Direct downloads";
+            Test(Cards().Length==99 && Cards().All(c=>c.Entry.PublisherLink==null),"Filter out publisher-only cards");
             Click(ExploreTabs.Children.OfType<Button>().Single(b=>(string)b.Content=="Gaming"));
-            Test(Cards().All(c=>c.Entry.Category=="Gaming") && Cards().Length==3,"Browse Explore categories");
+            Test(Cards().All(c=>c.Entry.Category=="Gaming") && Cards().Length==5,"Browse Explore categories");
             ExploreFamily.SelectedItem="Arch";
-            Test(Cards().Single().Entry.Title=="Garuda Linux","Combine family and category filters");
+            Test(Cards().Select(c=>c.Entry.Title).SequenceEqual(["Garuda Linux","ChimeraOS"]),"Combine collection, family and category filters");
             ExploreSearch.Text="Alpine";
             Test(ExploreEmpty.IsVisible && Cards().Length==0,"Search works alongside categories");
             ExploreResetClick(this,new RoutedEventArgs());
-            Test(ExploreFamily.SelectedIndex==0 && Cards().Length==78,"Clear filters also resets the family");
+            Test(ExploreFamily.SelectedIndex==0 && ExploreCollection.SelectedIndex==0 && Cards().Length==107,"Clear filters resets family and collection");
             ExploreSearch.Text="Debian Live Xfce";
             Test(Cards().Single(c=>c.Entry.Title=="Debian").EditionText=="Live · Xfce","Show the matching desktop before opening a project");
             ExploreSearch.Text="Alpine Virtual";

@@ -201,7 +201,7 @@
                     </Grid.RowDefinitions>
                     <DockPanel>
                         <Border DockPanel.Dock="Right" VerticalAlignment="Center" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Surface}"
-                                BorderThickness="1" CornerRadius="7" Width="302" Height="39">
+                                BorderThickness="1" CornerRadius="7" Width="226" Height="39">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="15" Foreground="{DynamicResource Muted}"/>
@@ -212,20 +212,28 @@
                                         ToolTip="Clear search" AutomationProperties.Name="Clear search"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="11"/></Button>
                             </Grid>
                         </Border>
-                            <ComboBox x:Name="ExploreFamily" DockPanel.Dock="Right" Width="162" Height="39" Padding="10,6"
-                                      VerticalAlignment="Center" Margin="0,0,10,0" FontSize="13"
-                                      SelectionChanged="ExploreFilterChanged" AutomationProperties.Name="Filter by family"
-                                      ToolTip="Narrow the list by distribution family"/>
-                            <StackPanel>
-                                <TextBlock Text="Explore" FontSize="28" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="ExploreCount" Margin="1,5,0,0" FontSize="13" Foreground="{DynamicResource Muted}"/>
+                        <ComboBox x:Name="ExploreFamily" DockPanel.Dock="Right" Width="147" Height="39" Padding="10,6"
+                                  VerticalAlignment="Center" Margin="0,0,9,0" FontSize="13"
+                                  SelectionChanged="ExploreFilterChanged" AutomationProperties.Name="Filter by family"
+                                  ToolTip="Narrow the list by distribution family"/>
+                        <ComboBox x:Name="ExploreCollection" DockPanel.Dock="Right" Width="157" Height="39" Padding="10,6"
+                                  VerticalAlignment="Center" Margin="0,0,9,0" FontSize="13"
+                                  SelectionChanged="ExploreFilterChanged" AutomationProperties.Name="Explore collection"
+                                  ToolTip="Browse popular projects, new additions or download options"/>
+                        <StackPanel>
+                            <TextBlock Text="Explore" FontSize="28" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ExploreCount" Margin="1,5,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
                         </StackPanel>
                     </DockPanel>
-                    <DockPanel Grid.Row="1" Margin="0,21,0,14">
+                    <StackPanel Grid.Row="1" Margin="0,19,0,12">
+                      <DockPanel>
                         <CheckBox x:Name="ExploreMissing" DockPanel.Dock="Right" Content="Not on drive" FontSize="13" VerticalAlignment="Center"
-                                  VerticalContentAlignment="Center" Click="ExploreFilterChanged" ToolTip="Show projects with no editions on this drive"/>
+                                  VerticalContentAlignment="Center" Click="ExploreFilterChanged" ToolTip="Show direct downloads with no matching edition on this drive"/>
                         <WrapPanel x:Name="ExploreTabs"/>
-                    </DockPanel>
+                      </DockPanel>
+                      <TextBlock x:Name="ExploreContext" Margin="1,11,0,1" FontSize="13" Foreground="{DynamicResource Muted}"
+                                 Visibility="Collapsed" TextWrapping="Wrap"/>
+                    </StackPanel>
                     <ScrollViewer Grid.Row="2" x:Name="ExploreScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-6,0,-6,0" PanningMode="VerticalOnly">
                         <ItemsControl x:Name="ExploreCards">
                             <ItemsControl.ItemsPanel>
@@ -259,7 +267,7 @@
                                                 <TextBlock Text="{Binding Entry.Category}" Foreground="{DynamicResource Muted}" FontSize="12" Visibility="{Binding CategoryVisibility}"/>
                                                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                                                     <TextBlock Text="{Binding Action}" Foreground="{DynamicResource Teal}" FontWeight="SemiBold"/>
-                                                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE72A;" FontSize="12" Foreground="{DynamicResource Teal}" Margin="7,0,0,0"/>
+                                                    <TextBlock Style="{StaticResource Glyph}" Text="{Binding Arrow}" FontSize="12" Foreground="{DynamicResource Teal}" Margin="7,0,0,0"/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Grid>

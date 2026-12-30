@@ -22,7 +22,7 @@ public sealed class Row : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ListDetail)));
     }
     public string Size => Library.Format(File.Length);
-    public string Latest => File.Trashed ? File.Folder : Remote == null ? "—" : Product.Id.StartsWith("baz") && Remote.Size != null ? Library.Format(Remote.Size.Value) : Catalog.Pretty(Product, Remote.Version);
+    public string Latest => File.Trashed ? File.Folder : Remote == null ? "—" : Product.CompareContent && Remote.Size != null ? Library.Format(Remote.Size.Value) : Catalog.Pretty(Product, Remote.Version);
     public SolidColorBrush LatestInk => Palette.Get(State == Mode.Update ? "InfoInk" : Remote == null && !File.Trashed ? "HintInk" : "ValueInk");
     public FontWeight LatestWeight => IsUpdate ? FontWeights.SemiBold : FontWeights.Normal;
     public Release? Remote { get; private set; }
@@ -37,7 +37,7 @@ public sealed class Row : INotifyPropertyChanged
     public bool Review => State is Mode.Review or Mode.Compare or Mode.Error or Mode.Different;
     public bool CanVerify => Remote is { Available: true, Package: null } &&
         (Remote.Windows != null ? File.Name.Equals(Remote.Name, StringComparison.OrdinalIgnoreCase) :
-            Product.Id.StartsWith("baz") || File.Version == Remote.Version);
+            Product.CompareContent || File.Version == Remote.Version);
     public string Status => State switch
     {
         Mode.Pending => "Checking",
@@ -121,7 +121,7 @@ public sealed class Row : INotifyPropertyChanged
             remote.Version.StartsWith(File.Version + ".", StringComparison.OrdinalIgnoreCase) && Product.Id is "w11" or "w10" or "server"))
             State = Mode.Review;
         else if (remote.Package != null && File.Version == "") State = Mode.Review;
-        else if (Product.Id.StartsWith("baz"))
+        else if (Product.CompareContent)
         {
             State = LastDigest != null ? (LastDigest == remote.Hash ? Mode.Current : Mode.Different) :
                 remote.Size != null && remote.Size != File.Length ? Mode.Different : Mode.Compare;

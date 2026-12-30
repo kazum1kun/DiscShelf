@@ -9,7 +9,8 @@ internal sealed class ExploreCard
 {
     public ExploreEntry Entry { get; }
     public string EditionText { get; }
-    public string Action => Entry.Editions.Length == 1 ? "View details" : "View editions";
+    public string Action => Entry.PublisherLink!=null ? "Visit site" : Entry.Editions.Length == 1 ? "View details" : "View editions";
+    public string Arrow => Entry.PublisherLink!=null ? "\uE8A7" : "\uE72A";
     public string Status { get; }
     public Visibility Badge => Status == "" ? Visibility.Collapsed : Visibility.Visible;
     public Visibility CategoryVisibility => Status == "" ? Visibility.Visible : Visibility.Collapsed;
@@ -21,14 +22,16 @@ internal sealed class ExploreCard
     public ExploreCard(ExploreEntry entry, int owned, bool cached, Product? selection)
     {
         Entry = entry;
-        EditionText = selection!=null ? ExploreEntry.Label(selection) : entry.Editions.Length + " editions";
+        EditionText = entry.PublisherLink!=null ? "Publisher site only" :
+            selection!=null ? ExploreEntry.Label(selection) : entry.Editions.Length + " editions";
         Status = owned == 0 ? (cached ? "Saved on PC" : "") :
             entry.Editions.Length == 1 ? "On drive" : $"{owned} of {entry.Editions.Length} on drive";
         var logo = BrandIcon.Find(entry.Icon);
         Symbol = logo?.Shape; Picture = logo?.Picture;
         var color = Palette.Logo((Color)ColorConverter.ConvertFromString("#" + (logo?.Color ?? "456584")));
         Brand = new SolidColorBrush(color);
-        Tint = new SolidColorBrush(Color.FromArgb((byte)(Palette.Dark ? 35 : 24),color.R,color.G,color.B));
+        Tint = new SolidColorBrush(Palette.Dark && entry.Icon is "bunsen" or "aurora" or "zimaos" or "kdelinux"
+            ? Color.FromRgb(222,233,244) : Color.FromArgb((byte)(Palette.Dark ? 35 : 24),color.R,color.G,color.B));
     }
 }
 
@@ -46,6 +49,7 @@ public partial class MainWindow
     void ExploreResetClick(object sender, RoutedEventArgs e)
     {
         category="All";
+        ExploreCollection.SelectedIndex=0;
         ExploreFamily.SelectedIndex=0;
         ExploreMissing.IsChecked=false;
         ExploreSearch.Clear();
@@ -63,6 +67,8 @@ public partial class MainWindow
                 chip.Click += (_,_) => { category = name; RefreshExplore(true); };
                 ExploreTabs.Children.Add(chip);
             }
+            ExploreCollection.ItemsSource=ExploreCatalog.Collections;
+            ExploreCollection.SelectedIndex=0;
             ExploreFamily.ItemsSource=ExploreCatalog.Families;
             ExploreFamily.SelectedIndex=0;
         }
@@ -76,24 +82,43 @@ public partial class MainWindow
         var owned=items.Where(i=>!i.File.Trashed).Select(i=>i.Product.Id).ToHashSet();
         var cards = new List<ExploreCard>();
         var family=ExploreFamily.SelectedItem as string;
-        foreach (var entry in ExploreCatalog.Entries)
+        var collection=ExploreCollection.SelectedItem as string;
+        bool sites=collection=="Publisher sites";
+        bool missing=!sites && library!=null && ExploreMissing.IsChecked==true;
+        foreach (var entry in ExploreCatalog.Browse(collection))
         {
             if (category!="All" && entry.Category!=category || ExploreFamily.SelectedIndex>0 && entry.Family!=family) continue;
+            if (entry.PublisherLink!=null)
+            {
+                if (!missing && entry.SiteMatches(ExploreSearch.Text)) cards.Add(new(entry,0,false,null));
+                continue;
+            }
             var match=entry.Match(ExploreSearch.Text);
             if (match==null) continue;
             int onDrive = entry.Editions.Count(p=>owned.Contains(p.Id));
-            if (onDrive>0 && ExploreMissing.IsChecked==true) continue;
+            if (onDrive>0 && missing) continue;
             bool cached=library!=null && entry.Editions.Any(p=>explored.TryGetValue(p.Id,out var r) && File.Exists(library.PcFile(r)));
             var selection=entry.Editions.Length==1 || entry.IsEditionSearch(ExploreSearch.Text) ? match : null;
             cards.Add(new(entry,onDrive,cached,selection));
         }
         int editions=cards.Sum(c=>c.Entry.Editions.Length);
-        ExploreCount.Text=$"{cards.Count} {(cards.Count==1 ? "project" : "projects")}   ·   " +
-            $"{editions} {(editions==1 ? "edition" : "editions")}   ·   64-bit PC";
+        int links=cards.Count(c=>c.Entry.PublisherLink!=null);
+        ExploreCount.Text=$"{cards.Count} {(cards.Count==1 ? "project" : "projects")}" +
+            (editions==0 ? "" : $"   ·   {editions} {(editions==1 ? "ISO" : "ISOs")}") +
+            (links==0 ? "   ·   64-bit PC" : $"   ·   {links} {(links==1 ? "site" : "sites")}");
+        ExploreContext.Text=collection switch
+        {
+            "Popular"=>ExploreCatalog.PopularSource,
+            "New to Explore"=>"Added in preview 3. Cards marked “Visit site” open the publisher’s website.",
+            "Publisher sites"=>"These projects open in your browser. DiscShelf does not download these images directly.",
+            _=>""
+        };
+        ExploreContext.Visibility=Visible(ExploreContext.Text.Length>0);
         ExploreHint.Visibility=Visible(ExploreSearch.Text.Length==0);
         ExploreClear.Visibility=Visible(ExploreSearch.Text.Length>0);
         ExploreEmpty.Visibility=Visible(cards.Count==0);
-        ExploreMissing.IsEnabled=library!=null;
+        ExploreMissing.IsEnabled=library!=null && !sites;
+        ExploreMissing.Visibility=Visible(!sites);
         var previous=ExploreCards.ItemsSource as List<ExploreCard>;
         if (previous==null || previous.Count!=cards.Count || !previous.Zip(cards).All(pair=>
             pair.First.Entry==pair.Second.Entry && pair.First.Status==pair.Second.Status && pair.First.EditionText==pair.Second.EditionText &&
@@ -106,6 +131,7 @@ public partial class MainWindow
     {
         if (Working || sender is not Button { DataContext: ExploreCard card }) return;
         var entry=card.Entry;
+        if (entry.PublisherLink is { } site) { OpenWeb(site); return; }
         var match=!entry.IsEditionSearch(ExploreSearch.Text) ?
             entry.Editions.FirstOrDefault(p=>!items.Any(i=>!i.File.Trashed && i.Product.Id==p.Id)) :
             entry.Match(ExploreSearch.Text);

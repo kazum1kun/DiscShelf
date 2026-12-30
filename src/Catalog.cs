@@ -10,6 +10,7 @@ public sealed record Product(string Id, string Title, string Edition, string Pat
     // Only the embedded catalog supplies feed names and publisher directory keys.
     internal string Feed { get; init; } = Id;
     internal string Variant { get; init; } = "";
+    internal bool CompareContent => Feed is "baz" or "baznv" or "bazdeck" or "bluefin" or "aurora" or "raku" or "pepper" or "nitrux";
     public Regex Matcher { get; } = new(@"^(?:" + Pattern + @")$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
 
     public string VersionOf(string name)
@@ -17,7 +18,7 @@ public sealed record Product(string Id, string Title, string Edition, string Pat
         var m = Matcher.Match(name);
         if (!m.Success) return "";
         string v = m.Groups["v"].Value, build = m.Groups["b"].Value;
-        if (Id.StartsWith("baz")) return "Stable";
+        if (CompareContent) return "Stable";
         if (Id is "macrium") return v.Replace('_', '.');
         // A revision of 18.0 (18-r3) predates 18.1.
         if (Feed == "zorin" && !v.Contains('.') && build.Length>0) v += ".0";

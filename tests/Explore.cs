@@ -144,15 +144,45 @@ partial class Tests
             _=>throw new Exception("Unexpected fallback after conflicting data")
         }));
         await Fails(()=>mismatch.Discover(Of("mageia")),"Do not bypass a mismatched filename using a mirror");
+        var sites=ExploreCatalog.Browse("Publisher sites").ToArray();
+        Assert(sites.All(e=>e.Editions.Length==0 && Web.Https(e.PublisherLink!).Host.Length>0) &&
+            ExploreCatalog.Browse("Direct downloads").SelectMany(e=>e.Editions).Count()==ids.Length,
+            "Publisher links are HTTPS only and cannot enter the download queue");
+        Assert(ExploreCatalog.Browse("Popular").Select(e=>e.Title).Distinct().Count()==25 &&
+            ExploreCatalog.Browse("New to Explore").Any(e=>e.Title=="RakuOS"),"Popular and new collections resolve to distinct projects");
+        var recent=new Feeds(CancellationToken.None,(url,_)=>Task.FromResult(url switch
+        {
+            "https://omarchy.org/"=>"<a href=\"https://iso.omarchy.org/omarchy-9.1.1-aarch64.iso\">Arm</a>"+
+                "<a href=\"https://iso.omarchy.org/omarchy-4.6.3-x86.iso\">64-bit PC</a>",
+            "https://iso.omarchy.org/omarchy-4.6.3-x86.iso.sha256"=>hash+"  omarchy-4.6.3-x86.iso",
+            "https://www.anduinos.com/"=>"<a href=\"https://cf.anduinos.com/AnduinOS-2.1.4-amd64.sha256\">"+
+                "<a href=\"https://cf.anduinos.com/AnduinOS-2.0.9-amd64.sha256\">",
+            "https://cf.anduinos.com/AnduinOS-2.0.9-amd64.sha256"=>hash+"  AnduinOS-2.0.9-amd64.iso",
+            "https://kde-linux-images.s3.kde.org/testing/SHA256SUMS"=>wrong+"  kde-linux_202611020235.iso\n"+hash+"  kde-linux_202612290254.iso",
+            "https://dl.rakuos.org/kde/rakuos-kde-latest-amd64.iso.sha256"=>hash+"  output/rakuos-kde-latest-amd64.iso",
+            "https://dl.rakuos.org/niri/rakuos-niri-latest-amd64.iso.sha256"=>wrong+"  output/rakuos-kde-latest-amd64.iso",
+            "https://pearos.xyz/assets/data/nicecore-versions.json"=>"[{\"status\":\"Available\",\"download\":\"https://example.net/pearOS-NiceC0re-2026.12-x86_64.iso\",\"sha256\":\""+hash+"\"}]",
+            _=>throw new Exception("Unexpected URL "+url)
+        }));
+        Assert((await recent.Discover(Of("omarchy"))).Version=="4.6.3","Omarchy selects the x86 build and ignores ARM");
+        Assert((await recent.Check(Of("anduin-2.0"),"AnduinOS-2.0.5-amd64.iso")).Version=="2.0.9",
+            "AnduinOS LTS never switches to Fast Track");
+        var testing=await recent.Discover(Of("kdelinux"));
+        Assert(testing.SingleOnly && testing.Hash==hash,"Testing images stay out of Update all");
+        var raku=await recent.Discover(Of("raku-kde"));
+        Assert(raku.Hash==hash && Of("raku-kde").CompareContent,"Use a content comparison when a publisher reuses the filename");
+        await Fails(()=>recent.Discover(Of("raku-niri")),"Reject an adjacent desktop's checksum");
+        await Fails(()=>recent.Discover(Of("pear")),"Reject an unexpected host in the pearOS download list");
     }
 
-    internal static async Task ExploreLive(bool checkLinks=false)
+    internal static async Task ExploreLive(bool checkLinks=false, bool additionsOnly=false)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(9));
         var ct = timeout.Token;
         var feeds = new Feeds(ct);
         int failures = 0;
-        await Parallel.ForEachAsync(ExploreCatalog.Entries.SelectMany(e => e.Editions),
+        await Parallel.ForEachAsync(ExploreCatalog.Entries.SelectMany(e => e.Editions)
+            .Where(p=>!additionsOnly || Additional.Contains(p.Id)),
             new ParallelOptions{ MaxDegreeOfParallelism=4,CancellationToken=ct }, async (product,_) =>
         {
             try
@@ -168,7 +198,7 @@ partial class Tests
                 if(checkLinks)
                 {
                     using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    deadline.CancelAfter(TimeSpan.FromSeconds(19));
+                    deadline.CancelAfter(TimeSpan.FromSeconds(45));
                     using var head=new HttpRequestMessage(HttpMethod.Head,release.Url);
                     using var r=await Web.Http.SendAsync(head,HttpCompletionOption.ResponseHeadersRead,deadline.Token);
                     Web.Https(r.RequestMessage!.RequestUri!.AbsoluteUri);
@@ -182,17 +212,19 @@ partial class Tests
         if (failures != 0) throw new Exception($"{failures} catalog lookups failed.");
     }
 
-    internal static async Task ExploreInstallLive(bool trisquel=false)
+    static readonly HashSet<string> Additional = ExploreCatalog.Browse("New to Explore").SelectMany(e=>e.Editions)
+        .Select(p=>p.Id).Append("ub-mini").ToHashSet();
+    internal static async Task ExploreInstallLive(string id="virt")
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         var ct = timeout.Token;
-        string id=trisquel ? "trisquel-trisquel-netinst" : "virt";
-        string host=trisquel ? "mirror.math.princeton.edu" : "dl-cdn.alpinelinux.org";
+        string host=id switch { "trisquel-trisquel-netinst"=>"mirror.math.princeton.edu",
+            "ub-mini"=>"cdimage.ubuntu.com","virt"=>"dl-cdn.alpinelinux.org",_=>throw new ArgumentException(nameof(id)) };
         var feeds=new Feeds(ct);
         var product=Catalog.Known.Single(p=>p.Id==id);
         var release=await feeds.Discover(product);
         long? size = await Web.Size(release.Url, ct);
-        if (size is not (> 0 and < 110_000_000) || new Uri(release.Url).Host != host)
+        if (size is not (> 0 and < 145_000_000) || new Uri(release.Url).Host != host)
             throw new Exception("Unexpected ISO source or size.");
         var root=Directory.CreateDirectory(Path.GetFullPath(Path.Combine("work","explore-"+Guid.NewGuid().ToString("N")))).FullName;
         var drive=new Library(root) { DownloadFolder=Path.Combine(root,".pc-cache"),SpeedMiB=0 };

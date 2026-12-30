@@ -193,6 +193,14 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
             try { return await resolve(primary); }
             catch (IOException) when (!token.IsCancellationRequested) { return await resolve(backup); }
         }
+        async Task<Release> CompareRelease(Release item)
+        {
+            // Some projects use fixed names or non-sortable build IDs. Never infer which copy is newer.
+            return item with {
+                Note="This filename has no sortable release number. Compare the checksum before replacing an existing image.",
+                Size=fetch==null ? await Web.Size(item.Url,token) : item.Size
+            };
+        }
         switch (p.Feed)
         {
             case "mem":
@@ -530,10 +538,84 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
                 // This document also contains 64-digit BLAKE3 digests.
                 var sha=Find(body,@"### SHA256SUMS:\s*([\s\S]+?)\s*###");
                 return Found("https://downloads.sourceforge.net/clonezilla/"+name,Sum(sha,name));
+            case "omarchy":
+                url=Find(await Get(p.Site),@"href=""(https://iso\.omarchy\.org/"+p.Pattern+@")""");
+                return await Sidecar(url);
+            case "anduin":
+                name=Find(await Get(p.Site),@"href=""https://cf\.anduinos\.com/(AnduinOS-"+Regex.Escape(p.Variant)+@"\.\d+-amd64)\.sha256""");
+                dir="https://cf.anduinos.com/";
+                return Found(dir+name+".iso",Sum(await Get(dir+name+".sha256"),name+".iso"),"Tracks the selected AnduinOS series.");
+            case "pear":
+                {
+                    using var doc=JsonDocument.Parse(await Get("https://pearos.xyz/assets/data/nicecore-versions.json"));
+                    var choices=doc.RootElement.EnumerateArray().Where(e=>e.GetProperty("status").GetString()=="Available")
+                        .Where(e=>e.GetProperty("download").GetString() is string link &&
+                            link.StartsWith("https://iso.pearos.xyz/iso/",StringComparison.Ordinal) && p.Matcher.IsMatch(Path.GetFileName(link)))
+                        .ToDictionary(e=>e.GetProperty("download").GetString()!,e=>e.GetProperty("sha256").GetString()!);
+                    url=Maximum(choices.Keys,s=>p.VersionOf(Path.GetFileName(s)));
+                    return Found(url,choices[url]);
+                }
+            case "aeryn":
+                url=Find(await Get(p.Site),@"href=""(https://cdn\.aerynos\.dev/isos/"+p.Pattern+@")""");
+                return await Sidecar(url,".sha256sum") with { SingleOnly=true, Note="Alpha installer. Review individually. The installer does not support dual boot." };
+            case "kdelinux":
+                return await List("https://kde-linux-images.s3.kde.org/testing/","SHA256SUMS",
+                    "Testing build. Review the image individually before updating.") with { SingleOnly=true };
+            case "puppy":
+                dir="https://distro.ibiblio.org/puppylinux/puppy-bookwormpup/BookwormPup64/";
+                num=await LatestFolder(dir,@"(\d+\.\d+(?:\.\d+)?)");
+                return await Sidecar(dir+num+"/BookwormPup64_"+num+".iso","-checksum.txt");
+            case "bunsen":
+                return await List("https://ddl.bunsenlabs.org/ddl/","release.sha256.txt");
+            case "aosc":
+                dir="https://repo.aosc.io/aosc-os/os-amd64/installer/";
+                return await Sidecar(dir+Latest(await Get(dir),p),".sha256sum");
+            case "archcraft":
+                name=Latest(await Get(p.Site),p);
+                num=p.VersionOf(name).Substring(2,5);
+                return await Sidecar("https://downloads.sourceforge.net/project/archcraft/v"+num+"/"+name,".sha256sum");
+            case "sparky":
+                name=Latest(await Get(p.Site),p);
+                return await Sidecar("https://downloads.sourceforge.net/project/sparkylinux/"+p.Variant+"/"+name,".allsums.txt");
+            case "bodhi":
+                name=Latest(await Get(p.Site),p);
+                return await Sidecar("https://downloads.sourceforge.net/project/bodhilinux/"+p.VersionOf(name)+"/"+name);
+            case "rhino":
+                var script=Find(await Get(p.Site),@"src=""(/_next/static/chunks/pages/download-[a-f0-9]+\.js)""");
+                body=await Get("https://rhinolinux.org"+script);
+                name=Latest(body,p);
+                hash=Find(body,Regex.Escape(name)+@"/download""[^{}]{1,300}?shasum:""([0-9a-f]{64})""");
+                return Found("https://downloads.sourceforge.net/project/rhino-linux-builder/"+p.VersionOf(name)+"/"+name,hash);
+            case "pepper":
+                return await CompareRelease(await Sidecar("https://downloads.sourceforge.net/project/peppermintos/isos/XFCE/"+
+                    p.Variant+".iso",".sha512",512));
+            case "nitrux":
+                body=await Get("https://sourceforge.net/projects/nitruxos/rss?path=/Release");
+                name=Find(body,@"/Release/ISO/("+p.Pattern+@")\]\]>");
+                dir="https://downloads.sourceforge.net/project/nitruxos/Release/";
+                hash=Sum(await Get(dir+"SHA512/"+name[..^4]+".sha512"),name,512);
+                return await CompareRelease(Found(dir+"ISO/"+name,hash));
+            case "aurora":
+                return await CompareRelease(await Sidecar("https://dl.getaurora.dev/aurora-"+p.Variant+"-x86_64.iso","-CHECKSUM"));
+            case "bluefin":
+                return await CompareRelease(await Sidecar("https://projectbluefin.dev/bluefin-stable-x86_64.iso","-CHECKSUM"));
+            case "raku":
+                name="rakuos-"+p.Variant+"-latest-amd64.iso";
+                url="https://dl.rakuos.org/"+p.Variant+"/"+name;
+                hash=Find(await Get(url+".sha256"),@"(?m)^([0-9a-f]{64})[ \t]+(?:output/)?"+Regex.Escape(name)+@"[ \t]*\r?$");
+                return await CompareRelease(Found(url,hash));
+            case "chimera":
+            case "ventoy":
+            case "minios":
+            case "zima":
             case "rescuezilla":
             case "vanilla":
                 {
-                    var repo=id=="rescuezilla"?"rescuezilla/rescuezilla":"Vanilla-OS/live-iso";
+                    var repo=p.Feed switch
+                    {
+                        "chimera"=>"ChimeraOS/install-media", "ventoy"=>"ventoy/Ventoy", "minios"=>"minios-linux/minios-live",
+                        "zima"=>"IceWhaleTech/ZimaOS", "rescuezilla"=>"rescuezilla/rescuezilla", _=>"Vanilla-OS/live-iso"
+                    };
                     using var doc=JsonDocument.Parse(await Get("https://api.github.com/repos/"+repo+"/releases/latest"));
                     var current=doc.RootElement;
                     if (current.GetProperty("prerelease").GetBoolean() || current.GetProperty("draft").GetBoolean())
@@ -545,7 +627,12 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
                     url=asset.GetProperty("browser_download_url").GetString()!;
                     if (!url.StartsWith("https://github.com/"+repo+"/releases/download/",StringComparison.OrdinalIgnoreCase) ||
                         Path.GetFileName(url)!=asset.GetProperty("name").GetString()) throw new InvalidDataException("Unexpected ISO source.");
-                    hash=Find(asset.GetProperty("digest").GetString()??"",@"^sha256:([a-f0-9]{64})$");
+                    if (id=="chimera")
+                    {
+                        var sums=url[..(url.LastIndexOf('/')+1)]+"sha256sum.txt";
+                        hash=Sum(await Get(sums),Path.GetFileName(url));
+                    }
+                    else hash=Find(asset.GetProperty("digest").GetString()??"",@"^sha256:([a-f0-9]{64})$");
                     return Found(url,hash) with { Size=asset.GetProperty("size").GetInt64() };
                 }
             default: throw new NotSupportedException("Choose a replacement file for this image.");

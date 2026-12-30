@@ -5,10 +5,14 @@ else if (args.Length == 1 && args[0] == "--explore-live")
     await Tests.ExploreLive();
 else if (args.Length == 1 && args[0] == "--explore-links")
     await Tests.ExploreLive(true);
+else if (args.Length == 1 && args[0] == "--explore-additions")
+    await Tests.ExploreLive(true,true);
 else if (args.Length == 1 && args[0] == "--explore-install-live")
     await Tests.ExploreInstallLive();
 else if (args.Length == 1 && args[0] == "--explore-trisquel-live")
-    await Tests.ExploreInstallLive(true);
+    await Tests.ExploreInstallLive("trisquel-trisquel-netinst");
+else if (args.Length == 1 && args[0] == "--explore-mini-live")
+    await Tests.ExploreInstallLive("ub-mini");
 else if (args.Length == 1 && args[0] == "--memtest-live")
     await Tests.MemTestLive();
 else if (args.Length == 1 && args[0] == "--windows-live")

@@ -1,24 +1,31 @@
 namespace DiscShelf;
 
 // Browse locally. Resolve an exact release only when someone chooses an edition.
-internal sealed class ExploreEntry(string category, string family, string preferred, string summary)
+internal sealed class ExploreEntry(string category, string family, string preferred, string summary,
+    bool Added=false, string? Website=null, string? Mark=null)
 {
     public string Category { get; } = category;
     public string Family { get; } = family;
     public string Summary { get; } = summary;
-    public Product[] Editions { get; } = Group(preferred);
+    public bool NewToExplore { get; } = Added;
+    public string? PublisherLink { get; } = Website;
+    public Product[] Editions { get; } = Website==null ? Group(preferred) : [];
     static Product[] Group(string id)
     {
         var first = Catalog.Known.Single(p => p.Id == id);
         return [first, .. Catalog.Known.Where(p => p.Title == first.Title && p.Id != first.Id)];
     }
-    public string Title => Editions[0].Title;
-    public string Icon => Editions[0].Icon;
+    public string Title => PublisherLink==null ? Editions[0].Title : preferred;
+    public string Icon => Mark ?? Editions[0].Icon;
+    string Searchable => Title+" "+Category+" "+Family+" "+Summary;
+    public bool SiteMatches(string text) => text.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries)
+        .All(term=>Searchable.Contains(term,StringComparison.OrdinalIgnoreCase));
     public Product? Match(string text)
     {
+        if (PublisherLink!=null) return null;
         if (string.IsNullOrWhiteSpace(text)) return Editions[0];
         var terms=text.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries);
-        string project=Title+" "+Category+" "+Family+" "+Summary;
+        string project=Searchable;
         return Editions.Where(p=>terms.All(term=>(project+" "+Label(p)).Contains(term,StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(p=>terms.Count(term=>Label(p).Contains(term,StringComparison.OrdinalIgnoreCase)))
             .FirstOrDefault();
@@ -111,8 +118,55 @@ internal static class ExploreCatalog
         new("Recovery", "Debian", "gp", "Inspect, resize and move disk partitions from a live desktop."),
         new("Recovery", "Debian", "grml", "A full or compact live toolkit for system administration."),
         new("Recovery", "Debian", "clone", "Clone disks or save partition images for later restoration."),
-        new("Recovery", "Ubuntu", "rescuezilla", "Back up or restore a disk using a graphical interface.")
+        new("Recovery", "Ubuntu", "rescuezilla", "Back up or restore a disk using a graphical interface."),
+        new("Desktop", "Arch", "omarchy", "An Arch desktop built around Hyprland and keyboard shortcuts.", Added:true),
+        new("Desktop", "Ubuntu", "anduin-2.0", "A Windows-style GNOME desktop. Choose LTS or Fast Track.", Added:true),
+        new("Desktop", "Arch", "pear", "A macOS-inspired Arch desktop with a dock and global menu.", Added:true),
+        new("Desktop", "Independent", "aeryn", "Try the GNOME live session. The alpha installer cannot dual boot.", Added:true),
+        new("Desktop", "Independent", "kdelinux", "KDE’s own Plasma system. Testing builds require individual review.", Added:true),
+        new("Gaming", "Fedora", "raku-kde", "An image-based Fedora desktop with gaming tools and a choice of window managers.", Added:true),
+        new("Lightweight", "Debian", "minios-xfce-standard", "A portable live desktop with minimal, standard and toolbox editions.", Added:true),
+        new("Server", "Independent", "zima", "Build a home NAS for files, media and self-hosted applications.", Added:true),
+        new("Desktop", "Fedora", "aurora-stable", "An image-based KDE desktop for everyday use. Choose your graphics hardware.", Added:true),
+        new("Desktop", "Independent", "bluefin", "A GNOME desktop with an image-based system and developer tools.", Added:true),
+        new("Gaming", "Arch", "chimera", "Boot a living room PC directly into a controller-friendly game library.", Added:true),
+        new("Desktop", "Arch", "archcraft", "A minimalist Arch desktop with preconfigured window managers.", Added:true),
+        new("Lightweight", "Debian", "puppy", "BookwormPup64 is a small live system that can run from memory.", Added:true),
+        new("Lightweight", "Debian", "pepper-peppermint_debian-amd64", "An Xfce desktop on a Debian or Devuan base with few preinstalled apps.", Added:true),
+        new("Lightweight", "Debian", "sparky-lxqt", "Choose a lightweight desktop on the stable Debian branch.", Added:true),
+        new("Lightweight", "Ubuntu", "bodhi", "An Ubuntu base with the Moksha desktop and several kernel options.", Added:true),
+        new("Lightweight", "Debian", "bunsen", "A Debian system with a ready-to-use Openbox window manager.", Added:true),
+        new("Desktop", "Ubuntu", "rhino", "Rolling Ubuntu packages with a choice of Unicorn or Lomiri.", Added:true),
+        new("Desktop", "Independent", "aosc", "An independent Linux desktop with its own package tools.", Added:true),
+        new("Desktop", "Debian", "nitrux-mesa", "A desktop with separate Mesa and NVIDIA Open graphics images.", Added:true),
+        new("Recovery", "Independent", "ventoy", "A bootable Ventoy installer. Adding this ISO does not repartition the drive.", Added:true),
+        new("Gaming", "Debian", "PikaOS", "A rolling gaming desktop. Choose the installer on the project site.", Added:true, Website:"https://pika-os.com/", Mark:"pikaos"),
+        new("Desktop", "Arch", "BigLinux", "A Brazilian desktop with several kernel choices. Choose a build on the project site.", Added:true, Website:"https://www.biglinux.com.br/en/download/", Mark:"biglinux"),
+        new("Lightweight", "Debian", "Q4OS", "A lightweight desktop with Trinity or Plasma. The publisher lists MD5 checksums.", Added:true, Website:"https://q4os.org/downloads1.html", Mark:"q4os"),
+        new("Desktop", "Independent", "PCLinuxOS", "A rolling desktop with KDE, MATE or Xfce. The mirror lists MD5 checksums.", Added:true, Website:"https://ftp.fau.de/pclinuxos/iso/", Mark:"pclinuxos"),
+        new("Desktop", "Independent", "GNOME OS", "Try the upstream GNOME desktop. Choose stable or nightly on the project site.", Added:true, Website:"https://os.gnome.org/", Mark:"gnomeos"),
+        new("Gaming", "Arch", "SteamOS", "Get Valve’s recovery image for supported devices and read the setup instructions.", Added:true, Website:"https://store.steampowered.com/steamos/download/", Mark:"steamos"),
+        new("Desktop", "Other systems", "FydeOS", "A Chromium OS alternative. The project helps choose a build for your hardware.", Added:true, Website:"https://fydeos.io/download/pc/", Mark:"fydeos"),
+        new("Desktop", "Independent", "Slackware", "A traditional Linux system with a signed installer. DiscShelf can check its version.", Added:true, Website:"https://www.slackware.com/getslack/", Mark:"slackware")
     ];
+
+    // Editorial snapshot. No requests to the ranking site at runtime.
+    public const string PopularSource = "DistroWatch page hits over three months, captured 30 Dec 2026";
+    static readonly string[] PopularTitles =
+    [
+        "CachyOS","Linux Mint","MX Linux","Fedora","Omarchy","Debian","Pop!_OS","Zorin OS","Ubuntu","Bazzite",
+        "AnduinOS","Arch Linux","Manjaro","openSUSE Tumbleweed","EndeavourOS","Artix Linux","pearOS","PikaOS",
+        "NixOS","BigLinux","Q4OS","antiX","Void Linux","PCLinuxOS","MiniOS"
+    ];
+    public static readonly string[] Collections = ["All projects","New to Explore","Popular","Direct downloads","Publisher sites"];
+    public static IEnumerable<ExploreEntry> Browse(string? collection) => collection switch
+    {
+        "New to Explore" => Entries.Where(e=>e.NewToExplore),
+        "Popular" => PopularTitles.Select(t=>Entries.Single(e=>e.Title==t)),
+        "Direct downloads" => Entries.Where(e=>e.PublisherLink==null),
+        "Publisher sites" => Entries.Where(e=>e.PublisherLink!=null),
+        _ => Entries
+    };
 
     public static readonly string[] Categories = Entries.Select(e => e.Category).Distinct().Prepend("All").ToArray();
     public static readonly string[] Families = Entries.Select(e => e.Family).Distinct().Order().Prepend("All families").ToArray();

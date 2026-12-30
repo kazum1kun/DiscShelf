@@ -1,4 +1,4 @@
-# DiscShelf Explore preview 2
+# DiscShelf Explore preview 3
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -8,14 +8,18 @@ DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.e
 
 ## Explore
 
-This standalone preview builds on 1.5.3. Run **DiscShelf-Explore-Preview-2.exe** on your PC. It opens Explore and shares your regular library, appearance preference and PC download cache. Operations on actual files take effect in both versions. Use one version at a time for transfers.
+This standalone preview builds on 1.5.3. Run **DiscShelf-Explore-Preview-3.exe** on your PC. It opens Explore and shares your regular library, appearance preference and PC download cache. Operations on actual files take effect in both versions. Use one version at a time for transfers.
 
-1. Browse **78 projects and 207 editions** for 64-bit PCs, including Linux distributions, BSD systems and rescue tools. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to hide projects with any edition already present.
+1. Browse **107 projects**. Of those, 99 offer a total of **248 direct ISO choices** for 64-bit PCs. The other eight link to a publisher or its mirror. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see direct downloads for projects missing from your library.
 2. Open a card to check its current ISO and SHA-256 or SHA-512 checksum. Switch editions from the drop-down. Each project opens the first missing edition unless the search matches a particular one. Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track its branch on later updates.
 3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the ISO without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
 4. Open **All images** for the usual release checks. If you already have an edition, **Show in library** locates it for updates. Windows, MemTest86 and products that need manual downloads keep their existing workflows.
 
-Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. The app resolves releases live and never reads these test records. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers from the ISO links. The optional `--explore-install-live` and `--explore-trisquel-live` tests download a small Alpine Virtual or Trisquel Net install ISO into a disposable library, verify it and remove the test image.
+**New to Explore** shows the 29 projects added in this preview. Ubuntu also gains a Mini ISO. **Popular** is a snapshot of 25 projects from [DistroWatch’s three-month page hit table](https://distrowatch.com/dwres.php?resource=popularity) captured on 30 December 2026. Page views measure reader interest. The openSUSE entry opens Tumbleweed. Collections ship with the preview. DiscShelf checks releases on demand and sends no browsing data to the ranking site.
+
+**Direct downloads** filters out website links. Choose **Publisher sites** to see projects that use a browser for downloads. A publisher link never starts a transfer. Review aerynOS alpha and KDE Linux testing images individually. Both stay out of Update all. For projects with fixed filenames or unsortable build IDs, use the checksum comparison before replacing anything.
+
+Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. The app resolves releases live and never reads these test records. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers from the ISO links. Use `--explore-additions` for preview 3’s new direct downloads. The optional `--explore-install-live`, `--explore-trisquel-live` and `--explore-mini-live` tests download Alpine Virtual, Trisquel Net install or the Ubuntu Mini ISO into a disposable library, verify the copy and remove the test image.
 
 ## Appearance
 
@@ -174,4 +178,4 @@ The additional vector marks retain the following credits and terms from the Simp
 | [Garuda Linux](https://garudalinux.org/) | Garuda Linux, [GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html). The vector source is in `src/Icons.json`. |
 | [Rocky Linux](https://rockylinux.org/) | Rocky Linux, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
-Devuan’s vector mark comes from [font-logos](https://github.com/lukas-w/font-logos/blob/master/vectors/devuan.svg). The PNG files in `src/Logos` are small display copies of project icons. The siduction icon comes from [DistroWatch](https://distrowatch.com/images/yvzhuwbpy/siduction.png). The PassMark MemTest86 logo comes from a [copy hosted by Le Crabe Info](https://lecrabeinfo.net/app/uploads/2022/02/memtest86-logo-62138ff9f4169.png). Each file's source URL appears beside its entry in `src/Icons.json`.
+Devuan’s vector mark comes from [font-logos](https://github.com/lukas-w/font-logos/blob/master/vectors/devuan.svg). The PNG files in `src/Logos` are small display copies of project icons. Some marks come from [DistroWatch](https://distrowatch.com/). The pearOS, aerynOS, MiniOS, Archcraft and Bluefin vectors use paths from their projects’ site icons. The PassMark MemTest86 logo comes from a [copy hosted by Le Crabe Info](https://lecrabeinfo.net/app/uploads/2022/02/memtest86-logo-62138ff9f4169.png). Each file's source URL appears beside its entry in `src/Icons.json`.
