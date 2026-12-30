@@ -1,4 +1,4 @@
-# DiscShelf 1.5
+# DiscShelf 1.5.1
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -29,7 +29,7 @@ The scan skips the top-level backup folder, hidden and system entries, folders s
 ![Sample Windows library showing different monthly updates](docs/windows.png)
 
 1. Select **Update** on the Windows row you want to replace. Windows updates are reviewed individually. Check the source and target filenames, language, edition and architecture.
-2. If DiscShelf offers a direct mirror, choose **Download to PC only** or **Update drive**. Otherwise open the listed download page in your browser. Complete any site check there. You can also obtain a direct HTTPS link from the listed service and paste it into DiscShelf. A link to an HTML page cannot serve as an ISO.
+2. When you see **Direct download**, choose **Download to PC only** or **Update drive**. DiscShelf gets the ISO without opening a browser. If the mirror fails, reopen **Update** and select **Other download options**. If no direct source matches, the alternatives are already visible.
 3. If you download through a browser, return to the dialog once the download completes. DiscShelf looks for the exact filename and byte count in the local Windows Downloads folder. **Choose ISO…** works for other folders and renamed files. Browser downloads remain on your PC. DiscShelf discards temporary links after the job.
 4. Leave **Keep previous image in Trash** on to retain a rollback copy. If two older images in a folder point to the same new ISO, only the one you select is replaced. The other shows **On drive** after the new image is present.
 
@@ -37,10 +37,11 @@ Windows updates always verify size and SHA-256 before writing to the library, in
 
 ### Coverage and sources
 
-- **XP, Vista, 7, 8 and 8.1** use an offline index of 35 English ISOs. The index distinguishes service packs, Windows 7 SP1 updated media, Windows 8.1 Update, N editions, and the listed XP volume media. Other editions may require local replacement. The archive status says nothing about current security support.
+- **XP, Vista, 7, 8 and 8.1** use an offline index of 35 English ISOs with direct links for 31. The index distinguishes service packs, Windows 7 SP1 updated media, Windows 8.1 Update, N editions, and the listed XP volume media. Other editions may require local replacement. The archive status says nothing about current security support.
 - **Windows 10 and 11** follow matching Consumer or Business media. LTSC stays on its installed year and keeps IoT separate. Server stays on its current generation. 26H1 media is checked separately. An unknown month or conflicting media ID needs review. The Microsoft feature version is a fallback when exact catalog information is unavailable.
 - **Release data** comes from the [Massgrave installation media catalog](https://massgrave.dev/genuine-installation-media). DiscShelf looks up the public catalog filename in [files.rg-adguard.net](https://files.rg-adguard.net/search) and requires a unique record with matching filename, byte count and SHA-256. It sends no drive paths or custom filenames. The [archive data](src/WindowsArchive.tsv) was collected on December 30, 2026 and cross-checked against the [MVS dump](https://awuctl.github.io/mvs/). Columns identify the ISO, size, SHA-256, reference record, file page and optional direct mirror directory.
-- **Download sources** include [NTriver](https://ntriver.org/drive), the catalog’s file hosts, and the [Bob Pony archive](https://dl.bobpony.com/windows/) for selected exact filenames. These and the file index are third parties. Matching the index checks file identity and integrity. It does not establish Microsoft provenance. The Microsoft page remains available in image details. DiscShelf includes no Windows image, license key or activation tools.
+- **Direct downloads** include [Internet Archive](https://archive.org/) and the [Bob Pony archive](https://dl.bobpony.com/windows/). For English (US) x64 Windows 11 Consumer and Windows Server, DiscShelf looks up each monthly build. It also checks selected Windows 10 22H2 releases. DiscShelf compares the original ISO's filename, size and SHA-1 in the [archive metadata](https://archive.org/developers/md-read.html) with the independent index. The full download must pass the SHA-256 check. An `ia:` prefix in the offline index identifies an Internet Archive item.
+- **Other download options** include [NTriver](https://ntriver.org/drive) and the catalog’s file hosts. Save the ISO or paste a direct HTTPS file link. The hosts and file index are third parties. Matching the index checks file integrity but cannot establish Microsoft provenance. The Microsoft page remains available in image details. DiscShelf includes no Windows image, license key or activation tools.
 
 ## MemTest86 Free
 
@@ -125,13 +126,14 @@ To test both current PassMark packages, use the optional live check below. It le
 dotnet run --project .\tests\Checks.csproj -c Release -- --memtest-live
 ```
 
-The optional Windows test checks catalog matches and checksums for sample releases without downloading ISO files.
+The first Windows test checks catalog and checksum records for sample releases. The second opens direct downloads for Windows 11, Server 2025, Windows 10 and Windows 7. It checks the reported sizes and reads the first 64 KiB of each ISO without saving the files.
 
 ```powershell
 dotnet run --project .\tests\Checks.csproj -c Release -- --windows-live
+dotnet run --project .\tests\Checks.csproj -c Release -- --windows-direct-live
 ```
 
-Product patterns live in `src/Catalog.cs`, release checks in `src/Feeds.cs` and file operations in `src/Library*.cs`. The Windows catalog and reference lookup live in `src/WindowsMedia.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
+Product patterns live in `src/Catalog.cs`, release checks in `src/Feeds.cs` and file operations in `src/Library*.cs`. The Windows catalog and reference lookup live in `src/WindowsMedia.cs`, with archive matching in `src/WindowsMirror.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
 
 ## Artwork
 

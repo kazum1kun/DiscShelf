@@ -1,6 +1,7 @@
 using DiscShelf;
 using System.Net;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 partial class Tests
 {
@@ -13,6 +14,11 @@ partial class Tests
         public bool BadRecord, BadLength;
         public int Searches;
         public string Name = December;
+        public string Build = "";
+        public string? MirrorList;
+        public int ArchiveRequests;
+        public bool OutsideArchive;
+        public string MetadataUrl = "";
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
         {
             var response = new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = req };
@@ -29,10 +35,22 @@ partial class Tests
                 case record:
                     string Field(string k, string v) => $"<tr><td><b>{k}</b>:</td><td class='desc'> {v}</td></tr>";
                     response.Content = new StringContent(Field("File",BadRecord ? W11March : Name) +
+                        Field("Version","Test version [" + Build + "]") + Field("SHA-1", new string('A',40)) +
                         Field("SHA-256", Convert.ToHexString(SHA256.HashData(data))) +
                         Field("Size",$"2 MB ({(BadLength?data.Length+1:data.Length)} bytes)"));
                     break;
                 case FileLink: response.Content = new ByteArrayContent(data); break;
+                case string url when url.StartsWith("https://archive.org/metadata/"):
+                    ArchiveRequests++;
+                    MetadataUrl = url;
+                    if (MirrorList == null) response.StatusCode = HttpStatusCode.NotFound;
+                    else response.Content = new StringContent(MirrorList);
+                    break;
+                case string url when url.StartsWith("https://archive.org/download/"):
+                    response.RequestMessage = new HttpRequestMessage(HttpMethod.Get,
+                        OutsideArchive ? "https://archive.org.example.com/disk.iso" : "https://ia001.us.archive.org/disk.iso");
+                    response.Content = new ByteArrayContent(data);
+                    break;
                 default: throw new Exception("Unexpected connection " + req.RequestUri.Host);
             }
             return response;
@@ -65,6 +83,30 @@ partial class Tests
             Catalog.Pretty(win,release.Version)=="25H2 · Dec 26", "Compare Windows monthly refreshes including full and abbreviated month names");
         Assert(ReferenceEquals(release, await feeds.Check(win,W11November)) && source.Searches==1 && requests==1,
             "Two Windows builds share one catalog and hash lookup");
+        Assert(source.ArchiveRequests == 0, "Do not guess an archive build when the index lacks one");
+        source.Build="26200.10251";
+        object Record(string name, string? sha1 = null, int? size = null) =>
+            new { name, sha1 = sha1 ?? new string('a',40), size = (size ?? data.Length).ToString(), source="original" };
+        string ListOf(params object[] records) => JsonSerializer.Serialize(new { result = records });
+        source.MirrorList=ListOf(Record("another-language.exe"),Record(December));
+        var mirrorFeed=NewFeeds();
+        var mirrored=await mirrorFeed.Check(win,W11March);
+        Assert(mirrored.Url=="https://archive.org/download/MVS_Dec_2026_26200.10251_x64_SVFSFX/"+December &&
+            source.MetadataUrl=="https://archive.org/metadata/MVS_Dec_2026_26200.10251_x64_SVFSFX/files" &&
+            mirrored.Hash==release.Hash && mirrored.Windows?.FilePage==Landing, "Resolve only the exact indexed monthly ISO while preserving the independent SHA-256");
+        Assert(ReferenceEquals(mirrored,await mirrorFeed.Check(win,W11November)) && source.ArchiveRequests==1,
+            "Share one mirror lookup for two copies of a release");
+        foreach (var body in new string?[] { null, "<html>Busy</html>", "{}", ListOf(Record(December+".exe")),
+            ListOf(Record(December, size:data.Length+1)), ListOf(Record(December, new string('b',40))),
+            ListOf(Record(December),Record(December)), ListOf(new { name=December, source="original",
+                sha1=new string('a',40), size=data.Length.ToString(), @private="true" }) })
+        {
+            source.MirrorList=body;
+            if (await NewFeeds().Check(win,W11March) is not { Url:"", Available:true, Windows.FilePage:Landing })
+                throw new Exception("Unusable archive entry did not preserve the verified fallback");
+        }
+        Assert(true,"Missing, malformed, private, duplicate and mismatched archive records preserve the verified fallback");
+        source.Build="";
         Assert(!WindowsMedia.Compatible(win, December, W11March) && !WindowsMedia.Compatible(win, December, December.Replace("consumer","business")) &&
             !WindowsMedia.Compatible(win, December, December.Replace("en-us","fr-fr")), "Refuse older, different language or different edition images");
         Assert(Catalog.Identify("Win11_25H2_English_x64.iso").Id=="w11" && Catalog.Identify(December.Replace("_dec_","_oops_")).Id=="other",
@@ -84,16 +126,21 @@ partial class Tests
         var feature=await fallback.Check(win,W11March);
         Assert(feature.Version=="26H2" && !feature.Available, "Keep Microsoft feature information when a catalog is unavailable");
         source.Name=ServerDecember;
+        source.Build="26100.34034";
+        source.MirrorList=ListOf(Record(ServerDecember));
         catalog=Entry(ServerDecember)+Entry(ServerDecember.Replace("2025","2028"));
         var server=await NewFeeds().Check(Catalog.Identify(WServer),WServer);
         Assert(server.Name==ServerDecember && server.Version=="2025.202612", "Windows Server stays on the installed generation");
+        Assert(server.Url=="https://archive.org/download/MVS_Dec_2026_SRV_2025_26100.34034_SVFSFX/"+ServerDecember,
+            "Use the Server generation and exact refresh build in the mirror identifier");
+        source.Build="";
         const string iot="en-us_windows_10_iot_enterprise_ltsc_2021_x64_dvd_257ad90f.iso";
         catalog=Entry(iot.Replace("2021","2024"))+Entry(iot.Replace("iot_",""));
         Assert(!(await NewFeeds().Check(Catalog.Identify(iot),iot)).Available, "Keep IoT LTSC separate from regular Enterprise and other years");
 
         using var stream=typeof(WindowsMedia).Assembly.GetManifestResourceStream("DiscShelf.WindowsArchive.tsv")!;
         using var reader=new StreamReader(stream);
-        int archived=0;
+        int archived=0, directArchives=0;
         var offline=new Feeds(ct,(_,_)=>throw new Exception("Legacy metadata must be offline"),http);
         while (reader.ReadLine() is { } line)
         {
@@ -103,9 +150,11 @@ partial class Tests
             var rec=await offline.Check(product,name);
             if (rec.Name!=name || !rec.Available || rec.Windows?.Archived!=true || rec.Size%2048!=0 ||
                 !Regex.IsMatch(rec.Hash,"^[0-9a-f]{64}$")) throw new Exception("Invalid archived record "+name);
+            if (rec.Url.StartsWith("https://archive.org/download/") && rec.Url.EndsWith("/" + name)) directArchives++;
             archived++;
         }
         Assert(archived==35,"All 35 archived XP, Vista, Windows 7, 8 and 8.1 ISOs have offline references");
+        Assert(directArchives>=19,"Verified legacy archive links work without an online release check");
         const string preUpdate="en_windows_8.1_x64_dvd_2707217.iso";
         var legacy=await offline.Check(Catalog.Identify(preUpdate),preUpdate);
         Assert(legacy.Name=="en_windows_8.1_with_update_x64_dvd_6051480.iso" && legacy.Url.EndsWith(legacy.Name) &&
@@ -121,6 +170,14 @@ partial class Tests
         var lib=new Library(dir,()=>"mounted") { Client=http, DownloadFolder=Path.Combine(path,"WinPC"), Options=new TransferOptions(0,false,false) };
         var old=DiskFile.Read(original);
         var sink=new Sink();
+        source.OutsideArchive=true;
+        await Fails(()=>lib.DownloadToPc(mirrored,sink,ct),"Block archive redirects to unrelated sites");
+        source.OutsideArchive=false;
+        await Fails(()=>lib.DownloadToPc(mirrored with { Hash=new string('0',64) },sink,ct),
+            "Reject an archive file if the independent SHA-256 disagrees");
+        var fromArchive=await lib.DownloadToPc(mirrored,sink,ct);
+        Assert(File.ReadAllBytes(fromArchive).SequenceEqual(data),"Download an archive ISO to the verified PC cache through an archive CDN");
+        File.Delete(fromArchive);
         string local=Path.Combine(path,"browser (1).iso");
         var corrupt=(byte[])data.Clone(); corrupt[0]=123;
         File.WriteAllBytes(local,corrupt);

@@ -43,27 +43,43 @@ public partial class MainWindow
         if (conflict) Say("This target name already exists in the folder. The existing files will be kept. You can still download to your PC.", "WarnInk", 13, true);
         else if (shared && !current) Say("Another Windows image in this folder points to the same ISO. Only the selected image will be replaced.", "WarnInk", 13, true);
 
-        if (cached) Say("The ISO is already in DiscShelf’s PC downloads. It will be checked again before use.", "GoodInk", 13);
-        else
-        {
-            if (direct) Say("DiscShelf can download this ISO directly from " + new Uri(release.Url).Host + ". You can also use a link or a file from your PC.", "ValueInk", 13);
-            else Say(!conflict && !current
-                ? "Complete the site’s browser check. Save the ISO to Downloads and return here, or paste a direct file link below."
-                : "Complete the site’s browser check, then paste the direct file link below to save a verified PC copy.", "ValueInk", 13);
-            if (source.FilePage != "")
-                Link("Open " + new Uri(source.FilePage).Host + " download page  ↗", () => OpenWeb(source.FilePage));
-            Link("Get a direct link from NTriver  ↗", () => OpenWeb(source.LinkGenerator(release.Name)));
-        }
-
         string? file = null;
         var downloads = BrowserDownloads ?? DefaultDownloads();
         var link = new TextBox { Padding = new Thickness(9,6,9,6), FontSize = 13, MaxLength = 8192,
             Margin = new Thickness(0,0,0,7), IsUndoEnabled = false };
         AutomationProperties.SetName(link, "Direct HTTPS download link");
-        if (!cached)
+        if (cached) Say("The ISO is already in DiscShelf’s PC downloads. It will be checked again before use.", "GoodInk", 13);
+        else
         {
+            var alternatives = new List<UIElement>();
+            if (direct)
+            {
+                var host = new Uri(release.Url).Host;
+                Say("Direct download    ·    " + (host == "archive.org" ? "Internet Archive (archive.org)" : host), "GoodInk", 14, true);
+                Button? toggle = null;
+                toggle = Link("Other download options", () =>
+                {
+                    bool expand = link.Visibility == Visibility.Collapsed;
+                    foreach (var element in alternatives) element.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
+                    if (!expand) link.Clear();
+                    toggle!.Content = expand ? "Use the default mirror" : "Other download options";
+                });
+            }
+            else Say(!conflict && !current
+                ? "Complete the site’s browser check. Save the ISO to Downloads and return here, or paste a direct file link below."
+                : "Complete the site’s browser check, then paste the direct file link below to save a verified PC copy.", "ValueInk", 13);
+            int start = Body.Children.Count;
+            if (source.FilePage != "")
+                Link("Open " + new Uri(source.FilePage).Host + " download page  ↗", () => OpenWeb(source.FilePage));
+            Link("Get a direct link from NTriver  ↗", () => OpenWeb(source.LinkGenerator(release.Name)));
             Say(direct ? "Alternative direct HTTPS link (optional)" : "Direct HTTPS download link", "Muted", 12, true);
             Body.Children.Add(link);
+            if (direct)
+                foreach (var element in Body.Children.Cast<UIElement>().Skip(start))
+                {
+                    alternatives.Add(element);
+                    element.Visibility = Visibility.Collapsed;
+                }
         }
         var selectedFile = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13,
             Margin = new Thickness(0,0,0,6), Visibility = Visibility.Collapsed }.Tone("ValueInk");

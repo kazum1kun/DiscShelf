@@ -143,7 +143,12 @@ internal sealed class WindowsMedia(HttpClient client, Func<string,Task<string>> 
             var name = fields[0];
             var product = Products.Single(p => p.Matcher.IsMatch(name));
             var info = Parse(product, name);
-            string link = fields[5] == "-" ? "" : Archive + fields[5] + "/" + name;
+            string link = fields[5] switch
+            {
+                "-" => "",
+                var folder when folder.StartsWith("ia:",StringComparison.Ordinal) => WindowsMirror.DownloadUrl(folder[3..],name),
+                var folder => Archive + folder + "/" + name
+            };
             var source = new WindowsSource(Page(product.Id), "https://zerofs.link/f/" + fields[4] + "/", Index + "file/" + fields[3], true);
             archive.Add(info.Key, new Release(info.Version, name, link, fields[2],
                 "Archived installation media. The reference is stored offline. This Windows version is out of support.",
@@ -206,11 +211,13 @@ internal sealed class WindowsMedia(HttpClient client, Func<string,Task<string>> 
         var source = new WindowsSource(page, latest.Page, "");
         try
         {
-            var (hash,size,reference) = await FindChecksum(latest.Name);
+            var (hash,size,reference,build,sha1) = await FindChecksum(latest.Name);
             string direct = latest.Direct;
             if (direct == "" && (p.Id is "iot" or "lt10") && latest.Info.Version == "2021" &&
                 latest.Name.StartsWith("en-us_", StringComparison.OrdinalIgnoreCase))
                 direct = Archive + "10/" + latest.Name;
+            if (direct == "")
+                direct = await WindowsMirror.Find(client, p, latest.Name, latest.Info.Version, build, size, sha1, token);
             return new Release(latest.Info.Version, latest.Name, direct, hash,
                 "Massgrave lists this ISO. The size and SHA-256 come from the independent files.rg-adguard.net index.", Size: size)
                 { Windows = source with { Reference = reference } };
@@ -236,7 +243,7 @@ internal sealed class WindowsMedia(HttpClient client, Func<string,Task<string>> 
     }
 
     // Search for the public release name from the catalog. Never submit a user's local filename or path.
-    async Task<(string Hash,long Size,string Reference)> FindChecksum(string name)
+    async Task<(string Hash,long Size,string Reference,string Build,string Sha1)> FindChecksum(string name)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(24));
@@ -268,6 +275,7 @@ internal sealed class WindowsMedia(HttpClient client, Func<string,Task<string>> 
         if (!Field("File").Equals(name, StringComparison.OrdinalIgnoreCase) || !Regex.IsMatch(hash, "^[0-9a-f]{64}$") ||
             !long.TryParse(bytes.Groups[1].Value, out long size) || size is < 1048576 or > 64L * 1024 * 1024 * 1024 || size % 2048 != 0)
             throw new InvalidDataException("The file record did not match the ISO.");
-        return (hash, size, links[0]);
+        var build = Regex.Match(Field("Version"), @"\[(\d{4,6}\.\d{1,6})\]", MatchFlags).Groups[1].Value;
+        return (hash, size, links[0], build, Field("SHA-1"));
     }
 }

@@ -120,10 +120,15 @@ public sealed partial class Library
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(45));
         using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        bool archive = r.Windows != null && r.Url.StartsWith("https://archive.org/download/", StringComparison.OrdinalIgnoreCase);
+        if (archive && !response.IsSuccessStatusCode)
+            throw new IOException($"Internet Archive returned {(int)response.StatusCode}. Retry later or reopen the update and select Other download options.");
         if (r.Windows != null && response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Gone or HttpStatusCode.TooManyRequests)
             throw new IOException("The Windows mirror declined this link. Open the download page for a fresh link or choose the ISO on your PC.");
         response.EnsureSuccessStatusCode();
-        Web.Https(response.RequestMessage!.RequestUri!.AbsoluteUri);
+        var final = Web.Https(response.RequestMessage!.RequestUri!.AbsoluteUri);
+        if (archive && !WindowsMirror.ArchiveHost(final))
+            throw new InvalidDataException("The Windows download left Internet Archive. Check for updates or choose another source.");
         var length = response.Content.Headers.ContentLength;
         if (r.Windows != null)
         {

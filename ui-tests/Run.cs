@@ -34,10 +34,12 @@ public partial class MainWindow
     sealed class Fake(byte[] data) : HttpMessageHandler
     {
         public int Calls;
+        public string? LastUrl;
         public TaskCompletionSource Second = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Continue = new(TaskCreationOptions.RunContinuationsAsynchronously);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
         {
+            LastUrl = req.RequestUri?.AbsoluteUri;
             if (++Calls == 2)
             {
                 Second.SetResult();
@@ -158,10 +160,11 @@ public partial class MainWindow
                 ChooseMemTest(@"K:\Utilities", true);
                 await Capture("memtest14");
                 Dismiss();
-                var winDemo = new Release("26H2.202612", "en-us_windows_11_consumer_editions_version_26h2_updated_dec_2026_x64_dvd_9a9c5aa2.iso",
-                    "", new string('a',64), Size:9564626944)
+                const string demoName = "en-us_windows_11_consumer_editions_version_26h2_updated_dec_2026_x64_dvd_9a9c5aa2.iso";
+                var winDemo = new Release("26H2.202612", demoName,
+                    WindowsMirror.DownloadUrl("MVS_Dec_2026_26300.10251_x64_SVFSFX",demoName), new string('a',64), Size:9564626944)
                     { Windows=new("https://massgrave.dev/windows_11_links","https://zerofs.link/f/example/","https://files.rg-adguard.net/") };
-                var serverDemo = winDemo with { Version="2025.202612", Name="en-us_windows_server_2025_updated_dec_2026_x64_dvd_fb0e1986.iso", Size=8711145472 };
+                var serverDemo = winDemo with { Version="2025.202612", Name="en-us_windows_server_2025_updated_dec_2026_x64_dvd_fb0e1986.iso", Url="", Size=8711145472 };
                 var sampleFeeds = new Feeds(CancellationToken.None);
                 items=[];
                 foreach (string name in new[]{
@@ -385,7 +388,9 @@ public partial class MainWindow
             const string winEarlier="en-us_windows_11_consumer_editions_version_25h2_updated_nov_2025_x64_dvd_4ace2901.iso";
             File.WriteAllText(Path.Combine(winDir,winOld),"old");
             File.WriteAllText(Path.Combine(winDir,winEarlier),"earlier");
-            using var winHttp = new HttpClient(new Fake(bytes));
+            var winFake = new Fake(bytes);
+            winFake.Continue.SetResult();
+            using var winHttp = new HttpClient(winFake);
             library = new Library(winDir, () => "test-volume") { Client=winHttp, DownloadFolder=Path.Combine(root,"WindowsPC"), Options=new TransferOptions(0,false,true) };
             transferOptions=library.Options;
             inventory=library.Scan();
@@ -397,6 +402,27 @@ public partial class MainWindow
             var selectedWindows=items.Single(i=>i.File.Name==winOld);
             Test(visible.Count==2 && BulkRows().Count==0 && selectedWindows.Latest=="25H2 · Dec 26" &&
                 selectedWindows.Local=="25H2 · Mar 26", "Windows refreshes appear in Updates and require individual review");
+            var automatic=winNew with { Url=WindowsMirror.DownloadUrl("MVS_Dec_2026_26200.10251_x64_SVFSFX",winNew.Name) };
+            selectedWindows.Set(automatic);
+            ReviewUpdates([selectedWindows]);
+            var mirrorBox=Body.Children.OfType<TextBox>().Single(t=>!t.IsReadOnly);
+            var mirrorToggle=Body.Children.OfType<Button>().Single(b=>(string)b.Content=="Other download options");
+            Test(mirrorBox.Visibility==Visibility.Collapsed && Summary().Contains("Internet Archive") &&
+                Actions.Children.OfType<Button>().Count(b=>b.IsEnabled && (string)b.Content is "Update drive" or "Download to PC only")==2,
+                "Direct Windows downloads need no pasted link for either destination");
+            Click(mirrorToggle);
+            Test(mirrorBox.Visibility==Visibility.Visible, "Show alternate Windows sources on request");
+            mirrorBox.Text="https://downloads.example.com/file.iso?temporary=1";
+            Click(mirrorToggle);
+            Test(mirrorBox.Text=="" && mirrorBox.Visibility==Visibility.Collapsed, "Returning to the default mirror clears any temporary URL");
+            Run("Download to PC only");
+            await Until(()=>!Working && DialogTitle.Text=="PC download report");
+            Test(winFake.LastUrl==automatic.Url && File.ReadAllBytes(library.PcFile(automatic)).SequenceEqual(bytes) &&
+                Summary().Contains("indexed SHA-256") && File.ReadAllText(Path.Combine(winDir,winOld))=="old",
+                "Download and verify the default Windows ISO without any browser or pasted link");
+            File.Move(library.PcFile(automatic),Path.Combine(root,"direct-download.iso"));
+            Dismiss();
+            selectedWindows.Set(winNew);
             ReviewUpdates([selectedWindows]);
             var address=Body.Children.OfType<TextBox>().Single(x=>!x.IsReadOnly);
             var update=Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Update drive");
@@ -414,7 +440,8 @@ public partial class MainWindow
             Test(update.IsEnabled, "Accept an HTTPS file link for a checked Windows release");
             Run("Download to PC only");
             await Until(()=>!Working && DialogTitle.Text=="PC download report");
-            Test(selectedWindows.ListDetail.StartsWith("On PC") && selectedWindows.Remote!.Url=="" &&
+            Test(winFake.LastUrl=="https://downloads.example.com/file.iso?temporary=1" &&
+                selectedWindows.ListDetail.StartsWith("On PC") && selectedWindows.Remote!.Url=="" &&
                 Summary().Contains("indexed SHA-256"), "PC-only verifies Windows, then discards the temporary link");
             Dismiss(); ReviewUpdates([selectedWindows]);
             Test(!Body.Children.OfType<TextBox>().Any(t=>!t.IsReadOnly) && Summary().Contains("already in DiscShelf"),
