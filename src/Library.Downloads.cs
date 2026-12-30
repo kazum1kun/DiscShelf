@@ -121,10 +121,12 @@ public sealed partial class Library
         deadline.CancelAfter(TimeSpan.FromSeconds(45));
         using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
         bool archive = r.Windows != null && r.Url.StartsWith("https://archive.org/download/", StringComparison.OrdinalIgnoreCase);
+        // A declined request affects this download only. Local I/O and
+        // integrity failures still stop the queue.
         if (archive && !response.IsSuccessStatusCode)
-            throw new IOException($"Internet Archive returned {(int)response.StatusCode}. Retry later or reopen the update and select Other download options.");
+            throw new HttpRequestException($"Internet Archive returned {(int)response.StatusCode}. Retry later or reopen the update and select Other download options.", null, response.StatusCode);
         if (r.Windows != null && response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Gone or HttpStatusCode.TooManyRequests)
-            throw new IOException("The Windows mirror declined this link. Open the download page for a fresh link or choose the ISO on your PC.");
+            throw new HttpRequestException("The Windows mirror declined this link. Open the download page for a fresh link or choose the ISO on your PC.", null, response.StatusCode);
         response.EnsureSuccessStatusCode();
         var final = Web.Https(response.RequestMessage!.RequestUri!.AbsoluteUri);
         if (archive && !WindowsMirror.ArchiveHost(final))

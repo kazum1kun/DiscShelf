@@ -133,6 +133,33 @@ partial class Tests
         Assert(server.Name==ServerDecember && server.Version=="2025.202612", "Windows Server stays on the installed generation");
         Assert(server.Url=="https://archive.org/download/MVS_Dec_2026_SRV_2025_26100.34034_SVFSFX/"+ServerDecember,
             "Use the Server generation and exact refresh build in the mirror identifier");
+        // Simulate the first refresh of a new year. These builds and filenames
+        // are fixtures, not published releases or application defaults.
+        const string winDec = "en-us_windows_11_consumer_editions_version_26h2_updated_dec_2026_x64_dvd_9a9c5aa2.iso";
+        const string winJan = "en-us_windows_11_consumer_editions_version_26h2_updated_jan_2027_x64_dvd_11111111.iso";
+        const string serverJan = "en-us_windows_server_2025_updated_january_2027_x64_dvd_22222222.iso";
+        foreach (var (previous,next,build,version,item) in new[]
+        {
+            (winDec,winJan,"26300.11111","26H2.202701","MVS_Jan_2027_26300.11111_x64_SVFSFX"),
+            (ServerDecember,serverJan,"26100.35555","2025.202701","MVS_Jan_2027_SRV_2025_26100.35555_SVFSFX")
+        })
+        {
+            var product = Catalog.Identify(previous);
+            catalog = Entry(next) + Entry(previous);
+            source.Name = next;
+            source.Build = build;
+            source.MirrorList = ListOf(Record(previous));
+            var pending = await NewFeeds().Check(product,previous);
+            Assert(pending.Name==next && pending.Available && pending.Url=="" && pending.Windows?.FilePage==Landing,
+                $"Keep {product.Title} on manual review while the January upload is missing");
+            source.MirrorList = ListOf(Record(next));
+            var january = await NewFeeds().Check(product,previous);
+            Assert(january.Name==next && january.Version==version && january.Hash==release.Hash &&
+                Catalog.Compare(january.Version,product.VersionOf(previous))>0 && Catalog.Pretty(product,version).EndsWith("Jan 27") &&
+                source.MetadataUrl=="https://archive.org/metadata/"+item+"/files" &&
+                january.Url=="https://archive.org/download/"+item+"/"+next && WindowsMedia.Compatible(product,previous,next),
+                $"Resolve the simulated January 2027 {product.Title} refresh using the new year, month and build");
+        }
         source.Build="";
         const string iot="en-us_windows_10_iot_enterprise_ltsc_2021_x64_dvd_257ad90f.iso";
         catalog=Entry(iot.Replace("2021","2024"))+Entry(iot.Replace("iot_",""));

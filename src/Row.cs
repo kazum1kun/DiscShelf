@@ -30,7 +30,8 @@ public sealed class Row : INotifyPropertyChanged
     public string? Error { get; private set; }
     public string? LastDigest { get; set; }
     public bool IsUpdate => State is Mode.Update or Mode.Different || (State == Mode.Review && Remote?.Available == true);
-    public bool Bulk => State == Mode.Update && Remote is { Available: true, SingleOnly: false, Windows: null };
+    // A Windows release can be available for manual import with no direct URL.
+    public bool Bulk => State == Mode.Update && Remote is { Available: true, SingleOnly: false, Url.Length: > 0 };
     public bool WindowsUpdate => Remote?.Windows != null && IsUpdate;
     public bool CanInstall => IsUpdate || State == Mode.Compare;
     public bool Review => State is Mode.Review or Mode.Compare or Mode.Error or Mode.Different;
@@ -57,6 +58,8 @@ public sealed class Row : INotifyPropertyChanged
     {
         Mode.Pending => "Contacting the publisher…",
         Mode.Present => "The newer Windows ISO is already in this folder. This earlier copy was kept. You can move it to Trash if you no longer need it.",
+        Mode.Update when Remote is { Windows: not null, Url: "" } =>
+            "No direct mirror matched this ISO. Open the update separately to choose a file or a link.",
         Mode.Update => "Review and update to " + Latest + ". " + Remote?.Note,
         Mode.Current when Remote?.Windows != null => LastDigest == null
             ? "Filename and size match the indexed Windows ISO. Compare SHA-256 to verify the actual file."

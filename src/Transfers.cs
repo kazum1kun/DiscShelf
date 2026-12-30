@@ -190,7 +190,14 @@ public partial class MainWindow
         bool driveFault = false;
         bool stopped = false;
         bool usedPackage = false, usedChecksum = false;
-        bool windows = queue.Count == 1 && queue[0].release.Windows != null;
+        int windowsCount = 0;
+        void RecordSuccess(Release release)
+        {
+            if (release.Windows != null) windowsCount++;
+            else if (release.Package != null) usedPackage = true;
+            else usedChecksum = true;
+        }
+        bool singleWindows = queue.Count == 1 && queue[0].release.Windows != null;
         try
         {
             for (int ix = 0; ix < queue.Count; ix++)
@@ -205,23 +212,21 @@ public partial class MainWindow
                     var download = release.Size == null && volumes.TryGetValue(release.Url, out var length)
                         ? release with { Size = length } : release;
                     // Signed browser links can expire. Never retain them on the row or in settings.
-                    if (windows && windowsLink != null) download = release with { Url = windowsLink };
+                    if (singleWindows && windowsLink != null) download = release with { Url = windowsLink };
                     if (pcOnly)
                     {
                         downloaded.Add(await Task.Run(() => lib.DownloadToPc(download, progress, op.Token)));
-                        usedPackage |= release.Package != null;
-                        usedChecksum |= release.Package == null;
+                        RecordSuccess(release);
                         row?.MarkDownloaded(release);
                         Note($"Saved on PC    ·    {downloaded.Count} of {queue.Count}");
                         continue;
                     }
                     string folder = row?.File.DirectoryName ?? newFolder ?? throw new InvalidOperationException("Choose a destination folder.");
-                    var installed = windows && windowsFile != null && row != null
+                    var installed = singleWindows && windowsFile != null && row != null
                         ? await Task.Run(() => lib.InstallWindowsFile(row.File, release, windowsFile, keep, progress, op.Token))
                         : await Task.Run(() => lib.InstallRelease(folder, row?.File, download, keep, progress, op.Token));
                     completed.Add(installed);
-                    usedPackage |= release.Package != null;
-                    usedChecksum |= release.Package == null;
+                    RecordSuccess(release);
                     if (installed.Warning != null)
                     {
                         issues.Add(title + " — " + installed.Warning);
@@ -255,23 +260,30 @@ public partial class MainWindow
         else Say($"Installed {completed.Count} of {queue.Count} {(queue.Count == 1 ? "image" : "images")}.", "Ink", 15, true);
         if (downloaded.Count + completed.Count > 0)
         {
-            var verification = windows ? "Windows ISO matched the indexed SHA-256" :
-                !options.VerifyDownload ? "Download verification skipped" :
-                usedPackage ? (usedChecksum ? "Other publisher checksums verified. " : "") + "MemTest86 ZIP CRC and PC image verified" :
-                "Publisher checksum verified";
-            if (!pcOnly) verification += options.VerifyCopy ? "    ·    Drive copy verified" : "    ·    Drive verification skipped";
-            Say(verification, (windows || options.VerifyDownload) && (pcOnly || options.VerifyCopy) ? "GoodInk" : "WarnInk", 13);
+            var checks = new List<string>();
+            if (windowsCount > 0) checks.Add(windowsCount == 1 ? "Windows ISO matched the indexed SHA-256" :
+                $"{windowsCount} Windows ISOs matched their indexed SHA-256 checksums");
+            bool skipped = !options.VerifyDownload && (usedChecksum || usedPackage);
+            if (skipped) checks.Add(windowsCount > 0 ? "Verification skipped for other downloads" : "Download verification skipped");
+            else
+            {
+                if (usedChecksum) checks.Add("Publisher checksum verified");
+                if (usedPackage) checks.Add("MemTest86 ZIP CRC and PC image verified");
+            }
+            if (!pcOnly) checks.Add(options.VerifyCopy ? "Drive copy verified" : "Drive verification skipped");
+            Say(string.Join("    ·    ", checks), !skipped && (pcOnly || options.VerifyCopy) ? "GoodInk" : "WarnInk", 13);
         }
         if (completed.Count > 0)
             Say(string.Join("\n", completed.Select(i => Path.GetFileName(i.Path))), "GoodInk", 13);
         foreach (var issue in issues) Say(issue, "ErrorInk", 13);
         if (completed.Any(c => c.TrashPath != null)) Say("The previous copies are in Trash. Empty it to free space.");
-        if ((windows || usedPackage) && pcOnly) Say(string.Join("\n", downloaded.Select(Path.GetFileName)), "GoodInk", 13);
+        if ((windowsCount > 0 || usedPackage) && pcOnly) Say(string.Join("\n", downloaded.Select(Path.GetFileName)), "GoodInk", 13);
         if (driveFault) Say("Check the cable and USB port. Reconnect and rescan before retrying. The queue will not restart on its own.");
         else if (stopped) Say("The queue has stopped. Completed items were kept.");
         if (Directory.Exists(lib.DownloadFolder) && (pcOnly || stopped || issues.Count > 0))
         {
-            Say("DiscShelf can reuse these downloads and removes each PC copy after installation. Turn on Verify download to check cached files.", "Muted", 13);
+            Say("DiscShelf can reuse these downloads and removes each PC copy after installation. " +
+                (windowsCount > 0 ? "Cached Windows ISOs are always checked." : "Turn on Verify download to check cached files."), "Muted", 13);
             Link("Open PC downloads  ↗", () => Process.Start(new ProcessStartInfo("explorer.exe", "\"" + lib.DownloadFolder + "\"") { UseShellExecute = true }));
         }
         ActionButton("Done", () => { }, "Primary");

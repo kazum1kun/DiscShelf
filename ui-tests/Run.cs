@@ -35,11 +35,14 @@ public partial class MainWindow
     {
         public int Calls;
         public string? LastUrl;
+        public string? RejectUrl;
         public TaskCompletionSource Second = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Continue = new(TaskCreationOptions.RunContinuationsAsynchronously);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
         {
             LastUrl = req.RequestUri?.AbsoluteUri;
+            if (RejectUrl != null && LastUrl == RejectUrl)
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { RequestMessage = req };
             if (++Calls == 2)
             {
                 Second.SetResult();
@@ -164,7 +167,9 @@ public partial class MainWindow
                 var winDemo = new Release("26H2.202612", demoName,
                     WindowsMirror.DownloadUrl("MVS_Dec_2026_26300.10251_x64_SVFSFX",demoName), new string('a',64), Size:9564626944)
                     { Windows=new("https://massgrave.dev/windows_11_links","https://zerofs.link/f/example/","https://files.rg-adguard.net/") };
-                var serverDemo = winDemo with { Version="2025.202612", Name="en-us_windows_server_2025_updated_dec_2026_x64_dvd_fb0e1986.iso", Url="", Size=8711145472 };
+                const string serverName = "en-us_windows_server_2025_updated_dec_2026_x64_dvd_fb0e1986.iso";
+                var serverDemo = winDemo with { Version="2025.202612", Name=serverName, Size=8711145472,
+                    Url=WindowsMirror.DownloadUrl("MVS_Dec_2026_SRV_2025_26100.34034_SVFSFX",serverName) };
                 var sampleFeeds = new Feeds(CancellationToken.None);
                 items=[];
                 foreach (string name in new[]{
@@ -186,6 +191,16 @@ public partial class MainWindow
                 await Capture("windows15");
                 ReviewWindows(items.Single(r=>r.File.Name.Contains("11_consumer") && r.File.Name.Contains("march")));
                 await Capture("winDownload15"); Dismiss(); view="all";
+                var sampleArch = Example("archlinux-2026.09.01-x86_64.iso",1.50,"2026.12.01");
+                sampleArch.Set(sampleArch.Remote! with { Name="archlinux-2026.12.01-x86_64.iso", Size=1610612736 });
+                items.Add(sampleArch); BuildNav(); Refresh();
+                Click(Batch);
+                // Use the example iodd capacity from the sidebar in the guide.
+                var estimate = Body.Children.OfType<TextBlock>().Single(t=>t.Text.Contains(" free on "));
+                estimate.Text = estimate.Text[..estimate.Text.LastIndexOf("    ·    ",StringComparison.Ordinal)] +
+                    "    ·    148.2 GiB free on K:";
+                await Capture("winBatch152", Dialog);
+                Dismiss();
                 var originalHeight = Height;
                 Height = 1100;
                 items = [
@@ -401,7 +416,7 @@ public partial class MainWindow
             view="updates"; ResetFilters(); BuildNav(); Refresh(); Controls();
             var selectedWindows=items.Single(i=>i.File.Name==winOld);
             Test(visible.Count==2 && BulkRows().Count==0 && selectedWindows.Latest=="25H2 · Dec 26" &&
-                selectedWindows.Local=="25H2 · Mar 26", "Windows refreshes appear in Updates and require individual review");
+                selectedWindows.Local=="25H2 · Mar 26", "Browser-only Windows refreshes stay in Updates for individual review");
             var automatic=winNew with { Url=WindowsMirror.DownloadUrl("MVS_Dec_2026_26200.10251_x64_SVFSFX",winNew.Name) };
             selectedWindows.Set(automatic);
             ReviewUpdates([selectedWindows]);
@@ -451,6 +466,87 @@ public partial class MainWindow
             Test(items.Single(x=>x.File.Name==winEarlier).State==Mode.Present && items.Any(x=>x.File.Name==winOld && x.File.Trashed) &&
                 items.Single(x=>x.File.Name==winNew.Name).CanVerify && File.ReadAllText(Path.Combine(winDir,winEarlier))=="earlier",
                 "An update keeps the earlier duplicate intact and stops offering a redundant download");
+            Dismiss();
+
+            // The next check has two Windows releases, two old client ISOs
+            // sharing one destination, a browser-only edition and a Linux ISO.
+            const string serverOld="en-us_windows_server_2025_updated_dec_2026_x64_dvd_fb0e1986.iso";
+            const string clientNext="en-us_windows_11_consumer_editions_version_26h2_updated_jan_2027_x64_dvd_11111111.iso";
+            const string serverNext="en-us_windows_server_2025_updated_jan_2027_x64_dvd_22222222.iso";
+            const string archOld="archlinux-2025.01.01-x86_64.iso";
+            string manualOld=winOld.Replace("consumer","business");
+            foreach (string name in new[]{serverOld,archOld,manualOld}) File.WriteAllText(Path.Combine(winDir,name),"old");
+            var clientRelease=automatic with { Version="26H2.202701", Name=clientNext,
+                Url=WindowsMirror.DownloadUrl("MVS_Jan_2027_26300.11111_x64_SVFSFX",clientNext) };
+            var serverRelease=automatic with { Version="2025.202701", Name=serverNext,
+                Url=WindowsMirror.DownloadUrl("MVS_Jan_2027_SRV_2025_26100.35555_SVFSFX",serverNext) };
+            inventory=library.Scan();
+            items=inventory.Images.Select(f=>new Row(f)).ToList();
+            foreach(var entry in items.Where(i=>!i.File.Trashed))
+                entry.Set(entry.Product.Id switch {
+                    "arch"=>arch, "server"=>serverRelease,
+                    _ when entry.File.Name==manualOld=>winNew with { Name=winNew.Name.Replace("consumer","business") },
+                    _=>clientRelease });
+            view="updates"; ResetFilters(); BuildNav(); Search.Text="Windows"; Refresh(); Controls();
+            Test(visible.Count==4 && BulkRows().Count==2 && BatchLabel.Text=="Update 2 images" &&
+                BulkRows().Any(r=>r.File.Name==winNew.Name) && !BulkRows().Any(r=>r.File.Name==manualOld),
+                "Queue two distinct Windows updates and leave the manual edition and older duplicate alone");
+            descending=!descending; Refresh();
+            Test(BulkRows().Single(r=>r.Product.Id=="w11").File.Name==winNew.Name,
+                "Reversing the sort order keeps the newest eligible Windows source");
+            var otherFolder=new Row(new DiskFile(Path.Combine(winDir,"Copies",winEarlier),"Copies",winEarlier,123,DateTime.UtcNow));
+            otherFolder.Set(clientRelease); items.Add(otherFolder); Refresh();
+            Test(BulkRows().Count(r=>r.Remote==clientRelease)==2, "Keep separate Windows destinations in separate folders");
+            items.Remove(otherFolder);
+            var conflict=new Row(new DiskFile(Path.Combine(winDir,clientNext),"Drive root",clientNext,123,DateTime.UtcNow));
+            conflict.Set(clientRelease); items.Add(conflict); Refresh();
+            Test(conflict.State==Mode.Different && BulkRows().Single().Remote==serverRelease,
+                "Keep a conflicting Windows destination out of the batch even if its size is wrong");
+            items.Remove(conflict); Refresh();
+            int beforeBatch=winFake.Calls;
+            Click(Batch);
+            Test(DialogTitle.Text=="Choose updates" && Summary().Contains("indexed SHA-256") &&
+                Preferences().Children.OfType<WrapPanel>().Single().Children.OfType<CheckBox>().Count()==1,
+                "A Windows-only batch cannot disable the mandatory download check");
+            Run("Download to PC only");
+            await Until(()=>!Working && DialogTitle.Text=="PC download report");
+            Test(Summary().Contains("2 Windows ISOs matched") && !Summary().Contains("skipped") &&
+                File.Exists(library.PcFile(clientRelease)) && File.Exists(library.PcFile(serverRelease)) &&
+                winFake.Calls==beforeBatch+2 && File.Exists(Path.Combine(winDir,winNew.Name)),
+                "Download both Windows updates once to the PC with optional download checks off");
+            Dismiss();
+            Search.Clear(); Refresh(); Click(Batch);
+            Test(Summary().Contains("2 of 3 already on PC") && OptionBox("Verify non-Windows downloads").IsChecked==false,
+                "The mixed Windows and Linux batch reports cached downloads and separate verification settings");
+            Toggle(Body.Children.OfType<CheckBox>().Single(c=>c.Content.ToString()!.StartsWith("Keep previous")));
+            Run("Update 3");
+            await Until(()=>!Working && DialogTitle.Text=="Update complete");
+            Test(Summary().Contains("2 Windows ISOs matched") && Summary().Contains("Verification skipped for other downloads") &&
+                Summary().Contains("Drive copy verified") && winFake.Calls==beforeBatch+3 &&
+                items.Count(r=>r.State==Mode.Current && r.LastDigest==sha && r.Remote?.Windows!=null)==2 &&
+                items.Any(r=>r.State==Mode.Current && r.File.Name==arch.Name && r.LastDigest==null),
+                "Install a mixed batch from the Windows cache and a Linux download with accurate verification results");
+            Test(BulkRows().Count==0 && visible.Single().File.Name==manualOld &&
+                items.Single(r=>r.File.Name==winEarlier).State==Mode.Present &&
+                File.ReadAllText(Path.Combine(winDir,winEarlier))=="earlier" && File.ReadAllText(Path.Combine(winDir,manualOld))=="old" &&
+                items.Any(r=>r.File.Name==winNew.Name && r.File.Trashed),
+                "Update all preserves the earlier copy and manual image, and moves the replaced source to Trash when requested");
+            Dismiss();
+            string february=clientNext.Replace("_jan_","_feb_");
+            var offlineRelease=clientRelease with { Name=february, Version="26H2.202702",
+                Url=WindowsMirror.DownloadUrl("MVS_Feb_2027_26300.12345_x64_SVFSFX",february) };
+            winFake.RejectUrl=offlineRelease.Url;
+            items.Single(r=>r.File.Name==clientNext).Set(offlineRelease);
+            items.Single(r=>r.File.Name==arch.Name).Set(newer with {Hash=sha});
+            order=0; descending=true; Refresh();
+            Test(BulkRows().First().Remote==offlineRelease, "Test a Windows mirror outage before the Linux download");
+            Click(Batch);
+            Run("Update 2");
+            await Until(()=>!Working && DialogTitle.Text=="Update report");
+            Test(Summary().Contains("Internet Archive returned 503") && Summary().Contains("Installed 1 of 2") &&
+                !Summary().Contains("indexed SHA-256") && File.Exists(Path.Combine(winDir,clientNext)) &&
+                !File.Exists(Path.Combine(winDir,february)) && File.Exists(Path.Combine(winDir,newer.Name)),
+                "Report a declined Windows request without replacing its ISO or blocking the next Linux update");
             Dismiss();
             var restored = new MainWindow(appearanceFile, () => false);
             Test(restored.DarkTheme.IsChecked==true && Palette.Dark && restored.CanvasRoot.Background==Palette.Get("Canvas"),

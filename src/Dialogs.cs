@@ -98,7 +98,7 @@ public partial class MainWindow
         ActionButton("Close", () => { }, "Primary");
     }
 
-    Action TransferSettings(bool downloads, bool memTest = false)
+    Action TransferSettings(bool downloads, bool memTest = false, bool windows = false)
     {
         var panel = new StackPanel();
         var row = new DockPanel();
@@ -124,7 +124,7 @@ public partial class MainWindow
             choices.Children.Add(c);
             return c;
         }
-        var checkDownload = downloads ? CheckOption("Verify download", transferOptions.VerifyDownload,
+        var checkDownload = downloads ? CheckOption(windows ? "Verify non-Windows downloads" : "Verify download", transferOptions.VerifyDownload,
             memTest ? "Check the MemTest86 ZIP CRC and compare the PC file to the extracted image. Other images use publisher checksums."
                     : "Check downloaded and cached PC files against the publisher’s checksum.") : null;
         var checkDrive = CheckOption("Verify drive copy", transferOptions.VerifyCopy,
@@ -138,6 +138,8 @@ public partial class MainWindow
             hint.Tone(skipDownload || skipCopy ? "WarnInk" : "Muted");
             hint.Text = (skipDownload, skipCopy) switch
             {
+                (true, true) when windows => "Only Windows downloads are verified. Drive read-back is off.",
+                (true, false) when windows => "Only Windows downloads are verified. All drive copies are checked.",
                 (true, true) => "Both checks are off. Corrupted images may go undetected. Consider keeping the old copy.",
                 (true, false) => "Only the drive copy is checked against the PC file. Download checks are skipped.",
                 (false, true) => "No drive read-back. Write errors may go undetected.",
@@ -308,11 +310,11 @@ public partial class MainWindow
     void ReviewUpdates(List<Row> proposed)
     {
         if (Working || library == null || proposed.Count == 0) return;
-        var rows = proposed.Where(r => r.CanInstall && r.Remote?.Available == true).ToList();
+        var rows = proposed.Where(r => r.CanInstall && r.Remote?.Available == true && (proposed.Count == 1 || r.Bulk)).ToList();
         if (rows.Count == 0) return;
         if (rows.Count == 1 && rows[0].Remote!.Windows != null) { ReviewWindows(rows[0]); return; }
-        if (rows.Any(r => r.Remote!.Windows != null)) { Alert("Review Windows separately", "Open an individual Windows row to choose the download source."); return; }
         bool many = rows.Count > 1;
+        bool windows = rows.Any(r => r.Remote!.Windows != null);
         ShowDialog(many ? "Choose updates" : "Review update", many ? 650 : 565);
         var selected = new List<(Row row, CheckBox pick)>();
         if (!many)
@@ -335,6 +337,7 @@ public partial class MainWindow
         else
         {
             Say("DiscShelf downloads each image to this PC, then copies it to the drive. A drive error stops the queue.");
+            if (windows) Say("Windows ISOs may use third-party mirrors. DiscShelf always checks their size and indexed SHA-256.", "Muted", 13);
             var master = Option("Select all", true);
             var list = new StackPanel();
             foreach (var row in rows)
@@ -351,7 +354,16 @@ public partial class MainWindow
                 var line = new DockPanel();
                 var versions = new TextBlock { Text = row.Local + "  →  " + row.Latest, FontSize = 13 }.Tone("InfoInk");
                 DockPanel.SetDock(versions, Dock.Right); line.Children.Add(versions);
-                line.Children.Add(new TextBlock { Text = row.Title + "   ·   " + row.Detail, FontSize = 13, MaxWidth = 310, HorizontalAlignment = HorizontalAlignment.Left });
+                var description = new StackPanel();
+                description.Children.Add(new TextBlock { Text = row.Title + "   ·   " + row.Detail, FontSize = 13,
+                    TextTrimming = TextTrimming.CharacterEllipsis });
+                if (row.Remote.Windows != null)
+                {
+                    var source = new Uri(row.Remote.Url).Host;
+                    if (SharesWindowsTarget(row, row.Remote)) source += "   ·   Other copies will be kept";
+                    description.Children.Add(new TextBlock { Text = source, FontSize = 12, TextWrapping = TextWrapping.Wrap }.Tone("Muted"));
+                }
+                line.Children.Add(description);
                 check.Content = line; list.Children.Add(check); selected.Add((row, check));
             }
             var listFrame = new Border
@@ -371,7 +383,8 @@ public partial class MainWindow
         catch (IOException ex) { Alert("Drive unavailable", ex.Message); return; }
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 4, 0, 7) }.Tone("Ink");
         Body.Children.Add(summary);
-        var applySettings = TransferSettings(true, rows.Any(r => r.Remote?.Package != null));
+        var applySettings = TransferSettings(rows.Any(r => r.Remote!.Windows == null),
+            rows.Any(r => r.Remote?.Package != null), windows);
         var keep = Option("Keep previous " + (many ? "images" : "image") + " in Trash", !many);
         var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0), FontSize = 13 }.Tone("WarnInk");
         Body.Children.Add(warning);
@@ -412,7 +425,7 @@ public partial class MainWindow
                 return;
             }
             warning.Text = keep.IsChecked == true ? "Updating keeps previous copies in Trash. Download to PC only leaves the drive untouched." :
-                "Updating permanently removes each old file after installation. Download to PC only leaves the drive untouched.";
+                "After installation, DiscShelf permanently removes the selected originals. Download to PC only leaves the drive untouched.";
         }
         foreach (var (_, box) in selected) { box.Checked += (_, _) => Update(); box.Unchecked += (_, _) => Update(); }
         keep.Click += (_, _) => Update();

@@ -20,6 +20,10 @@ public partial class MainWindow
             ? path : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
     }
 
+    bool SharesWindowsTarget(Row row, Release release) => items.Any(r => r != row && !r.File.Trashed &&
+        r.File.DirectoryName.Equals(row.File.DirectoryName, StringComparison.OrdinalIgnoreCase) &&
+        r.Remote?.Name.Equals(release.Name, StringComparison.OrdinalIgnoreCase) == true);
+
     void ReviewWindows(Row row)
     {
         if (Working || library == null || row.Remote is not { Windows: { } source, Available: true } release) return;
@@ -31,9 +35,7 @@ public partial class MainWindow
         var destination = Path.Combine(folder, release.Name);
         bool conflict = !row.File.FullName.Equals(destination, StringComparison.OrdinalIgnoreCase) &&
             (File.Exists(destination) || Directory.Exists(destination));
-        bool shared = items.Any(r => r != row && !r.File.Trashed &&
-            r.File.DirectoryName.Equals(folder, StringComparison.OrdinalIgnoreCase) &&
-            r.Remote?.Name.Equals(release.Name, StringComparison.OrdinalIgnoreCase) == true);
+        bool shared = SharesWindowsTarget(row, release);
 
         ShowDialog(current ? "Download " + row.Title : "Update " + row.Title, 635);
         Say(row.Detail + "    ·    " + (current ? row.Latest : row.Local + "  →  " + row.Latest) +

@@ -208,7 +208,7 @@ public partial class MainWindow : Window
                 var total = d.TotalSize;
                 DriveName.Text = library.Display;
                 DriveName.ToolTip = library.Root;
-                Title = "DiscShelf 1.5.1   ·   " + library.Root;
+                Title = "DiscShelf 1.5.2   ·   " + library.Root;
                 DriveDot.Fill = Paint("#6CE2C5");
                 Space.Text = $"{free / 1073741824d:0.#} of {total / 1073741824d:0.#} GiB free";
                 Space.ToolTip = Library.Format(free) + " free of " + Library.Format(total);
@@ -342,7 +342,7 @@ public partial class MainWindow : Window
         Batch.Tone(trash ? "ErrorInk" : "GoodInk");
         Batch.SetResourceReference(Control.BackgroundProperty, trash ? "ErrorBg" : "GoodBg");
         Batch.SetResourceReference(Control.BorderBrushProperty, trash ? "ErrorEdge" : "GoodEdge");
-        Batch.ToolTip = trash ? "Permanently delete the items shown" : "Choose updates from this view. Editions needing review are excluded.";
+        Batch.ToolTip = trash ? "Permanently delete the items shown" : "Choose direct downloads from this view. Open images needing a file, a link or individual review separately.";
         Empty.Visibility = Visible(matches.Count == 0);
         bool filtered = q.Length > 0 || filter != "All statuses";
         (EmptyTitle.Text, EmptyNote.Text, EmptyAction.Content) =
@@ -354,7 +354,24 @@ public partial class MainWindow : Window
             ("No disk images found", "Add an ISO, VHD, VHDX or IMG file, or choose a different folder.", "Add image");
         EmptyAction.Visibility = Visible(EmptyAction.Content.ToString() != "");
     }
-    List<Row> BulkRows() => visible.Where(i => i.Bulk).DistinctBy(i => Path.Combine(i.File.DirectoryName, i.Remote!.Name), StringComparer.OrdinalIgnoreCase).ToList();
+    static readonly IComparer<string> VersionOrder = Comparer<string>.Create(Catalog.Compare);
+    List<Row> BulkRows()
+    {
+        var existing = items.Where(i => !i.File.Trashed).Select(i => i.File.FullName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var result = new List<Row>();
+        foreach (var group in visible.Where(i => i.Bulk).GroupBy(
+            i => Path.Combine(i.File.DirectoryName, i.Remote!.Name), StringComparer.OrdinalIgnoreCase))
+        {
+            var first = group.First();
+            if (first.Remote!.Windows == null) { result.Add(first); continue; }
+            // Never replace an existing target, even if it failed its size check.
+            // Pick the newest visible source independently of the table's sort order.
+            if (!existing.Contains(group.Key))
+                result.Add(group.OrderByDescending(i => i.File.Version, VersionOrder)
+                    .ThenBy(i => i.File.Name, StringComparer.OrdinalIgnoreCase).First());
+        }
+        return result;
+    }
     void SearchChanged(object sender, TextChangedEventArgs e) { if (IsLoaded) Refresh(true); }
     void ClearClick(object sender, RoutedEventArgs e) { Search.Clear(); Search.Focus(); }
     void SortClick(object sender, RoutedEventArgs e)

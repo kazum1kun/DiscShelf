@@ -1,4 +1,4 @@
-# DiscShelf 1.5.1
+# DiscShelf 1.5.2
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -28,12 +28,22 @@ The scan skips the top-level backup folder, hidden and system entries, folders s
 
 ![Sample Windows library showing different monthly updates](docs/windows.png)
 
-1. Select **Update** on the Windows row you want to replace. Windows updates are reviewed individually. Check the source and target filenames, language, edition and architecture.
+The green **Update** button above the list includes Windows ISOs with a newer release, a direct link, an indexed size and a SHA-256 checksum. You can mix Windows, Linux and utility images or use **Download to PC only** for the whole selection. Windows images that need a link, a local file or a decision about their version stay available for individual review.
+
+![Choosing Windows and Linux updates together](docs/win-batch.png)
+
+If several visible Windows images in one folder share the same destination, the batch replaces the newest eligible copy once. The other copies stay in place. To replace a different one, open its row instead. DiscShelf skips occupied Windows destinations. A declined HTTP request is reported while the remaining queue continues. Drive errors and integrity failures stop the queue.
+
+**Check for updates** looks up the catalog again each time. For supported monthly Windows 11 and Server uploads, the year, month and build come from the release and checksum records. A January refresh can follow December automatically across a year boundary. If a mirror lags behind, check again later. Automatic matching depends on the catalog, index and mirror continuing to publish compatible records.
+
+### Updating a single Windows ISO
+
+1. Select **Update** on the Windows row you want to replace. Check the source and target filenames, language, edition and architecture.
 2. When you see **Direct download**, choose **Download to PC only** or **Update drive**. DiscShelf gets the ISO without opening a browser. If the mirror fails, reopen **Update** and select **Other download options**. If no direct source matches, the alternatives are already visible.
 3. If you download through a browser, return to the dialog once the download completes. DiscShelf looks for the exact filename and byte count in the local Windows Downloads folder. **Choose ISO…** works for other folders and renamed files. Browser downloads remain on your PC. DiscShelf discards temporary links after the job.
 4. Leave **Keep previous image in Trash** on to retain a rollback copy. If two older images in a folder point to the same new ISO, only the one you select is replaced. The other shows **On drive** after the new image is present.
 
-Windows updates always verify size and SHA-256 before writing to the library, including when **Verify download** is off for other products. The extra drive read-back follows **Verify drive copy**. **Current** indicates that filename and length match. To check actual bytes on an existing drive, open the row and select **Compare with the reference checksum**.
+Windows updates always verify size and SHA-256 before writing to the library, including when **Verify non-Windows downloads** is off in a mixed batch. The extra drive read-back follows **Verify drive copy**. **Current** indicates that filename and length match. To check actual bytes on an existing drive, open the row and select **Compare with the reference checksum**.
 
 ### Coverage and sources
 
@@ -60,7 +70,7 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 
 | Status | What you can do |
 | --- | --- |
-| Update | Review a newer matching release and its source. Windows images have individual download dialogs. |
+| Update | Review a newer matching release and its source. Direct Windows downloads can join a batch. |
 | On drive | The new Windows ISO is already in the folder. This earlier image was kept. |
 | Current | The filename matches the release. Open the row to compare checksums when a reference is available. |
 | Review | Check a possible edition transition or a release that needs a local replacement. |
