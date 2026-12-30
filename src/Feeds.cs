@@ -9,8 +9,16 @@ public sealed record Release(string Version, string Name, string Url, string Has
     internal MemTestPackage? Package { get; init; }
     internal WindowsSource? Windows { get; init; }
     internal string? ExploreId { get; init; }
+    internal ReviewedSource? Review { get; init; }
+    internal bool Accepted { get; init; }
+    internal bool Snapshot { get; init; }
+    internal bool ValidImage => Review != null ? Review.Matches(this) :
+        Regex.IsMatch(Hash, @"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z") &&
+        (Regex.IsMatch(Name, @"\A[a-zA-Z0-9][a-zA-Z0-9_+.-]{1,190}\.iso\z") ||
+            Hash.Length == 64 && Catalog.Identify(Name).Feed == "fyde" &&
+            Url == "https://download.fydeos.io/v" + Version + "/" + Name && Catalog.Identify(Name).VersionOf(Name)==Version);
     public bool Available => Name != "" && (Windows != null ? Hash.Length == 64 && Size > 0 :
-        Url != "" && (Hash != "" || Package != null));
+        Url != "" && (Hash != "" || Package != null || Review?.Matches(this)==true));
     public long? DownloadSize => Package?.ZipLength ?? Size;
     public string Algorithm => Hash.Length == 128 ? "SHA-512" : "SHA-256";
 }
@@ -92,7 +100,7 @@ public static class Web
 }
 
 // Live checks share responses only within one pass. The legacy Windows index is embedded.
-public sealed class Feeds(CancellationToken token, Func<string, CancellationToken, Task<string>>? fetch = null, HttpClient? client = null)
+public sealed partial class Feeds(CancellationToken token, Func<string, CancellationToken, Task<string>>? fetch = null, HttpClient? client = null)
 {
     readonly ConcurrentDictionary<bool, Lazy<Task<Release>>> packages = new();
     internal Task<Release> MemTest(bool vhd) => packages.GetOrAdd(vhd,
@@ -146,7 +154,7 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
             _ => ""
         };
         var result = (await Check(product, file)) with { ExploreId = product.Id };
-        if (!ExploreCatalog.CanAdd(result)) throw new InvalidDataException("The publisher did not provide a matching ISO and checksum.");
+        if (!ExploreCatalog.CanAdd(result)) throw new InvalidDataException("Could not confirm the publisher’s image details.");
         Web.Https(result.Url);
         return result;
     }
@@ -331,9 +339,14 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
                     return Found(url, doc.RootElement.GetProperty("sha_sum").GetString()!);
                 }
             case "slack":
-                body = await Get("https://mirrors.slackware.com/slackware/slackware-iso/");
-                num = Maximum(Regex.Matches(body, @"href=""slackware64-(\d+\.\d+)-iso/""").Select(m => m.Groups[1].Value), s => s);
-                return new(num, "", "", "", "Version check only. Use the signed DVD from the publisher and replace from a local file.");
+            case "fyde":
+            case "pika":
+            case "gnomeos":
+            case "steamdeck":
+            case "q4":
+            case "big":
+            case "pcl":
+                return await PublisherDownload(p);
             case "solus":
                 name = Latest(await Get(p.Site), p);
                 return await Sidecar("https://downloads.getsol.us/isos/" + p.VersionOf(name) + "/" + name, ".sha256sum");

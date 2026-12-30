@@ -3,8 +3,8 @@ if (args.Length == 1 && args[0] == "--live-test")
     await Live.Run();
 else if (args.Length == 1 && args[0] == "--explore-live")
     await Tests.ExploreLive();
-else if (args.Length == 1 && args[0] == "--explore-links")
-    await Tests.ExploreLive(true);
+else if (args.Length >= 1 && args[0] == "--explore-links")
+    await Tests.ExploreLive(true,selected:args[1..]);
 else if (args.Length == 1 && args[0] == "--explore-additions")
     await Tests.ExploreLive(true,true);
 else if (args.Length == 1 && args[0] == "--explore-install-live")

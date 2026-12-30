@@ -163,6 +163,8 @@ public partial class MainWindow
                 await Capture("explore-dark");
                 ExploreCollection.SelectedItem="New to Explore";
                 await Capture("explore-new");
+                ExploreCollection.SelectedItem="Now direct";
+                await Capture("explore-direct");
                 ExploreCollection.SelectedItem="Popular";
                 await Capture("explore-popular");
                 ExploreCollection.SelectedIndex=0;
@@ -579,26 +581,29 @@ public partial class MainWindow
                 Click((Button)VisualTreeHelper.GetChild(presenter,0));
             }
             Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==107 &&
-                Cards().Sum(c=>c.Entry.Editions.Length)==248 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
-                "Explore groups verified editions by project and uses the embedded artwork");
+                Cards().Sum(c=>c.Entry.Editions.Length)==267 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
+                "Explore groups editions by project and uses the embedded artwork");
             ExploreCollection.SelectedItem="New to Explore";
             Test(Cards().Length==29 && Cards().All(c=>c.Entry.NewToExplore) &&
                 Cards().Any(c=>c.Entry.Title=="Omarchy"),"New to Explore lists the projects added in preview 3");
             ExploreCollection.SelectedItem="Popular";
             Test(Cards().Length==25 && Cards().First().Entry.Title=="CachyOS" &&
                 ExploreContext.Text.Contains("DistroWatch"),"Popular shows the dated page-hit collection");
-            ExploreCollection.SelectedItem="Publisher sites";
-            Test(Cards().Length==8 && Cards().All(c=>c.Entry.Editions.Length==0 && c.Action=="Visit site")
-                && ExploreMissing.Visibility==Visibility.Collapsed,"Website links are separate from direct ISO downloads");
-            ExploreSearch.Text="PikaOS";
-            Test(Cards().Single().Entry.PublisherLink=="https://pika-os.com/","Search the website-only collection");
+            ExploreCollection.SelectedItem="Now direct";
+            Test(Cards().Length==8 && Cards().Sum(c=>c.Entry.Editions.Length)==19 &&
+                Cards().All(c=>c.Entry.Editions.Length>0),"All eight former website cards have direct downloads");
+            ExploreSearch.Text="PikaOS Minimal";
+            Test(Cards().Single().EditionText.StartsWith("Minimal"),"Find PikaOS Minimal by edition");
             ExploreSearch.Clear();
-            ExploreCollection.SelectedItem="Direct downloads";
-            Test(Cards().Length==99 && Cards().All(c=>c.Entry.PublisherLink==null),"Filter out publisher-only cards");
+            ExploreCollection.SelectedItem="Disk archives";
+            Test(Cards().Length==2 && Cards().All(c=>c.Entry.Archive),"Separate compressed recovery images from ISOs");
+            ExploreCollection.SelectedItem="ISO images";
+            Test(Cards().Length==105 && Cards().Sum(c=>c.Entry.Editions.Length)==263,"Filter by ISO format");
+            ExploreCollection.SelectedIndex=0;
             Click(ExploreTabs.Children.OfType<Button>().Single(b=>(string)b.Content=="Gaming"));
-            Test(Cards().All(c=>c.Entry.Category=="Gaming") && Cards().Length==5,"Browse Explore categories");
+            Test(Cards().All(c=>c.Entry.Category=="Gaming") && Cards().Length==7,"Browse Explore categories");
             ExploreFamily.SelectedItem="Arch";
-            Test(Cards().Select(c=>c.Entry.Title).SequenceEqual(["Garuda Linux","ChimeraOS"]),"Combine collection, family and category filters");
+            Test(Cards().Select(c=>c.Entry.Title).SequenceEqual(["Garuda Linux","ChimeraOS","SteamOS"]),"Combine collection, family and category filters");
             ExploreSearch.Text="Alpine";
             Test(ExploreEmpty.IsVisible && Cards().Length==0,"Search works alongside categories");
             ExploreResetClick(this,new RoutedEventArgs());
@@ -655,6 +660,54 @@ public partial class MainWindow
             await Until(()=>Summary().Contains("Test publisher unavailable"));
             Test(Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Retry") && exploreFake.Calls==1,
                 "A failed lookup offers retry without downloading anything");
+            Dismiss();
+            const string deckName="steamdeck-oobe-repair-20260707.10-3.8.14.img.bz2";
+            var deckUrl="https://steamdeck-images.steamos.cloud/recovery/"+deckName;
+            var deck=new Release(Catalog.Identify(deckName).VersionOf(deckName),deckName,deckUrl,"",
+                "No publisher checksum is available.",true,bytes.Length){
+                ExploreId="steamdeck",Review=new ReviewedSource("steamdeck",deckUrl,deckName,bytes.Length,"\"file1\"",null,"Steam license test fixture")};
+            ExploreLookup=(_,_)=>Task.FromResult(deck);
+            ExploreSearch.Text="SteamOS";
+            PickProject("SteamOS");
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"));
+            Button ActionNamed(string label)=>Actions.Children.OfType<Button>().Single(b=>(string)b.Content==label);
+            var agree=Body.Children.OfType<CheckBox>().Single();
+            Test(agree.IsChecked==false && !ActionNamed("Add to drive").IsEnabled && !ActionNamed("Download to PC only").IsEnabled &&
+                Body.Children.OfType<TextBox>().Single().Text.Contains("Steam license test fixture") &&
+                Summary().Contains("Disk archive") && !Summary().Contains("publisher provides"),
+                "SteamOS displays the current terms and holds both downloads until consent");
+            Toggle(agree);
+            Test(ActionNamed("Add to drive").IsEnabled && ActionNamed("Download to PC only").IsEnabled,
+                "Agreement enables both archive destinations");
+            Toggle(agree);
+            Test(!ActionNamed("Add to drive").IsEnabled && !ActionNamed("Download to PC only").IsEnabled,"Withdrawing agreement disables both downloads");
+            Dismiss();
+            var earlier="steamdeck-repair-20250521.10-3.7.7.img.bz2";
+            var deckRow=new Row(new DiskFile(Path.Combine(linuxFolder,earlier),"Linux",earlier,bytes.Length,DateTime.UtcNow));
+            deckRow.Set(deck);
+            Test(deckRow.State==Mode.Review && !deckRow.Bulk && !deckRow.CanVerify,"SteamOS always stays outside automatic updates");
+            ReviewUpdates([deckRow]);
+            Test(Body.Children.OfType<CheckBox>().First().IsChecked==false &&
+                !ActionNamed("Download to PC only").IsEnabled && !ActionNamed("Update drive").IsEnabled,
+                "SteamOS update requires fresh consent");
+            Dismiss();
+            const string q4Name="q4os-6.11-x64.r2.iso";
+            var q4Url="https://mirror.velden.media/isos/q4os/stable/"+q4Name;
+            var md5=Convert.ToHexStringLower(System.Security.Cryptography.MD5.HashData(bytes));
+            var q4=new Release("6.11-2",q4Name,q4Url,"","Only MD5 is available.",true,bytes.Length){
+                ExploreId="q4",Review=new ReviewedSource("q4",q4Url,q4Name,bytes.Length,null,md5,null)};
+            ExploreLookup=(_,_)=>Task.FromResult(q4);
+            ExploreSearch.Text="Q4OS Plasma";
+            PickProject("Q4OS");
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"));
+            Test(Summary().Contains("Only MD5") && !ActionNamed("Add to drive").IsEnabled &&
+                !ActionNamed("Download to PC only").IsEnabled,"Explain MD5 limitations before enabling transfers");
+            Toggle(Body.Children.OfType<CheckBox>().Single());
+            Run("Add to drive");
+            await Until(()=>!Working && DialogTitle.Text=="Image added");
+            Test(Summary().Contains("MD5 matched") && !Summary().Contains("Publisher checksum verified") &&
+                File.ReadAllBytes(Path.Combine(linuxFolder,q4Name)).SequenceEqual(bytes) && Cards().Single().Status=="1 of 3 on drive",
+                "A simulated Q4OS transfer updates Explore and reports only the checks performed");
             Dismiss();
             var restored = new MainWindow(appearanceFile, () => false);
             Test(restored.DarkTheme.IsChecked==true && Palette.Dark && restored.CanvasRoot.Background==Palette.Get("Canvas"),

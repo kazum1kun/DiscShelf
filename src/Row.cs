@@ -35,7 +35,7 @@ public sealed class Row : INotifyPropertyChanged
     public bool WindowsUpdate => Remote?.Windows != null && IsUpdate;
     public bool CanInstall => IsUpdate || State == Mode.Compare;
     public bool Review => State is Mode.Review or Mode.Compare or Mode.Error or Mode.Different;
-    public bool CanVerify => Remote is { Available: true, Package: null } &&
+    public bool CanVerify => Remote is { Available: true, Package: null, Review: null } &&
         (Remote.Windows != null ? File.Name.Equals(Remote.Name, StringComparison.OrdinalIgnoreCase) :
             Product.CompareContent || File.Version == Remote.Version);
     public string Status => State switch
@@ -46,6 +46,7 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Present => "On drive",
         Mode.Different => "Different",
         Mode.Review => "Review",
+        Mode.Site when Remote?.Snapshot==true => "Catalog build",
         Mode.Site => "Same release",
         Mode.Ahead => "Local newer",
         Mode.Compare => "Compare",
@@ -65,6 +66,7 @@ public sealed class Row : INotifyPropertyChanged
             ? "Filename and size match the indexed Windows ISO. Compare SHA-256 to verify the actual file."
             : "Verified against the indexed Windows ISO checksum.",
         Mode.Current when Remote?.Package != null => "The filename matches the latest MemTest86 Free build. PassMark provides no separate checksum for this image.",
+        Mode.Current when Remote?.Review!=null => "The version and file size match. " + Remote.Note,
         Mode.Current when LastDigest != null => "Verified against the published checksum.",
         Mode.Current => "The filename matches the latest version. Open details to verify the file.",
         Mode.Different => "The file differs from the published image. Review before replacing.",
@@ -121,6 +123,9 @@ public sealed class Row : INotifyPropertyChanged
             remote.Version.StartsWith(File.Version + ".", StringComparison.OrdinalIgnoreCase) && Product.Id is "w11" or "w10" or "server"))
             State = Mode.Review;
         else if (remote.Package != null && File.Version == "") State = Mode.Review;
+        else if (remote.Snapshot && Catalog.Compare(remote.Version,File.Version)<=0) State = Mode.Site;
+        else if (remote.Review!=null && File.Version==remote.Version)
+            State = remote.Size==File.Length ? Mode.Current : Mode.Different;
         else if (Product.CompareContent)
         {
             State = LastDigest != null ? (LastDigest == remote.Hash ? Mode.Current : Mode.Different) :
@@ -160,7 +165,9 @@ public sealed class Row : INotifyPropertyChanged
         // The navy details in this full-color mark disappear on dark surfaces.
         var tint = Palette.Dark && Product.Icon == "memtest86"
             ? Color.FromRgb(0xED, 0xE5, 0xD6)
-            : Color.FromArgb((byte)(Palette.Dark ? 34 : 23), color.R, color.G, color.B);
+            : Palette.Dark && Product.Icon is "pikaos" or "biglinux" or "q4os" or "gnomeos" or "fydeos"
+                ? Color.FromRgb(222,233,244)
+                : Color.FromArgb((byte)(Palette.Dark ? 34 : 23), color.R, color.G, color.B);
         Tint = new SolidColorBrush(tint);
         Brand.Freeze();
         Tint.Freeze();

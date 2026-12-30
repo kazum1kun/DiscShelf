@@ -191,11 +191,13 @@ public partial class MainWindow
         bool driveFault = false;
         bool stopped = false;
         bool usedPackage = false, usedChecksum = false;
+        ReviewedSource? limited=null;
         int windowsCount = 0;
         void RecordSuccess(Release release)
         {
             if (release.Windows != null) windowsCount++;
             else if (release.Package != null) usedPackage = true;
+            else if (release.Review!=null) limited=release.Review;
             else usedChecksum = true;
         }
         bool singleWindows = queue.Count == 1 && queue[0].release.Windows != null;
@@ -218,7 +220,7 @@ public partial class MainWindow
                     {
                         downloaded.Add(await Task.Run(() => lib.DownloadToPc(download, progress, op.Token)));
                         RecordSuccess(release);
-                        row?.MarkDownloaded(release);
+                        row?.MarkDownloaded(release with { Accepted=false });
                         Note($"Saved on PC    ·    {downloaded.Count} of {queue.Count}");
                         continue;
                     }
@@ -233,7 +235,7 @@ public partial class MainWindow
                         issues.Add(title + " — " + installed.Warning);
                         stopped = true; break;
                     }
-                    await ShowInstalled(lib, row, release, installed);
+                    await ShowInstalled(lib, row, release with { Accepted=false }, installed);
                     Note($"Installed    ·    {completed.Count} of {queue.Count}    ·    {title}");
                 }
                 catch (OperationCanceledException) when (op.IsCancellationRequested) { stopped = true; break; }
@@ -275,8 +277,11 @@ public partial class MainWindow
                 if (usedChecksum) checks.Add("Publisher checksum verified");
                 if (usedPackage) checks.Add("MemTest86 ZIP CRC and PC image verified");
             }
+            if (limited!=null) checks.Add(limited.Md5!=null
+                ? "MD5 matched for transfer errors only. Local SHA-256 calculated."
+                : "Size and format checked. Local SHA-256 calculated without a publisher checksum.");
             if (!pcOnly) checks.Add(options.VerifyCopy ? "Drive copy verified" : "Drive verification skipped");
-            Say(string.Join("    ·    ", checks), !skipped && (pcOnly || options.VerifyCopy) ? "GoodInk" : "WarnInk", 13);
+            Say(string.Join("    ·    ", checks), limited==null && !skipped && (pcOnly || options.VerifyCopy) ? "GoodInk" : "WarnInk", 13);
         }
         if (completed.Count > 0)
             Say(string.Join("\n", completed.Select(i => Path.GetFileName(i.Path))), "GoodInk", 13);
@@ -288,7 +293,7 @@ public partial class MainWindow
         if (Directory.Exists(lib.DownloadFolder) && (pcOnly || stopped || issues.Count > 0))
         {
             Say("DiscShelf can reuse these downloads and removes each PC copy after installation. " +
-                (windowsCount > 0 ? "Cached Windows ISOs are always checked." : "Turn on Verify download to check cached files."), "Muted", 13);
+                (limited!=null ? "The local SHA-256 is checked before reuse." : windowsCount > 0 ? "Cached Windows ISOs are always checked." : "Turn on Verify download to check cached files."), "Muted", 13);
             Link("Open PC downloads  ↗", () => Process.Start(new ProcessStartInfo("explorer.exe", "\"" + lib.DownloadFolder + "\"") { UseShellExecute = true }));
         }
         ActionButton("Done", () => { }, "Primary");

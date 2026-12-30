@@ -1,25 +1,35 @@
-# DiscShelf Explore preview 3
+# DiscShelf Explore preview 4
 
-DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
+DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS and FydeOS disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
 [Build and test](#rebuilding) · [Release history](HISTORY.md) · [Quick guide](docs/guide.html)
 
-![Explore with a sample disk image library in dark mode](docs/explore.png)
+![The Now direct collection with a sample library in dark mode](docs/explore.png)
 
 ## Explore
 
-This standalone preview builds on 1.5.3. Run **DiscShelf-Explore-Preview-3.exe** on your PC. It opens Explore and shares your regular library, appearance preference and PC download cache. Operations on actual files take effect in both versions. Use one version at a time for transfers.
+This standalone preview builds on 1.5.3. Run **DiscShelf-Explore-Preview-4.exe** on your PC. It opens Explore and shares your regular library, appearance preference and PC download cache. Operations on actual files take effect in both versions. Use one version at a time for transfers.
 
-1. Browse **107 projects**. Of those, 99 offer a total of **248 direct ISO choices** for 64-bit PCs. The other eight link to a publisher or its mirror. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see direct downloads for projects missing from your library.
-2. Open a card to check its current ISO and SHA-256 or SHA-512 checksum. Switch editions from the drop-down. Each project opens the first missing edition unless the search matches a particular one. Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track its branch on later updates.
-3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the ISO without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
+1. Browse **107 projects**. All offer direct downloads. Choose from **263 ISOs and 4 disk archives** for 64-bit PCs. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see direct downloads for projects missing from your library.
+2. Open a card to check the release, file format and verification options. Switch editions from the drop-down. Each project opens the first missing edition unless the search matches a particular one. Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track its branch on later updates.
+3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the file without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
 4. Open **All images** for the usual release checks. If you already have an edition, **Show in library** locates it for updates. Windows, MemTest86 and products that need manual downloads keep their existing workflows.
 
-**New to Explore** shows the 29 projects added in this preview. Ubuntu also gains a Mini ISO. **Popular** is a snapshot of 25 projects from [DistroWatch’s three-month page hit table](https://distrowatch.com/dwres.php?resource=popularity) captured on 30 December 2026. Page views measure reader interest. The openSUSE entry opens Tumbleweed. Collections ship with the preview. DiscShelf checks releases on demand and sends no browsing data to the ranking site.
+**New to Explore** shows the 29 projects introduced in preview 3, including the eight that gained direct downloads in preview 4. **Popular** is a snapshot of 25 projects from [DistroWatch’s three-month page hit table](https://distrowatch.com/dwres.php?resource=popularity) captured on 30 December 2026. Page views measure reader interest. The openSUSE entry opens Tumbleweed. Collections ship with the preview. DiscShelf checks releases on demand and sends no browsing data to the ranking site.
 
-**Direct downloads** filters out website links. Choose **Publisher sites** to see projects that use a browser for downloads. A publisher link never starts a transfer. Review aerynOS alpha and KDE Linux testing images individually. Both stay out of Update all. For projects with fixed filenames or unsortable build IDs, use the checksum comparison before replacing anything.
+**Now direct** collects the eight projects that previously opened a website. Filter by **ISO images** or **Disk archives** to choose a format. DiscShelf saves the original files. It never flashes a disk.
 
-Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. The app resolves releases live and never reads these test records. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers from the ISO links. Use `--explore-additions` for preview 3’s new direct downloads. The optional `--explore-install-live`, `--explore-trisquel-live` and `--explore-mini-live` tests download Alpine Virtual, Trisquel Net install or the Ubuntu Mini ISO into a disposable library, verify the copy and remove the test image.
+- **Slackware** uses a 64-bit installation DVD and SHA-256 from Slackware’s mirror service.
+- **FydeOS** offers the Intel Modern, Intel Slim and AMD graphics ZIPs. DiscShelf checks for the expected BIN inside the archive. The publisher provides a SHA-256 for each ZIP.
+- **BigLinux**, **Q4OS** and **PCLinuxOS** publish MD5. DiscShelf checks for transfer errors using MD5. This cannot establish authenticity.
+- **GNOME OS** offers separate Preview and Nightly ISOs. **SteamOS** provides Valve’s compressed Steam Deck recovery image. Read and accept Valve’s current license in DiscShelf to download it. Neither project supplies a usable SHA-256 here.
+- **PikaOS** uses live Full and Minimal releases when reachable. If the release page refuses access, DiscShelf offers the catalog builds from 30 December 2026 and labels them accordingly. It checks the published SHA-256 when available. If the server denies access to the checksum, review the limited checks before downloading. A malformed checksum or mismatched filename stops the operation.
+
+Downloads without publisher SHA-256 or SHA-512 require individual approval and stay out of **Update all**. The app checks the file size, format and source. Where no checksum is available, it also checks the server’s file identifier. A local SHA-256 protects each cached copy against later changes. This tells you whether the PC copy has changed since download. Keep the adjacent `.sha256` file with the cached copy. For a compressed archive, use the publisher’s separate instructions to prepare bootable media.
+
+Review aerynOS alpha and KDE Linux testing images individually. Both stay out of Update all. For projects with fixed filenames or unsortable build IDs, use the checksum comparison before replacing anything.
+
+Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. The app resolves releases live and never reads these test records. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers from the download links. Add one or more product IDs after `--explore-links` to test individual editions. Use `--explore-additions` for the 19 new choices, with small file signature samples except for SteamOS. The optional `--explore-install-live`, `--explore-trisquel-live` and `--explore-mini-live` tests download Alpine Virtual, Trisquel Net install or the Ubuntu Mini ISO into a disposable library, verify the copy and remove the test image.
 
 ## Appearance
 
@@ -88,7 +98,8 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 | Update | Review a newer matching release and its source. Direct Windows downloads can join a batch. |
 | On drive | The new Windows ISO is already in the folder. This earlier image was kept. |
 | Current | The filename matches the release. Open the row to compare checksums when a reference is available. |
-| Review | Check a possible edition transition or a release that needs a local replacement. |
+| Review | Check a possible edition transition, a download needing approval or a release that needs a local replacement. |
+| Catalog build | PikaOS live release data was unavailable. Check the publisher for newer builds. |
 | Compare or Different | A stable filename can be reused. Compare the checksum or review a known difference in size or content. A difference alone does not establish which file is newer. |
 | Same release | The release identifier matches. The check may exclude monthly media refreshes. |
 | Local newer | Automatic downgrades are disabled. |
@@ -97,7 +108,7 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 
 ## Updating and undoing changes
 
-**Download to PC only** saves each image under **%LOCALAPPDATA%\DiscShelf\Downloads**. Its subfolder uses the reference checksum or, for MemTest86, the ZIP’s SHA-256 hash. Existing rows show **On PC** as downloads finish. The drive stays unchanged. Open the downloads folder from the completion screen. Plan enough free PC space for the expanded images.
+**Download to PC only** saves each image under **%LOCALAPPDATA%\DiscShelf\Downloads**. Its subfolder uses the reference checksum, the MemTest86 ZIP hash or an identifier for a download that required individual review. Existing rows show **On PC** as downloads finish. The drive stays unchanged. Open the downloads folder from the completion screen. Plan enough free PC space for the expanded images.
 
 **Update drive** downloads on the PC first, then copies to the destination. Allow space on the PC for at least one full image. DiscShelf reuses matching downloads from earlier transfers. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
 
@@ -106,8 +117,8 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 Choose settings in the update, add or replace dialog. Starting a transfer remembers them until you close the app. Each launch starts at 12 MiB/s with both verification options enabled.
 
 - **Drive speed limit** applies to drive reads and writes. Choose 6, 12, 24 or 48 MiB/s, or **Unlimited** to remove the app's speed cap. Network downloads are always uncapped.
-- **ISO downloads** use up to four simultaneous HTTP connections for files of at least 32 MiB. DiscShelf uses the built-in .NET HTTP client. The server must provide a length, byte ranges and a strong ETag identifying the file. If the additional requests cannot confirm matching ranges, DiscShelf keeps the original single connection. Pause and cancel apply to the entire download. The speed shown is the combined average for the current step.
-- **Verify download** checks the PC file against the publisher's SHA-256 or SHA-512 checksum, including when reusing a cached file. For MemTest86, DiscShelf checks the ZIP entry’s CRC and compares the PC file to a SHA-256 hash calculated during extraction or conversion. These checks detect corruption. PassMark provides no separate image checksum on these pages. Turn this setting off to skip the full verification and PC read-back.
+- **Direct image downloads** use up to four simultaneous HTTP connections for files of at least 32 MiB. DiscShelf uses the built-in .NET HTTP client. The server must provide a length, byte ranges and a strong ETag identifying the file. If the additional requests cannot confirm matching ranges, DiscShelf keeps the original single connection. Pause and cancel apply to the entire download. The speed shown is the combined average for the current step.
+- **Verify download** checks the PC file against the publisher's SHA-256 or SHA-512 checksum, including when reusing a cached file. For MemTest86, DiscShelf checks the ZIP entry’s CRC and compares the PC file to a SHA-256 hash calculated during extraction or conversion. These checks detect corruption. PassMark provides no separate image checksum on these pages. Turn this setting off to skip optional download checks. Downloads requiring review for limited verification keep their local checks.
 - **Verify drive copy** reads the staged file back from the drive and compares it with the source. Turn it off to skip the extra full drive read. An optional checksum you enter for a local file is always checked. Leave the field blank if you don't want to compare against an expected value.
 - **Pause** stops after the current I/O operation and holds the queue. **Resume** continues the active job. A pause keeps the files open. Leave the drive connected and the app running. A server can close an idle download connection during a long pause. If that happens, retry the image.
 - **Cancel** works while paused. It stops before the next installation. An installation already committing its final file moves finishes safely. Completed images stay installed.

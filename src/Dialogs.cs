@@ -91,6 +91,26 @@ public partial class MainWindow
         var c = new CheckBox { Content = text, IsChecked = initial, Margin = new Thickness(0, 6, 0, 5), FontSize = 13, VerticalContentAlignment = VerticalAlignment.Center };
         Body.Children.Add(c); return c;
     }
+    void ArchiveNotice() =>
+        Say("Saves the original compressed disk image. Extract or flash it separately before booting. DiscShelf won’t format your drive.","Muted",13);
+
+    CheckBox ConfirmSource(Release release, ReviewedSource source)
+    {
+        Say(release.Note,"WarnInk",13);
+        Say("A local SHA-256 protects reuse of the PC copy. This download stays out of Update all.","Muted",13);
+        if (source.License is { } terms)
+        {
+            Say("Steam End User License Agreement","ValueInk",13,true);
+            var body=new TextBox { IsReadOnly=true, Text=terms, TextWrapping=TextWrapping.Wrap,
+                VerticalScrollBarVisibility=ScrollBarVisibility.Auto, Height=112, Padding=new Thickness(8), FontSize=12 };
+            body.Tone("ValueInk");
+            body.SetResourceReference(Control.BackgroundProperty,"Panel");
+            Body.Children.Add(body);
+            return Option("I agree to Valve’s terms above and accept the limited verification.",false);
+        }
+        return Option("I understand the verification limits for this download.",false);
+    }
+
     void Alert(string title, string message)
     {
         ShowDialog(title);
@@ -230,7 +250,8 @@ public partial class MainWindow
             {
                 Field("Release file", remote.Name);
                 if (remote.Windows != null) Field("Indexed SHA-256", remote.Hash);
-                else if (remote.Package == null && (r.LastDigest != null || r.CanVerify)) Field("Published " + remote.Algorithm, remote.Hash);
+                else if (remote.Review?.Md5 is { } md5) Field("Published MD5 · error detection only",md5);
+                else if (remote.Package == null && remote.Review == null && (r.LastDigest != null || r.CanVerify)) Field("Published " + remote.Algorithm, remote.Hash);
             }
             if (remote.Windows is { } win)
             {
@@ -316,6 +337,8 @@ public partial class MainWindow
         bool many = rows.Count > 1;
         bool windows = rows.Any(r => r.Remote!.Windows != null);
         ShowDialog(many ? "Choose updates" : "Review update", many ? 650 : 565);
+        CheckBox? confirm=null;
+        var reviewed=rows[0].Remote;
         var selected = new List<(Row row, CheckBox pick)>();
         if (!many)
         {
@@ -323,9 +346,11 @@ public partial class MainWindow
             Say(r.Title + "   ·   " + r.Detail, "Ink", 15, true);
             Field("Current file", r.File.FullName);
             Field("New file  ·  " + new Uri(release.Url).Host, release.Name);
-            if (release.Note != "") Say(release.Note, "WarnInk", 13);
+            if (r.Product.Archive) ArchiveNotice();
+            if (release.Review==null && release.Note != "") Say(release.Note, "WarnInk", 13);
             if (r.Product.Site != "") Link("Publisher’s download page  ↗", () => Site(r));
-            if (release.Package == null) Field("Published " + release.Algorithm, release.Hash);
+            if (release.Review is { } source) confirm=ConfirmSource(release,source);
+            else if (release.Package == null) Field("Published " + release.Algorithm, release.Hash);
             else
             {
                 Say("PassMark provides no separate image checksum. Verification checks the ZIP and PC file.", "Muted", 13);
@@ -383,7 +408,7 @@ public partial class MainWindow
         catch (IOException ex) { Alert("Drive unavailable", ex.Message); return; }
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 4, 0, 7) }.Tone("Ink");
         Body.Children.Add(summary);
-        var applySettings = TransferSettings(rows.Any(r => r.Remote!.Windows == null),
+        var applySettings = TransferSettings(confirm==null && rows.Any(r => r.Remote!.Windows == null),
             rows.Any(r => r.Remote?.Package != null), windows);
         var keep = Option("Keep previous " + (many ? "images" : "image") + " in Trash", !many);
         var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0), FontSize = 13 }.Tone("WarnInk");
@@ -391,8 +416,10 @@ public partial class MainWindow
         CancelButton();
         void Run(bool pc)
         {
+            if (confirm!=null && (confirm.IsChecked!=true || rows[0].Remote!=reviewed)) return;
             applySettings();
-            _ = Install(selected.Where(x => x.pick.IsChecked == true).Select(x => ((Row?)x.row, x.row.Remote!)).ToList(), keep.IsChecked == true, pc);
+            _ = Install(selected.Where(x => x.pick.IsChecked == true).Select(x => ((Row?)x.row,
+                x.row.Remote! with { Accepted=confirm?.IsChecked==true })).ToList(), keep.IsChecked == true, pc);
         }
         var pcOnly = ActionButton("Download to PC only", () => Run(true));
         pcOnly.ToolTip = "Save images in " + library.DownloadFolder + ". Only the download check applies. No changes to the drive.";
@@ -402,7 +429,7 @@ public partial class MainWindow
         {
             var choices = selected.Where(s => s.pick.IsChecked == true).ToList();
             int count = choices.Count;
-            ok.IsEnabled = pcOnly.IsEnabled = count > 0;
+            ok.IsEnabled = pcOnly.IsEnabled = count > 0 && (confirm==null || confirm.IsChecked==true);
             ok.Content = many ? $"Update {count}" : "Update drive";
             long total = 0, extra = 0, required = 0;
             int known = 0;
@@ -429,6 +456,7 @@ public partial class MainWindow
         }
         foreach (var (_, box) in selected) { box.Checked += (_, _) => Update(); box.Unchecked += (_, _) => Update(); }
         keep.Click += (_, _) => Update();
+        if (confirm!=null) { confirm.Checked+=(_,_)=>Update(); confirm.Unchecked+=(_,_)=>Update(); }
         foreach (var r in rows) if (r.Remote?.Size is long bytes) volumes[r.Remote.Url] = bytes;
         Update();
         async Task ReadSizes()
@@ -466,7 +494,7 @@ public partial class MainWindow
     void Pick(Row? row)
     {
         if (Working || library == null) return;
-        string pattern = row == null ? "*.iso;*.vhd;*.vhdx;*.img" : "*" + Path.GetExtension(row.File.Name);
+        string pattern = row == null ? "*.iso;*.vhd;*.vhdx;*.img;FydeOS_for_PC_*.bin.zip;steamdeck-*repair-*.img.bz2" : "*" + Path.GetExtension(row.File.Name);
         var dialog = new OpenFileDialog { Title = row == null ? "Add disk image" : "Choose a replacement image", Filter = "Disk images|" + pattern, Multiselect = false };
         if (dialog.ShowDialog(this) == true) ReviewFile(row, dialog.FileName);
     }

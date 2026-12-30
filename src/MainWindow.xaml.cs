@@ -377,7 +377,7 @@ public partial class MainWindow : Window
             trash ? ("Trash is empty", "Deleted images will appear here until you restore or permanently remove them.", "") :
             view == "updates" || view == "review" ? (checks == null ? "Nothing here right now" : "Checking releases…",
                 checks == null ? "View all images for manual replacements and publisher links." : "Results will appear as publishers respond.", "All images") :
-            ("No disk images found", "Add an ISO, VHD, VHDX or IMG file, or choose a different folder.", "Add image");
+            ("No disk images found", "Add a disk image, browse Explore or choose a different folder.", "Add image");
         EmptyAction.Visibility = Visible(EmptyAction.Content.ToString() != "");
     }
     static readonly IComparer<string> VersionOrder = Comparer<string>.Create(Catalog.Compare);

@@ -9,8 +9,8 @@ internal sealed class ExploreCard
 {
     public ExploreEntry Entry { get; }
     public string EditionText { get; }
-    public string Action => Entry.PublisherLink!=null ? "Visit site" : Entry.Editions.Length == 1 ? "View details" : "View editions";
-    public string Arrow => Entry.PublisherLink!=null ? "\uE8A7" : "\uE72A";
+    public string Action => Entry.Editions.Length == 1 ? "View details" : "View editions";
+    public string Arrow => "\uE72A";
     public string Status { get; }
     public Visibility Badge => Status == "" ? Visibility.Collapsed : Visibility.Visible;
     public Visibility CategoryVisibility => Status == "" ? Visibility.Visible : Visibility.Collapsed;
@@ -22,8 +22,7 @@ internal sealed class ExploreCard
     public ExploreCard(ExploreEntry entry, int owned, bool cached, Product? selection)
     {
         Entry = entry;
-        EditionText = entry.PublisherLink!=null ? "Publisher site only" :
-            selection!=null ? ExploreEntry.Label(selection) : entry.Editions.Length + " editions";
+        EditionText = selection!=null ? ExploreEntry.Label(selection) : entry.Editions.Length + " editions";
         Status = owned == 0 ? (cached ? "Saved on PC" : "") :
             entry.Editions.Length == 1 ? "On drive" : $"{owned} of {entry.Editions.Length} on drive";
         var logo = BrandIcon.Find(entry.Icon);
@@ -31,6 +30,7 @@ internal sealed class ExploreCard
         var color = Palette.Logo((Color)ColorConverter.ConvertFromString("#" + (logo?.Color ?? "456584")));
         Brand = new SolidColorBrush(color);
         Tint = new SolidColorBrush(Palette.Dark && entry.Icon is "bunsen" or "aurora" or "zimaos" or "kdelinux"
+            or "pikaos" or "biglinux" or "q4os" or "gnomeos" or "fydeos"
             ? Color.FromRgb(222,233,244) : Color.FromArgb((byte)(Palette.Dark ? 35 : 24),color.R,color.G,color.B));
     }
 }
@@ -83,16 +83,10 @@ public partial class MainWindow
         var cards = new List<ExploreCard>();
         var family=ExploreFamily.SelectedItem as string;
         var collection=ExploreCollection.SelectedItem as string;
-        bool sites=collection=="Publisher sites";
-        bool missing=!sites && library!=null && ExploreMissing.IsChecked==true;
+        bool missing=library!=null && ExploreMissing.IsChecked==true;
         foreach (var entry in ExploreCatalog.Browse(collection))
         {
             if (category!="All" && entry.Category!=category || ExploreFamily.SelectedIndex>0 && entry.Family!=family) continue;
-            if (entry.PublisherLink!=null)
-            {
-                if (!missing && entry.SiteMatches(ExploreSearch.Text)) cards.Add(new(entry,0,false,null));
-                continue;
-            }
             var match=entry.Match(ExploreSearch.Text);
             if (match==null) continue;
             int onDrive = entry.Editions.Count(p=>owned.Contains(p.Id));
@@ -101,24 +95,24 @@ public partial class MainWindow
             var selection=entry.Editions.Length==1 || entry.IsEditionSearch(ExploreSearch.Text) ? match : null;
             cards.Add(new(entry,onDrive,cached,selection));
         }
-        int editions=cards.Sum(c=>c.Entry.Editions.Length);
-        int links=cards.Count(c=>c.Entry.PublisherLink!=null);
+        int archives=cards.Where(c=>c.Entry.Archive).Sum(c=>c.Entry.Editions.Length);
+        int isos=cards.Sum(c=>c.Entry.Editions.Length)-archives;
         ExploreCount.Text=$"{cards.Count} {(cards.Count==1 ? "project" : "projects")}" +
-            (editions==0 ? "" : $"   ·   {editions} {(editions==1 ? "ISO" : "ISOs")}") +
-            (links==0 ? "   ·   64-bit PC" : $"   ·   {links} {(links==1 ? "site" : "sites")}");
+            (isos==0 ? "" : $"   ·   {isos} {(isos==1 ? "ISO" : "ISOs")}") +
+            (archives==0 ? "" : $"   ·   {archives} {(archives==1 ? "archive" : "archives")}");
         ExploreContext.Text=collection switch
         {
             "Popular"=>ExploreCatalog.PopularSource,
-            "New to Explore"=>"Added in preview 3. Cards marked “Visit site” open the publisher’s website.",
-            "Publisher sites"=>"These projects open in your browser. DiscShelf does not download these images directly.",
+            "New to Explore"=>"Recent additions to the catalog. Choose a project to check the latest release.",
+            "Now direct"=>"These eight projects now download in DiscShelf. Review any verification limits before saving.",
+            "Disk archives"=>"Compressed disk images are saved as supplied. Extract or flash them separately before booting.",
             _=>""
         };
         ExploreContext.Visibility=Visible(ExploreContext.Text.Length>0);
         ExploreHint.Visibility=Visible(ExploreSearch.Text.Length==0);
         ExploreClear.Visibility=Visible(ExploreSearch.Text.Length>0);
         ExploreEmpty.Visibility=Visible(cards.Count==0);
-        ExploreMissing.IsEnabled=library!=null && !sites;
-        ExploreMissing.Visibility=Visible(!sites);
+        ExploreMissing.IsEnabled=library!=null;
         var previous=ExploreCards.ItemsSource as List<ExploreCard>;
         if (previous==null || previous.Count!=cards.Count || !previous.Zip(cards).All(pair=>
             pair.First.Entry==pair.Second.Entry && pair.First.Status==pair.Second.Status && pair.First.EditionText==pair.Second.EditionText &&
@@ -131,7 +125,6 @@ public partial class MainWindow
     {
         if (Working || sender is not Button { DataContext: ExploreCard card }) return;
         var entry=card.Entry;
-        if (entry.PublisherLink is { } site) { OpenWeb(site); return; }
         var match=!entry.IsEditionSearch(ExploreSearch.Text) ?
             entry.Editions.FirstOrDefault(p=>!items.Any(i=>!i.File.Trashed && i.Product.Id==p.Id)) :
             entry.Match(ExploreSearch.Text);
@@ -187,7 +180,7 @@ public partial class MainWindow
             ActionButton("Choose folder…",()=>BrowseClick(this,new RoutedEventArgs()),"Primary");
             return;
         }
-        var loading=new TextBlock{Text="Checking the publisher’s current release and checksum…",Margin=new Thickness(0,8,0,6)}.Tone("Muted");
+        var loading=new TextBlock{Text="Checking the publisher’s current download…",Margin=new Thickness(0,8,0,6)}.Tone("Muted");
         Body.Children.Add(loading);
         CancelButton();
         if (existing!=null)
@@ -211,26 +204,34 @@ public partial class MainWindow
             string size=release.Size is long bytes ? Library.Format(bytes) : "Size unavailable";
             string host=Web.Https(release.Url).Host;
             Say(Catalog.Pretty(product,release.Version)+"    ·    "+size+"    ·    "+host,"Ink",15,true);
-            Field("ISO image",release.Name);
+            Field(entry.Archive ? "Disk archive" : "ISO image",release.Name);
+            if (entry.Archive) ArchiveNotice();
             var cached=File.Exists(lib.PcFile(release));
-            Say(cached ? "Saved on this PC. DiscShelf can use the cached file." : "The publisher provides a "+release.Algorithm+" checksum for this ISO.",
-                cached ? "GoodInk" : "Muted",13);
-            var apply=TransferSettings(true);
+            if(cached) Say("Saved on this PC. DiscShelf can use the cached file.","GoodInk",13);
+            void OpenDownloads() => System.Diagnostics.Process.Start(
+                new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + lib.DownloadFolder + "\"") { UseShellExecute=true });
+            if (cached) Link("Open PC downloads  ↗",OpenDownloads);
+            if (existing!=null && cached) return;
+            var confirm=release.Review is { } source ? ConfirmSource(release,source) : null;
+            if (confirm==null && release.Snapshot) Say(release.Note,"WarnInk",13);
+            if (confirm==null && !cached) Say("The publisher provides a "+release.Algorithm+" checksum.","Muted",13);
+            var apply=TransferSettings(confirm==null);
             var notice=new TextBlock{TextWrapping=TextWrapping.Wrap,FontSize=13,Margin=new Thickness(0,3,0,0)}.Tone("WarnInk");
             Body.Children.Add(notice);
             void StartDownload(bool pcOnly)
             {
                 if (library!=lib || Working) return;
+                if (confirm!=null && confirm.IsChecked!=true) return;
                 apply();
-                _=Install([(null,release)],true,pcOnly,SelectedFolder());
+                _=Install([(null,release with { Accepted=confirm?.IsChecked==true })],true,pcOnly,SelectedFolder());
             }
-            if (!cached) ActionButton("Download to PC only",()=>StartDownload(true), existing!=null ? "Primary" : "");
-            else Link("Open PC downloads  ↗",()=>System.Diagnostics.Process.Start(
-                new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + lib.DownloadFolder + "\"") { UseShellExecute=true }));
-            if (existing!=null) return;
-            var add=ActionButton("Add to drive",()=>StartDownload(false),"Primary");
+            var pc=cached ? null : ActionButton("Download to PC only",()=>StartDownload(true),existing!=null ? "Primary" : "");
+            var add=existing!=null ? null : ActionButton("Add to drive",()=>StartDownload(false),"Primary");
             void ValidateTarget()
             {
+                bool accepted=confirm==null || confirm.IsChecked==true;
+                if(pc!=null) pc.IsEnabled=accepted;
+                if(add==null) return;
                 add.IsEnabled=false;
                 try
                 {
@@ -238,10 +239,15 @@ public partial class MainWindow
                     lib.Destination(path,release.Name,null);
                     if (release.Size is long length) lib.CheckSpace(length);
                     notice.Text="";
-                    add.IsEnabled=true;
+                    add.IsEnabled=accepted;
                 }
                 catch(Exception e) when(e is IOException or UnauthorizedAccessException)
                 { notice.Text=e.Message; }
+            }
+            if (confirm!=null)
+            {
+                confirm.Checked+=(_,_)=>ValidateTarget();
+                confirm.Unchecked+=(_,_)=>ValidateTarget();
             }
             if (target!=null) target.SelectionChanged+=(_,_)=>ValidateTarget();
             ValidateTarget();

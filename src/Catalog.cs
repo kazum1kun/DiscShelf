@@ -10,6 +10,7 @@ public sealed record Product(string Id, string Title, string Edition, string Pat
     // Only the embedded catalog supplies feed names and publisher directory keys.
     internal string Feed { get; init; } = Id;
     internal string Variant { get; init; } = "";
+    internal bool Archive => Feed is "steamdeck" or "fyde";
     internal bool CompareContent => Feed is "baz" or "baznv" or "bazdeck" or "bluefin" or "aurora" or "raku" or "pepper" or "nitrux";
     public Regex Matcher { get; } = new(@"^(?:" + Pattern + @")$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
 

@@ -47,17 +47,23 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf Explore preview 3<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf Explore preview 4<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
-<p>Connect the drive and open <strong>DiscShelf-Explore-Preview-3.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives. You can browse without writing to the drive. The preview uses the same drive and PC cache as DiscShelf 1.5.3. Run one version at a time for transfers.</p>
+<p>Connect the drive and open <strong>DiscShelf-Explore-Preview-4.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives. You can browse without writing to the drive. The preview uses the same drive and PC cache as DiscShelf 1.5.3. Run one version at a time for transfers.</p>
 <div class="panel">
 <h2>Find a new distro</h2>
-<p>Explore has <a href="#catalog">107 projects</a>. Select <strong>Direct downloads</strong> to browse 248 ISO choices across 99 projects for 64-bit PCs. Eight other projects open a publisher or mirror website. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
-<p><strong>New to Explore</strong> shows 29 project cards added in this preview. You can also find the Mini ISO on Ubuntu’s existing card. <strong>Popular</strong> shows 25 projects based on <a href="https://distrowatch.com/dwres.php?resource=popularity">DistroWatch page views</a> over the three months to 30 December 2026. This snapshot measures reader interest. DiscShelf checks current releases separately.</p>
-<p>Use <strong>Not on drive</strong> to see direct downloads for projects with no editions already present. The cards show how many editions you have. Browsing the catalog works offline. Choose <strong>Visit site</strong> to open a project page in your browser.</p>
-<img src="explore.png" alt="Explore in dark mode with categories, search and installed edition counts">
-<p>Open a card to look up the latest release and checksum. Choose the edition and destination folder. <strong>Download to PC only</strong> saves the ISO for later. <strong>Add to drive</strong> uses a cached download when available and copies the ISO into your library.</p>
+<p>Explore has <a href="#catalog">107 projects</a>. All offer direct downloads. Browse <strong>263 ISOs</strong> and <strong>4 disk archives</strong> for 64-bit PCs. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
+<p><strong>New to Explore</strong> shows the 29 projects introduced in preview 3. Choose <strong>Now direct</strong> for the eight that gained in-app downloads in preview 4. <strong>Popular</strong> shows 25 projects based on <a href="https://distrowatch.com/dwres.php?resource=popularity">DistroWatch page views</a> over the three months to 30 December 2026. This snapshot measures reader interest. DiscShelf checks current releases separately.</p>
+<p>Use <strong>Not on drive</strong> to see direct downloads for projects with no editions already present. The cards show how many editions you have. Browsing the catalog works offline. A link in each edition’s details opens the publisher’s website.</p>
+<img src="explore.png" alt="The eight projects in Now direct, including SteamOS, FydeOS and GNOME OS">
+<p>Open a card to check the release and verification options. Choose the edition and destination folder. <strong>Download to PC only</strong> saves the file for later. <strong>Add to drive</strong> uses a cached download when available and copies the file into your library.</p>
+<h3>Which file should I choose?</h3>
+<p>Select <strong>ISO images</strong> for mountable ISOs. Choose <strong>Disk archives</strong> for FydeOS ZIPs and the SteamOS recovery image for Steam Deck. These are compressed downloads. DiscShelf saves them as files on your PC or drive. Use the publisher’s instructions to prepare bootable media separately.</p>
+<p><strong>Slackware</strong> and <strong>FydeOS</strong> provide a SHA-256 checksum. Pick the FydeOS edition for your graphics hardware. DiscShelf also checks that its ZIP contains the expected BIN.</p>
+<p><strong>BigLinux</strong>, <strong>Q4OS</strong> and <strong>PCLinuxOS</strong> provide MD5 for detecting transfer errors. It cannot establish authenticity. <strong>GNOME OS</strong> and <strong>SteamOS</strong> lack a usable publisher checksum here. SteamOS requires your agreement to Valve’s terms before each transfer.</p>
+<p><strong>PikaOS</strong> offers Full and Minimal ISOs. If the server blocks the release check, DiscShelf shows a catalog build dated 30 December 2026. A newer release may exist. If the SHA-256 file is blocked, review the limited checks before downloading.</p>
+<p>Downloads with limited verification require individual confirmation and stay out of <strong>Update all</strong>. DiscShelf checks the source, size and format, plus MD5 where available or a server file identifier otherwise. It saves a local SHA-256 to detect changes before reusing the PC copy. Keep this file alongside its download.</p>
 <p>Review aerynOS alpha and KDE Linux testing releases individually. Update all skips these builds. Projects such as Aurora and RakuOS reuse filenames. DiscShelf offers a checksum comparison when the filename cannot tell you which copy is newer.</p>
 <p>If an edition is already present, use <strong>Show in library</strong> to find it. The regular update checks start when you switch to your library.</p>
 </div>
@@ -65,7 +71,7 @@ a{color:#086b99}
 <h2>Explore by family</h2>
 <p>Open a family to see its projects and editions. Project names link to publisher pages or mirrors. Use Explore in DiscShelf to download an image.</p>
 <!-- catalog start -->
-<details><summary>Arch<small>13 projects · 34 ISOs · 2 site links</small></summary><dl>
+<details><summary>Arch<small>13 projects · 37 ISOs · 1 archive</small></summary><dl>
 <dt><a href="https://archlinux.org/download/">Arch Linux</a><small>Desktop</small></dt>
 <dd>A rolling release with a hands-on, command-line installation.<span>Live &#183; x86_64</span></dd>
 <dt><a href="https://archcraft.io/download.html">Archcraft</a><small>Desktop</small></dt>
@@ -73,7 +79,7 @@ a{color:#086b99}
 <dt><a href="https://artixlinux.org/download.php">Artix Linux</a><small>Lightweight</small></dt>
 <dd>An Arch alternative with OpenRC, runit, dinit or s6.<span>Community Qt &#183; OpenRC &nbsp; / &nbsp; Community GTK &#183; OpenRC &nbsp; / &nbsp; KDE Plasma &#183; OpenRC &nbsp; / &nbsp; Xfce &#183; OpenRC &nbsp; / &nbsp; Cinnamon &#183; OpenRC &nbsp; / &nbsp; LXQt &#183; OpenRC &nbsp; / &nbsp; MATE &#183; OpenRC &nbsp; / &nbsp; LXDE &#183; OpenRC &nbsp; / &nbsp; Base &#183; OpenRC &nbsp; / &nbsp; Base &#183; runit &nbsp; / &nbsp; Base &#183; dinit &nbsp; / &nbsp; Base &#183; s6</span></dd>
 <dt><a href="https://www.biglinux.com.br/en/download/">BigLinux</a><small>Desktop</small></dt>
-<dd>A Brazilian desktop with several kernel choices. Choose a build on the project site.<span>Publisher site only</span></dd>
+<dd>A Brazilian desktop with a choice of Linux kernels.<span>Kernel 6.18 &nbsp; / &nbsp; Kernel 6.12 &nbsp; / &nbsp; Kernel 7.2</span></dd>
 <dt><a href="https://cachyos.org/download/">CachyOS</a><small>Desktop</small></dt>
 <dd>An Arch system tuned for modern PCs, with a handheld edition.<span>Desktop &#183; x86_64 &nbsp; / &nbsp; Handheld &#183; x86_64</span></dd>
 <dt><a href="https://chimeraos.org/download/">ChimeraOS</a><small>Gaming</small></dt>
@@ -88,8 +94,8 @@ a{color:#086b99}
 <dd>An Arch desktop built around Hyprland and keyboard shortcuts.<span>Hyprland &#183; x86_64</span></dd>
 <dt><a href="https://pearos.xyz/download/">pearOS</a><small>Desktop</small></dt>
 <dd>A macOS-inspired Arch desktop with a dock and global menu.<span>NiceC0re</span></dd>
-<dt><a href="https://store.steampowered.com/steamos/download/">SteamOS</a><small>Gaming</small></dt>
-<dd>Get Valve’s recovery image for supported devices and read the setup instructions.<span>Publisher site only</span></dd>
+<dt><a href="https://store.steampowered.com/steamos/download/?ver=steamdeck">SteamOS</a><small>Gaming</small></dt>
+<dd>Valve’s compressed recovery image for Steam Deck. Requires license acceptance.<span>Steam Deck recovery &#183; BZ2</span></dd>
 <dt><a href="https://www.system-rescue.org/Download/">SystemRescue</a><small>Recovery</small></dt>
 <dd>Boot into a toolkit for filesystem repair and data recovery.<span>Live &#183; amd64</span></dd>
 </dl></details>
@@ -101,7 +107,7 @@ a{color:#086b99}
 <dt><a href="https://www.netbsd.org/releases/">NetBSD</a><small>Server</small></dt>
 <dd>A portable Unix-like system with a CD or full DVD installer.<span>CD &nbsp; / &nbsp; DVD</span></dd>
 </dl></details>
-<details><summary>Debian<small>28 projects · 63 ISOs · 2 site links</small></summary><dl>
+<details><summary>Debian<small>28 projects · 68 ISOs</small></summary><dl>
 <dt><a href="https://antixlinux.com/download/">antiX</a><small>Lightweight</small></dt>
 <dd>A small live system for older hardware, available with or without a desktop.<span>Full &nbsp; / &nbsp; Core</span></dd>
 <dt><a href="https://www.bunsenlabs.org/installation.html">BunsenLabs</a><small>Lightweight</small></dt>
@@ -135,7 +141,7 @@ a{color:#086b99}
 <dt><a href="https://peppermintos.com/">Peppermint OS</a><small>Lightweight</small></dt>
 <dd>An Xfce desktop on a Debian or Devuan base with few preinstalled apps.<span>Debian &#183; Xfce &nbsp; / &nbsp; Devuan &#183; Xfce</span></dd>
 <dt><a href="https://pika-os.com/">PikaOS</a><small>Gaming</small></dt>
-<dd>A rolling gaming desktop. Choose the installer on the project site.<span>Publisher site only</span></dd>
+<dd>A rolling gaming desktop for x86-64-v3 PCs. Pick the live desktop or network installer.<span>Full &#183; x86-64-v3 &nbsp; / &nbsp; Minimal &#183; network &#183; x86-64-v3</span></dd>
 <dt><a href="https://www.proxmox.com/en/downloads">Proxmox Backup Server</a><small>Server</small></dt>
 <dd>Back up and restore Proxmox virtual machines and containers.<span>Installer</span></dd>
 <dt><a href="https://www.proxmox.com/en/downloads">Proxmox Datacenter Manager</a><small>Server</small></dt>
@@ -147,7 +153,7 @@ a{color:#086b99}
 <dt><a href="https://puppylinux-woof-ce.github.io/">Puppy Linux</a><small>Lightweight</small></dt>
 <dd>BookwormPup64 is a small live system that can run from memory.<span>BookwormPup64</span></dd>
 <dt><a href="https://q4os.org/downloads1.html">Q4OS</a><small>Lightweight</small></dt>
-<dd>A lightweight desktop with Trinity or Plasma. The publisher lists MD5 checksums.<span>Publisher site only</span></dd>
+<dd>Try Plasma or Trinity live, or use the smaller installer on an older PC.<span>Plasma Live &nbsp; / &nbsp; Trinity Live &nbsp; / &nbsp; Trinity Install CD</span></dd>
 <dt><a href="https://siduction.org/">siduction</a><small>Desktop</small></dt>
 <dd>A rolling desktop following Debian’s unstable branch.<span>KDE Plasma &nbsp; / &nbsp; LXQt &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; No X &nbsp; / &nbsp; Xorg</span></dd>
 <dt><a href="https://sparkylinux.org/download/stable/">SparkyLinux</a><small>Lightweight</small></dt>
@@ -197,7 +203,7 @@ a{color:#086b99}
 <dt><a href="https://www.gentoo.org/downloads/">Gentoo</a><small>Desktop</small></dt>
 <dd>Build a source-based system from a live desktop or minimal installer.<span>LiveGUI &#183; amd64 &nbsp; / &nbsp; Minimal installer</span></dd>
 </dl></details>
-<details><summary>Independent<small>15 projects · 24 ISOs · 3 site links</small></summary><dl>
+<details><summary>Independent<small>15 projects · 31 ISOs</small></summary><dl>
 <dt><a href="https://aerynos.com/download/">aerynOS</a><small>Desktop</small></dt>
 <dd>Try the GNOME live session. The alpha installer cannot dual boot.<span>Alpha &#183; GNOME</span></dd>
 <dt><a href="https://alpinelinux.org/downloads/">Alpine Linux</a><small>Lightweight</small></dt>
@@ -207,7 +213,7 @@ a{color:#086b99}
 <dt><a href="https://docs.projectbluefin.io/downloads/">Bluefin</a><small>Desktop</small></dt>
 <dd>A GNOME desktop with an image-based system and developer tools.<span>Stable &#183; x86_64</span></dd>
 <dt><a href="https://os.gnome.org/">GNOME OS</a><small>Desktop</small></dt>
-<dd>Try the upstream GNOME desktop. Choose stable or nightly on the project site.<span>Publisher site only</span></dd>
+<dd>Try the upstream GNOME desktop in a preview or nightly build.<span>Preview &#183; x86_64 &nbsp; / &nbsp; Nightly &#183; x86_64</span></dd>
 <dt><a href="https://kaosx.us/download/">KaOS</a><small>Desktop</small></dt>
 <dd>A focused KDE Plasma system built around Qt applications.<span>KDE Plasma</span></dd>
 <dt><a href="https://linux.kde.org/docs/install/">KDE Linux</a><small>Desktop</small></dt>
@@ -217,9 +223,9 @@ a{color:#086b99}
 <dt><a href="https://nixos.org/download/">NixOS</a><small>Desktop</small></dt>
 <dd>Define a system in one configuration and reproduce it on another PC.<span>Graphical &#183; x86_64 &nbsp; / &nbsp; Minimal &#183; x86_64</span></dd>
 <dt><a href="https://ftp.fau.de/pclinuxos/iso/">PCLinuxOS</a><small>Desktop</small></dt>
-<dd>A rolling desktop with KDE, MATE or Xfce. The mirror lists MD5 checksums.<span>Publisher site only</span></dd>
+<dd>A rolling desktop with KDE, MATE or Xfce.<span>KDE Plasma &nbsp; / &nbsp; KDE Darkstar &nbsp; / &nbsp; MATE &nbsp; / &nbsp; Xfce</span></dd>
 <dt><a href="https://www.slackware.com/getslack/">Slackware</a><small>Desktop</small></dt>
-<dd>A traditional Linux system with a signed installer. DiscShelf can check its version.<span>Publisher site only</span></dd>
+<dd>A traditional Linux system with a full 64-bit installation DVD.<span>Install DVD &#183; 64-bit</span></dd>
 <dt><a href="https://getsol.us/download/">Solus</a><small>Desktop</small></dt>
 <dd>An independent desktop with Budgie, GNOME, Plasma or Xfce.<span>Budgie &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; KDE Plasma &nbsp; / &nbsp; Xfce</span></dd>
 <dt><a href="https://www.ventoy.net/en/download.html">Ventoy LiveCD</a><small>Recovery</small></dt>
@@ -237,9 +243,9 @@ a{color:#086b99}
 <dt><a href="https://get.opensuse.org/tumbleweed/">openSUSE Tumbleweed</a><small>Desktop</small></dt>
 <dd>Follow rolling snapshots or try a live desktop before installing.<span>DVD &#183; x86_64 &nbsp; / &nbsp; Network installer &nbsp; / &nbsp; Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; Xfce</span></dd>
 </dl></details>
-<details><summary>Other systems<small>4 projects · 5 ISOs · 1 site link</small></summary><dl>
+<details><summary>Other systems<small>4 projects · 5 ISOs · 3 archives</small></summary><dl>
 <dt><a href="https://fydeos.io/download/pc/">FydeOS</a><small>Desktop</small></dt>
-<dd>A Chromium OS alternative. The project helps choose a build for your hardware.<span>Publisher site only</span></dd>
+<dd>A Chromium OS alternative. Choose the ZIP for your PC’s graphics hardware.<span>Intel Modern &#183; ZIP &nbsp; / &nbsp; Intel Slim &#183; ZIP &nbsp; / &nbsp; AMD graphics &#183; ZIP</span></dd>
 <dt><a href="https://www.haiku-os.org/get-haiku/">Haiku</a><small>Desktop</small></dt>
 <dd>Explore a BeOS-inspired desktop in the current 64-bit beta.<span>Anyboot &#183; x86_64</span></dd>
 <dt><a href="https://www.openindiana.org/downloads/">OpenIndiana</a><small>Desktop</small></dt>
@@ -340,7 +346,7 @@ a{color:#086b99}
 </article>
 <article>
 <h2>Add and find images</h2>
-<p>Select <strong>Add image</strong> or drop one ISO, VHD, VHDX or IMG onto the window. Pick its destination folder. You can paste a trusted SHA-256 or SHA-512 checksum to verify a local image.</p>
+<p>Select <strong>Add image</strong> or drop a disk image onto the window. Supported formats include ISO, VHD, VHDX, IMG and the named FydeOS and SteamOS archives. Pick its destination folder. You can paste a trusted SHA-256 or SHA-512 checksum to verify a local image.</p>
 <p>Keep publisher filenames for automatic matching. Logos are built into the app and work offline. Unrecognized files get a generic badge. Press <strong>Ctrl+F</strong> to search and <strong>F5</strong> to rescan after making changes in Explorer.</p>
 </article>
 <article>
@@ -352,9 +358,9 @@ a{color:#086b99}
 <div class="panel">
 <h2>Choose the transfer speed and checks</h2>
 <p>In the update dialog, choose a <strong>Drive speed limit</strong> or select <strong>Unlimited</strong> to use the available drive speed. Network downloads already run uncapped. The app remembers these settings for the current session. Each launch starts at 12 MiB/s with both checks on.</p>
-<p>For ISO files of 32 MiB or more, DiscShelf automatically uses up to four connections when the server supports matching file ranges. Other downloads use one connection. The speed shown is the combined average for the current step. Pause and cancel control all the connections together.</p>
+<p>For direct file downloads of 32 MiB or more, DiscShelf automatically uses up to four connections when the server supports matching file ranges. Other downloads use one connection. The speed shown is the combined average for the current step. Pause and cancel control all the connections together.</p>
 <img src="settings.png" width="515" alt="Unlimited drive speed with both verification options enabled">
-<p><strong>Verify download</strong> checks the PC file against the publisher’s checksum. PassMark provides no separate checksum for these packages, so DiscShelf checks the ZIP entry’s CRC and compares the PC file with the image it generated. Clear the option to skip the full verification and PC read-back for those downloads. Windows updates always use the indexed SHA-256.</p>
+<p><strong>Verify download</strong> checks the PC file against the publisher’s checksum. PassMark provides no separate checksum for these packages, so DiscShelf checks the ZIP entry’s CRC and compares the PC file with the image it generated. Clear the option to skip the full verification and PC read-back for those downloads. Windows updates always use the indexed SHA-256. Downloads with limited verification retain the checks described above.</p>
 <p><strong>Verify drive copy</strong> reads the entire saved image back and compares it to the source. Clear it to skip that extra drive read. This option also appears when adding or replacing a local image. A checksum you enter manually is always checked.</p>
 <p>Skipping checks can leave corruption undetected. DiscShelf still checks the image format, known lengths, available space and drive identity. If you are unsure, keep both checks enabled and keep the previous file in Trash.</p>
 <h2>Pause or resume a transfer</h2>

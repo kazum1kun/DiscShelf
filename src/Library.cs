@@ -35,7 +35,9 @@ public sealed partial class Library
     static readonly Regex Removed = new(@"^[a-f0-9]{32}-(.+)\.removed$", RegexOptions.IgnoreCase);
     static readonly Regex Part = new(@"^[a-f0-9]{32}\.part$");
     public static readonly string[] Types = [".iso", ".vhd", ".vhdx", ".img"];
-    public static bool IsImage(string name) => Types.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase);
+    public static bool IsImage(string name) => Types.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase) ||
+        ((name.EndsWith(".bin.zip", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".img.bz2",StringComparison.OrdinalIgnoreCase)) &&
+         Catalog.Identify(Path.GetFileName(name)).Archive);
     public string Root { get; }
     public DriveInfo Drive { get; }
     public uint Serial { get; }
@@ -260,6 +262,22 @@ public sealed partial class Library
         Span<byte> header = stackalloc byte[8];
         switch (Path.GetExtension(name).ToLowerInvariant())
         {
+            case ".zip":
+                stream.Position=0;
+                using (var zip=new System.IO.Compression.ZipArchive(stream,System.IO.Compression.ZipArchiveMode.Read,true))
+                {
+                    if (Catalog.Identify(name).Feed!="fyde" || zip.Entries.Count!=1 ||
+                        !Same(zip.Entries[0].FullName, Path.GetFileNameWithoutExtension(name)) || zip.Entries[0].Length < 1_048_576)
+                        throw new InvalidDataException("The ZIP does not contain the expected FydeOS disk image.");
+                }
+                break;
+            case ".bz2":
+                stream.Position=0;
+                stream.ReadExactly(header);
+                if (Catalog.Identify(name).Feed!="steamdeck" || !header[..3].SequenceEqual("BZh"u8) ||
+                    header[3] is < (byte)'1' or > (byte)'9' || !header[4..].SequenceEqual("1AY&"u8))
+                    throw new InvalidDataException("The SteamOS recovery archive has an invalid bzip2 header.");
+                break;
             case ".iso":
                 for (int i = 16; i <= 32 && stream.Length >= i * 2048 + 8; i++)
                 {
@@ -390,7 +408,7 @@ public sealed partial class Library
     }
 
     async Task<(string? hash, long count)> Pump(Stream input, Stream? output, long? total, HashAlgorithmName? algo, string stage,
-        IProgress<Meter> progress, CancellationToken ct, DriveInfo? pc = null)
+        IProgress<Meter> progress, CancellationToken ct, DriveInfo? pc = null, IncrementalHash? secondary = null)
     {
         using var digest = algo.HasValue ? IncrementalHash.CreateHash(algo.Value) : null;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -440,6 +458,7 @@ public sealed partial class Library
                 await output.WriteAsync(buffer.AsMemory(0, n), ct);
             }
             digest?.AppendData(buffer, 0, n);
+            secondary?.AppendData(buffer, 0, n);
             if (timer.ElapsedMilliseconds - last >= 160)
             {
                 last = timer.ElapsedMilliseconds;

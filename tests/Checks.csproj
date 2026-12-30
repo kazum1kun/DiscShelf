@@ -7,7 +7,7 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/AdditionalImages.cs" />
+    <Compile Include="../src/AdditionalImages.cs;../src/PublisherDownloads.cs" />
     <EmbeddedResource Include="ExploreSamples.tsv" LogicalName="DiscShelf.ExploreSamples.tsv" />
     <Compile Include="../src/Catalog.cs;../src/ExploreCatalog.cs;../src/Feeds.cs;../src/Library*.cs;../src/MemTestPackage.cs;../src/FixedVhd.cs;../src/WindowsMedia.cs;../src/WindowsMirror.cs" />
     <EmbeddedResource Include="../src/WindowsArchive.tsv" LogicalName="DiscShelf.WindowsArchive.tsv"/>

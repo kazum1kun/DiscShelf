@@ -2,27 +2,25 @@ namespace DiscShelf;
 
 // Browse locally. Resolve an exact release only when someone chooses an edition.
 internal sealed class ExploreEntry(string category, string family, string preferred, string summary,
-    bool Added=false, string? Website=null, string? Mark=null)
+    bool Added=false, bool NowDirect=false)
 {
     public string Category { get; } = category;
     public string Family { get; } = family;
     public string Summary { get; } = summary;
     public bool NewToExplore { get; } = Added;
-    public string? PublisherLink { get; } = Website;
-    public Product[] Editions { get; } = Website==null ? Group(preferred) : [];
+    public bool NewlyDirect { get; } = NowDirect;
+    public Product[] Editions { get; } = Group(preferred);
+    public bool Archive => Editions[0].Archive;
     static Product[] Group(string id)
     {
         var first = Catalog.Known.Single(p => p.Id == id);
         return [first, .. Catalog.Known.Where(p => p.Title == first.Title && p.Id != first.Id)];
     }
-    public string Title => PublisherLink==null ? Editions[0].Title : preferred;
-    public string Icon => Mark ?? Editions[0].Icon;
+    public string Title => Editions[0].Title;
+    public string Icon => Editions[0].Icon;
     string Searchable => Title+" "+Category+" "+Family+" "+Summary;
-    public bool SiteMatches(string text) => text.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries)
-        .All(term=>Searchable.Contains(term,StringComparison.OrdinalIgnoreCase));
     public Product? Match(string text)
     {
-        if (PublisherLink!=null) return null;
         if (string.IsNullOrWhiteSpace(text)) return Editions[0];
         var terms=text.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries);
         string project=Searchable;
@@ -140,14 +138,14 @@ internal static class ExploreCatalog
         new("Desktop", "Independent", "aosc", "An independent Linux desktop with its own package tools.", Added:true),
         new("Desktop", "Debian", "nitrux-mesa", "A desktop with separate Mesa and NVIDIA Open graphics images.", Added:true),
         new("Recovery", "Independent", "ventoy", "A bootable Ventoy installer. Adding this ISO does not repartition the drive.", Added:true),
-        new("Gaming", "Debian", "PikaOS", "A rolling gaming desktop. Choose the installer on the project site.", Added:true, Website:"https://pika-os.com/", Mark:"pikaos"),
-        new("Desktop", "Arch", "BigLinux", "A Brazilian desktop with several kernel choices. Choose a build on the project site.", Added:true, Website:"https://www.biglinux.com.br/en/download/", Mark:"biglinux"),
-        new("Lightweight", "Debian", "Q4OS", "A lightweight desktop with Trinity or Plasma. The publisher lists MD5 checksums.", Added:true, Website:"https://q4os.org/downloads1.html", Mark:"q4os"),
-        new("Desktop", "Independent", "PCLinuxOS", "A rolling desktop with KDE, MATE or Xfce. The mirror lists MD5 checksums.", Added:true, Website:"https://ftp.fau.de/pclinuxos/iso/", Mark:"pclinuxos"),
-        new("Desktop", "Independent", "GNOME OS", "Try the upstream GNOME desktop. Choose stable or nightly on the project site.", Added:true, Website:"https://os.gnome.org/", Mark:"gnomeos"),
-        new("Gaming", "Arch", "SteamOS", "Get Valve’s recovery image for supported devices and read the setup instructions.", Added:true, Website:"https://store.steampowered.com/steamos/download/", Mark:"steamos"),
-        new("Desktop", "Other systems", "FydeOS", "A Chromium OS alternative. The project helps choose a build for your hardware.", Added:true, Website:"https://fydeos.io/download/pc/", Mark:"fydeos"),
-        new("Desktop", "Independent", "Slackware", "A traditional Linux system with a signed installer. DiscShelf can check its version.", Added:true, Website:"https://www.slackware.com/getslack/", Mark:"slackware")
+        new("Gaming", "Debian", "pika-full", "A rolling gaming desktop for x86-64-v3 PCs. Pick the live desktop or network installer.", Added:true, NowDirect:true),
+        new("Desktop", "Arch", "big-618", "A Brazilian desktop with a choice of Linux kernels.", Added:true, NowDirect:true),
+        new("Lightweight", "Debian", "q4", "Try Plasma or Trinity live, or use the smaller installer on an older PC.", Added:true, NowDirect:true),
+        new("Desktop", "Independent", "pcl-kde", "A rolling desktop with KDE, MATE or Xfce.", Added:true, NowDirect:true),
+        new("Desktop", "Independent", "gnomeos", "Try the upstream GNOME desktop in a preview or nightly build.", Added:true, NowDirect:true),
+        new("Gaming", "Arch", "steamdeck", "Valve’s compressed recovery image for Steam Deck. Requires license acceptance.", Added:true, NowDirect:true),
+        new("Desktop", "Other systems", "fyde-iris", "A Chromium OS alternative. Choose the ZIP for your PC’s graphics hardware.", Added:true, NowDirect:true),
+        new("Desktop", "Independent", "slack", "A traditional Linux system with a full 64-bit installation DVD.", Added:true, NowDirect:true)
     ];
 
     // Editorial snapshot. No requests to the ranking site at runtime.
@@ -158,13 +156,14 @@ internal static class ExploreCatalog
         "AnduinOS","Arch Linux","Manjaro","openSUSE Tumbleweed","EndeavourOS","Artix Linux","pearOS","PikaOS",
         "NixOS","BigLinux","Q4OS","antiX","Void Linux","PCLinuxOS","MiniOS"
     ];
-    public static readonly string[] Collections = ["All projects","New to Explore","Popular","Direct downloads","Publisher sites"];
+    public static readonly string[] Collections = ["All projects","New to Explore","Popular","Now direct","ISO images","Disk archives"];
     public static IEnumerable<ExploreEntry> Browse(string? collection) => collection switch
     {
         "New to Explore" => Entries.Where(e=>e.NewToExplore),
         "Popular" => PopularTitles.Select(t=>Entries.Single(e=>e.Title==t)),
-        "Direct downloads" => Entries.Where(e=>e.PublisherLink==null),
-        "Publisher sites" => Entries.Where(e=>e.PublisherLink!=null),
+        "Now direct" => Entries.Where(e=>e.NewlyDirect),
+        "ISO images" => Entries.Where(e=>!e.Archive),
+        "Disk archives" => Entries.Where(e=>e.Archive),
         _ => Entries
     };
 
@@ -175,5 +174,5 @@ internal static class ExploreCatalog
     public static bool CanAdd(Release release) => release.ExploreId is { } id &&
         Products.TryGetValue(id, out var product) && product.Matcher.IsMatch(release.Name) &&
         product.VersionOf(release.Name) == release.Version && release.Available &&
-        release.Windows == null && release.Package == null && release.Hash.Length is 64 or 128;
+        release.Windows == null && release.Package == null && release.ValidImage;
 }

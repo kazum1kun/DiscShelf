@@ -9,9 +9,10 @@ partial class Tests
         var ids=entries.SelectMany(e=>e.Editions).Select(p=>p.Id).ToArray();
         Assert(ids.Distinct().Count()==ids.Length && ids.All(id=>Catalog.Known.Single(p=>p.Id==id).Check),
             "Explore lists each supported edition once");
-        Assert(!ids.Any(id=>id is "macrium" or "slack" or "unraid" or "mem" or "w11"),
-            "Local, version-only and special-format products stay outside the ISO catalog");
+        Assert(!ids.Any(id=>id is "macrium" or "unraid" or "mem" or "w11"),
+            "Local and dedicated installers stay outside Explore");
         await ExerciseDistroFeeds(root,ids);
+        await ExercisePublisherDownloads(root);
         Assert(entries.Single(e=>e.Title=="Linux Mint").Match("mint xfce")?.Id=="mintxfce" &&
             entries.Single(e=>e.Title=="Fedora").Match("fedora kde")?.Id=="fed",
             "Search project and edition together");
@@ -57,7 +58,7 @@ partial class Tests
         var dir=Directory.CreateDirectory(Path.Combine(root,"Examples")).FullName;
         foreach(var file in examples.Values)
         {
-            if(Path.GetFileName(file)!=file || !file.EndsWith(".iso")) throw new InvalidDataException("Unexpected sample filename.");
+            if(Path.GetFileName(file)!=file || !Library.IsImage(file)) throw new InvalidDataException("Unexpected sample filename.");
             File.WriteAllText(Path.Combine(dir,file),"TEST");
         }
         var scan=new Library(dir,()=>"Samples").Scan();
@@ -144,10 +145,9 @@ partial class Tests
             _=>throw new Exception("Unexpected fallback after conflicting data")
         }));
         await Fails(()=>mismatch.Discover(Of("mageia")),"Do not bypass a mismatched filename using a mirror");
-        var sites=ExploreCatalog.Browse("Publisher sites").ToArray();
-        Assert(sites.All(e=>e.Editions.Length==0 && Web.Https(e.PublisherLink!).Host.Length>0) &&
-            ExploreCatalog.Browse("Direct downloads").SelectMany(e=>e.Editions).Count()==ids.Length,
-            "Publisher links are HTTPS only and cannot enter the download queue");
+        Assert(ExploreCatalog.Entries.All(e=>e.Editions.Length>0) && ExploreCatalog.Browse("Now direct").Count()==8 &&
+            ExploreCatalog.Browse("Disk archives").SelectMany(e=>e.Editions).Count()==4,
+            "All projects have direct downloads and disk archives have their own filter");
         Assert(ExploreCatalog.Browse("Popular").Select(e=>e.Title).Distinct().Count()==25 &&
             ExploreCatalog.Browse("New to Explore").Any(e=>e.Title=="RakuOS"),"Popular and new collections resolve to distinct projects");
         var recent=new Feeds(CancellationToken.None,(url,_)=>Task.FromResult(url switch
@@ -175,14 +175,17 @@ partial class Tests
         await Fails(()=>recent.Discover(Of("pear")),"Reject an unexpected host in the pearOS download list");
     }
 
-    internal static async Task ExploreLive(bool checkLinks=false, bool additionsOnly=false)
+    internal static async Task ExploreLive(bool checkLinks=false, bool additionsOnly=false, string[]? selected=null)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(9));
         var ct = timeout.Token;
         var feeds = new Feeds(ct);
         int failures = 0;
-        await Parallel.ForEachAsync(ExploreCatalog.Entries.SelectMany(e => e.Editions)
-            .Where(p=>!additionsOnly || Additional.Contains(p.Id)),
+        var products=ExploreCatalog.Entries.SelectMany(e=>e.Editions)
+            .Where(p=>!additionsOnly || Additional.Contains(p.Id)).ToArray();
+        if(selected is { Length: >0 })
+            products=selected.Distinct().Select(id=>products.Single(p=>p.Id==id)).ToArray();
+        await Parallel.ForEachAsync(products,
             new ParallelOptions{ MaxDegreeOfParallelism=4,CancellationToken=ct }, async (product,_) =>
         {
             try
@@ -193,7 +196,7 @@ partial class Tests
                 if (release.Version!="Stable" && Catalog.Compare(release.Version,"0")<=0)
                     throw new Exception("Unusable release number.");
                 var update=await feeds.Check(product,release.Name);
-                if (update.Name!=release.Name || update.Hash!=release.Hash)
+                if (update.Name!=release.Name || update.Hash!=release.Hash || update.Review!=release.Review)
                     throw new Exception("Update check did not resolve to the selected edition.");
                 if(checkLinks)
                 {
@@ -204,6 +207,22 @@ partial class Tests
                     Web.Https(r.RequestMessage!.RequestUri!.AbsoluteUri);
                     if(!r.IsSuccessStatusCode || r.Content.Headers.ContentLength is <= 1048576 || !Web.ImageContent(r))
                         throw new Exception($"HEAD {(int)r.StatusCode} {r.Content.Headers.ContentType} {release.Url}");
+                    release.Review?.CheckResponse(r);
+                    if(additionsOnly && product.Id!="steamdeck")
+                    {
+                        var start=product.Archive ? 0 : 32768;
+                        using var sample=new HttpRequestMessage(HttpMethod.Get,release.Url);
+                        sample.Headers.Range=new System.Net.Http.Headers.RangeHeaderValue(start,start+7);
+                        using var response=await Web.Http.SendAsync(sample,HttpCompletionOption.ResponseHeadersRead,deadline.Token);
+                        if(response.StatusCode!=System.Net.HttpStatusCode.PartialContent ||
+                            response.Content.Headers.ContentRange?.From!=start ||
+                            response.Content.Headers.ContentRange?.Length!=(release.Size ?? r.Content.Headers.ContentLength) ||
+                            response.Content.Headers.ContentLength!=8 || !Web.ImageContent(response))
+                            throw new Exception("Invalid range response or length.");
+                        var bytes=await response.Content.ReadAsByteArrayAsync(deadline.Token);
+                        if(product.Archive ? !bytes.AsSpan().StartsWith("PK"u8) : !bytes.AsSpan(1,5).SequenceEqual("CD001"u8))
+                            throw new Exception("Incorrect file signature.");
+                    }
                 }
                 Console.WriteLine($"PASS {product.Id} {release.Name} {new Uri(release.Url).Host}");
             }
@@ -212,8 +231,8 @@ partial class Tests
         if (failures != 0) throw new Exception($"{failures} catalog lookups failed.");
     }
 
-    static readonly HashSet<string> Additional = ExploreCatalog.Browse("New to Explore").SelectMany(e=>e.Editions)
-        .Select(p=>p.Id).Append("ub-mini").ToHashSet();
+    static readonly HashSet<string> Additional = ExploreCatalog.Browse("Now direct").SelectMany(e=>e.Editions)
+        .Select(p=>p.Id).ToHashSet();
     internal static async Task ExploreInstallLive(string id="virt")
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));

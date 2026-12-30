@@ -20,6 +20,29 @@ internal static class AdditionalImages
 
     public static Product[] Products() =>
     [
+        ..Series("pika","PikaOS","pikaos","https://pika-os.com/",
+            @"PikaOS-Nest-%-\d+\.\d+-amd64-v3-(?<v>\d\d\.\d\d\.\d\d)-(?<b>\d+)\.iso",
+            ("Full","Full · x86-64-v3"), ("Minimal","Minimal · network · x86-64-v3")),
+        ..Series("big","BigLinux","biglinux","https://www.biglinux.com.br/en/download/",
+            @"biglinux_(?<v>\d{4}-\d\d-\d\d)_k%\.iso",
+            ("618","Kernel 6.18"), ("612","Kernel 6.12"), ("72","Kernel 7.2")),
+        ..Series("q4","Q4OS","q4os","https://q4os.org/downloads1.html",
+            @"q4os-(?<v>\d+\.\d+)-x64%(?:\.r(?<b>\d+))?\.iso",
+            ("","Plasma Live"), ("-tde","Trinity Live"), ("-instcd","Trinity Install CD")),
+        ..Series("pcl","PCLinuxOS","pclinuxos","https://ftp.fau.de/pclinuxos/iso/",
+            @"pclinuxos64-%-(?<v>\d{4}\.\d\d(?:\.\d\d)?)\.iso",
+            ("kde","KDE Plasma"), ("kde-darkstar","KDE Darkstar"), ("MATE","MATE"), ("XFCE","Xfce")),
+        new("gnomeos","GNOME OS","Preview · x86_64",
+            @"gnome_os_(?<v>\d+\.\d+(?:\.\d+)?)-x86_64\.iso","https://os.gnome.org/","gnomeos"),
+        new("gnomeos-nightly","GNOME OS","Nightly · x86_64",
+            @"gnome_os_nightly\.(?<v>\d{8}\.\d+)-x86_64\.iso","https://os.gnome.org/","gnomeos") { Feed="gnomeos" },
+        new("steamdeck","SteamOS","Steam Deck recovery · BZ2",
+            @"steamdeck-(?:oobe-)?repair-(?<b>\d{8}\.\d+)-(?<v>\d+\.\d+\.\d+)\.img\.bz2",
+            "https://store.steampowered.com/steamos/download/?ver=steamdeck","steamos"),
+        ..Series("fyde","FydeOS","fydeos","https://fydeos.io/download/pc/",
+            @"FydeOS_for_PC_%_v(?<v>\d+\.\d+(?:\.\d+)?)-io\.bin\.zip",
+            ("iris","Intel Modern · ZIP"), ("slim","Intel Slim · ZIP"), ("apu","AMD graphics · ZIP")),
+
         // New to Explore. Keep publisher channels and architectures separate.
         new("omarchy","Omarchy","Hyprland · x86_64", @"omarchy-(?<v>\d+\.\d+\.\d+)-x86\.iso","https://omarchy.org/","omarchy"),
         ..Series("anduin","AnduinOS","anduinos","https://www.anduinos.com/",
