@@ -8,6 +8,7 @@ public sealed record Release(string Version, string Name, string Url, string Has
 {
     internal MemTestPackage? Package { get; init; }
     internal WindowsSource? Windows { get; init; }
+    internal string? ExploreId { get; init; }
     public bool Available => Name != "" && (Windows != null ? Hash.Length == 64 && Size > 0 :
         Url != "" && (Hash != "" || Package != null));
     public long? DownloadSize => Package?.ZipLength ?? Size;
@@ -30,7 +31,7 @@ public static class Web
             MaxAutomaticRedirections = 8
         })
         { Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = 5_000_000 };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.5.3 (Windows; ISO library manager)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.6-preview (Windows; ISO library manager)");
         return client;
     }
 
@@ -119,6 +120,22 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
         return result.Groups["hash"].Value;
     }
 
+    internal async Task<Release> Discover(Product product)
+    {
+        if (!ExploreCatalog.Supports(product)) throw new InvalidDataException("This edition is not in Explore.");
+        string file = product.Id switch
+        {
+            "baz" => "bazzite-stable-live-amd64.iso",
+            "bazdeck" => "bazzite-deck-stable-live-amd64.iso",
+            "baznv" => "bazzite-nvidia-open-stable-live-amd64.iso",
+            _ => ""
+        };
+        var result = (await Check(product, file)) with { ExploreId = product.Id };
+        if (!ExploreCatalog.CanAdd(result)) throw new InvalidDataException("The publisher did not provide a matching ISO and checksum.");
+        Web.Https(result.Url);
+        return result;
+    }
+
     public async Task<Release> Check(Product p, string file)
     {
         if (p.Icon == "windows")
@@ -156,7 +173,10 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
             case "mem-vhd":
                 return await MemTest(id == "mem-vhd");
             case "alma":
-                return await List("https://repo.almalinux.org/almalinux/" + v.Split('.')[0] + "/isos/x86_64/", "CHECKSUM", "Tracks the installed major release.");
+                dir = "https://repo.almalinux.org/almalinux/";
+                num = file == "" ? Maximum(Regex.Matches(await Get(dir), @"href=""(\d{1,2})/""")
+                    .Select(m => m.Groups[1].Value), s => s) : v.Split('.')[0];
+                return await List(dir + num + "/isos/x86_64/", "CHECKSUM", "Tracks the installed major release.");
             case "alpine":
             case "standard":
             case "virt":
@@ -215,7 +235,7 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
                 }
             case "free":
                 dir = "https://download.freebsd.org/releases/ISO-IMAGES/";
-                num = Maximum(Regex.Matches(await Get(dir), @"href=""(" + v.Split('.')[0] + @"\.\d+)/""").Select(m => m.Groups[1].Value), s => s);
+                num = Maximum(Regex.Matches(await Get(dir), @"href=""(" + (file == "" ? @"\d+" : v.Split('.')[0]) + @"\.\d+)/""").Select(m => m.Groups[1].Value), s => s);
                 return await List(dir + num + "/", "CHECKSUM.SHA256-FreeBSD-" + num + "-RELEASE-amd64", "Tracks the installed major release.");
             case "gentoo":
                 dir = "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-livegui-amd64/";
@@ -276,7 +296,7 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
             case "ubserver":
                 {
                     const string root = "https://releases.ubuntu.com/";
-                    bool lts = v.Substring(2, 3) == ".04" && int.Parse(v[..2]) % 2 == 0;
+                    bool lts = file == "" || v.Length >= 5 && v.Substring(2, 3) == ".04" && int.Parse(v[..2]) % 2 == 0;
                     var versions = Regex.Matches(await Get(root), @"href=""(\d{2}\.(?:04|10))/""").Select(m => m.Groups[1].Value);
                     num = Maximum(versions.Where(s => !lts || (s.EndsWith(".04") && int.Parse(s[..2]) % 2 == 0)), s => s);
                     return await List(root + num + "/", "SHA256SUMS", lts ? "Follows Ubuntu LTS releases." : "Follows the latest stable release.");

@@ -159,6 +159,12 @@ public partial class MainWindow
                 await Capture("light13");
                 DarkTheme.IsChecked=true;
                 await Capture("dark13");
+                Click(navigation["explore"].button);
+                await Capture("explore-dark");
+                LightTheme.IsChecked=true;
+                await Capture("explore-light");
+                DarkTheme.IsChecked=true;
+                Click(navigation["all"].button);
                 inventory = new Inventory([], [@"K:\Utilities"], 0);
                 ChooseMemTest(@"K:\Utilities", true);
                 await Capture("memtest14");
@@ -547,6 +553,81 @@ public partial class MainWindow
                 !Summary().Contains("indexed SHA-256") && File.Exists(Path.Combine(winDir,clientNext)) &&
                 !File.Exists(Path.Combine(winDir,february)) && File.Exists(Path.Combine(winDir,newer.Name)),
                 "Report a declined Windows request without replacing its ISO or blocking the next Linux update");
+            Dismiss();
+            var exploreRoot=Directory.CreateDirectory(Path.Combine(root,"NewLibrary")).FullName;
+            var linuxFolder=Directory.CreateDirectory(Path.Combine(exploreRoot,"Linux")).FullName;
+            var exploreFake=new Fake(bytes);
+            exploreFake.Continue.SetResult();
+            using var exploreHttp=new HttpClient(exploreFake);
+            library=new Library(exploreRoot,()=>"test-volume") { Client=exploreHttp, DownloadFolder=Path.Combine(root,"ExploreCache") };
+            transferOptions=library.Options=new TransferOptions(0,true,true);
+            await Start(exploreRoot, choose:true, preserve:true, openExplore:true);
+            ExploreCard[] Cards()=>ExploreCards.Items.Cast<ExploreCard>().ToArray();
+            void PickProject(string title)
+            {
+                ExploreCards.UpdateLayout();
+                var card=Cards().Single(c=>c.Entry.Title==title);
+                var presenter=(ContentPresenter)ExploreCards.ItemContainerGenerator.ContainerFromItem(card);
+                Click((Button)VisualTreeHelper.GetChild(presenter,0));
+            }
+            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==33 &&
+                Cards().Sum(c=>c.Entry.Editions.Length)==42 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
+                "Explore groups verified editions by project and uses the embedded artwork");
+            Click(ExploreTabs.Children.OfType<Button>().Single(b=>(string)b.Content=="Gaming"));
+            Test(Cards().All(c=>c.Entry.Category=="Gaming") && Cards().Length==2,"Browse Explore categories");
+            ExploreSearch.Text="Alpine";
+            Test(ExploreEmpty.IsVisible && Cards().Length==0,"Search works alongside categories");
+            ExploreResetClick(this,new RoutedEventArgs());
+            ExploreSearch.Text="Alpine Virtual";
+            Test(Cards().Single().Entry.Title=="Alpine Linux","Search by edition");
+            ExploreSearch.Clear();
+            var slow=new TaskCompletionSource<Release>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var started=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var virtualIso=alpine with {ExploreId="virt"};
+            ExploreLookup=(p,_)=>{
+                if(p.Id=="standard"){started.TrySetResult();return slow.Task;}
+                return Task.FromResult(virtualIso);
+            };
+            PickProject("Alpine Linux");
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(4));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Body.Children.OfType<ComboBox>().First().SelectedIndex=2;
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"));
+            slow.SetResult(arch);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Test(!Summary().Contains("Edition mismatch") && (string)Body.Children.OfType<ComboBox>().Last().SelectedItem==linuxFolder &&
+                Body.Children.OfType<Border>().Any(b=>b.Child is TextBox t && t.Text==virtualIso.Name),
+                "Switching editions cancels stale lookups and defaults to Linux");
+            await Capture("explore-review");
+            Run("Download to PC only");
+            await Until(()=>!Working && DialogTitle.Text=="PC download report");
+            Test(exploreFake.Calls==1 && File.Exists(library.PcFile(virtualIso)) && library.Scan().Images.Count==0 &&
+                Cards().Single(c=>c.Entry.Title=="Alpine Linux").Status=="Saved on PC","Save a new ISO to the PC without writing the library");
+            Dismiss();
+            ExploreSearch.Text="Alpine Virtual";
+            PickProject("Alpine Linux");
+            await Until(()=>Summary().Contains("Saved on this PC"));
+            Test(Body.Children.OfType<ComboBox>().First().SelectedIndex==2,"Reopen the matching edition from search");
+            Run("Add to drive");
+            await Until(()=>!Working && DialogTitle.Text=="Image added");
+            Test(exploreFake.Calls==1 && File.ReadAllBytes(Path.Combine(linuxFolder,virtualIso.Name)).SequenceEqual(bytes) &&
+                view=="explore" && Cards().Single().Status=="1 of 3 on drive" && items.Single().State==Mode.Current,
+                "Add from verified cache and update Explore, library and counts immediately");
+            Dismiss(); PickProject("Alpine Linux");
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Show in library") &&
+                Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download to PC only"));
+            Test(!Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"),"An existing edition opens its library entry instead of adding a duplicate");
+            Run("Show in library");
+            Test(view=="all" && visible.Single().File.Name==virtualIso.Name,"Show the installed image in the library");
+            Click(navigation["explore"].button);
+            Toggle(ExploreMissing);
+            Test(Cards().Length==0,"Hide projects with editions already on the drive");
+            ExploreResetClick(this,new RoutedEventArgs());
+            ExploreLookup=(_,_)=>throw new IOException("Test publisher unavailable");
+            PickProject("Debian");
+            await Until(()=>Summary().Contains("Test publisher unavailable"));
+            Test(Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Retry") && exploreFake.Calls==1,
+                "A failed lookup offers retry without downloading anything");
             Dismiss();
             var restored = new MainWindow(appearanceFile, () => false);
             Test(restored.DarkTheme.IsChecked==true && Palette.Dark && restored.CanvasRoot.Background==Palette.Get("Canvas"),

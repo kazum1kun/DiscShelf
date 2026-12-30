@@ -160,7 +160,8 @@ public partial class MainWindow
         {
             items.Add(row);
             inventory!.Images.Add(file);
-            view = "all"; ResetFilters(); BuildNav();
+            if (view != "explore") { view = "all"; ResetFilters(); }
+            BuildNav();
         }
         else
         {
@@ -204,7 +205,7 @@ public partial class MainWindow
             {
                 if (op.IsCancellationRequested) { stopped = true; break; }
                 var (row, release) = queue[ix];
-                var title = row?.Title ?? "MemTest86";
+                var title = row?.Title ?? Catalog.Identify(release.Name).Title;
                 var progress = Progress($"{ix + 1} of {queue.Count}    ·    {release.Name}");
                 try
                 {
@@ -255,8 +256,12 @@ public partial class MainWindow
         }
         finally { EndTransfer(); }
         if (!pcOnly) await RefreshAfterTransfer(lib);
-        ShowDialog(driveFault ? "Drive connection lost" : pcOnly ? "PC download report" : stopped ? "Updates stopped" : issues.Count > 0 ? "Update report" : "Update complete");
+        bool newImage = queue.Count == 1 && queue[0].row == null && queue[0].release.ExploreId != null;
+        ShowDialog(driveFault ? "Drive connection lost" : pcOnly ? "PC download report" :
+            newImage ? (completed.Count == 1 && issues.Count == 0 ? "Image added" : "Download report") :
+            stopped ? "Updates stopped" : issues.Count > 0 ? "Update report" : "Update complete");
         if (pcOnly) Say($"Saved {downloaded.Count} of {queue.Count} on this PC. No library files were changed.", "Ink", 15, true);
+        else if (newImage && completed.Count == 1) Say("Added to " + newFolder, "Ink", 15, true);
         else Say($"Installed {completed.Count} of {queue.Count} {(queue.Count == 1 ? "image" : "images")}.", "Ink", 15, true);
         if (downloaded.Count + completed.Count > 0)
         {

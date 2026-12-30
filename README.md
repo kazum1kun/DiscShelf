@@ -1,10 +1,21 @@
-# DiscShelf 1.5.3
+# DiscShelf Explore preview
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
 [Build and test](#rebuilding) · [Release history](HISTORY.md) · [Quick guide](docs/guide.html)
 
-![DiscShelf displaying a sample disk image library in dark mode](docs/library.png)
+![Explore with a sample disk image library in dark mode](docs/explore.png)
+
+## Explore
+
+This standalone preview builds on 1.5.3. Run **DiscShelf-Explore-Preview.exe** on your PC. It opens Explore and shares your regular library, appearance preference and PC download cache. Operations on actual files take effect in both versions. Use one version at a time for transfers.
+
+1. Browse 33 projects and 42 editions from the existing catalog. Search by name, edition or use, such as **Mint Xfce**. Select **Not on drive** to hide projects with any edition already present.
+2. Choose a card to check its publisher’s current ISO and checksum. Switch editions from the drop-down. A project with several editions opens the first missing one unless the search matches a particular edition. Ubuntu starts on LTS. FreeBSD and AlmaLinux start on the latest listed release and follow their usual major version rules on later updates.
+3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the ISO without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
+4. Open **All images** for the usual release checks. If you already have an edition, **Show in library** locates it for updates. Windows, MemTest86 and products that need manual downloads keep their existing workflows.
+
+The optional `--explore-live` test checks release metadata across the catalog. The `--explore-install-live` test downloads a small Alpine Virtual ISO into a disposable library, verifies it and removes the test image.
 
 ## Appearance
 
@@ -15,7 +26,7 @@ DiscShelf saves your theme choice on this PC in `%LOCALAPPDATA%\DiscShelf\appear
 ## Using the library
 
 1. DiscShelf looks for the volume labeled **iodd**, preferring K:. Use **Change folder** to select a different local drive or directory for this session. The next launch will look for iodd again.
-2. On opening a library, DiscShelf reads the filenames and checks supported releases over HTTPS. It sends requests for release information to publishers and mirrors. It does not upload your inventory. You can stop checking and still manage the local files.
+2. DiscShelf reads the filenames locally. The preview defers library-wide checks until you visit a library view. It sends requests for release information to publishers and mirrors over HTTPS. It does not upload your inventory. You can stop checking and still manage the local files.
 3. Click a row for its full path and available actions. Use **Ctrl+F** to search, or select a folder on the left. **F5** rescans the library after you copy files in Explorer. **Check for updates** refreshes release metadata for the whole library.
 4. Select **Update** for one image or use the green update button to review a batch from the current view. Deselect anything you want to keep. The download and free-space estimates use server headers when available. The queue processes one image at a time. Each successful install updates the row, drive space, and counts immediately. Finished items leave the **Updates** view and appear in **All images**.
 5. **Add image** copies a local file into a library folder. You can also drag one file onto the window. **Replace from file** copies an image of the same format and keeps the source file. The selected filename becomes the new name on the drive.

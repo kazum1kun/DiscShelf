@@ -221,7 +221,7 @@ public sealed partial class Library
     internal async Task<Installed> InstallRelease(string folder, DiskFile? old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct)
     {
         await Pause.WaitAsync(ct);
-        if (old == null ? r.Package == null : !old.Product.Matcher.IsMatch(r.Name) || old.Product.Id == "other")
+        if (old == null ? r.Package == null && !ExploreCatalog.CanAdd(r) : !old.Product.Matcher.IsMatch(r.Name) || old.Product.Id == "other")
             throw new InvalidDataException("This edition requires manual replacement.");
         if (old?.Product.Icon == "windows" || r.Windows != null)
             CheckWindowsTarget(old ?? throw new InvalidDataException("Select a Windows image."), r);

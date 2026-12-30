@@ -150,6 +150,7 @@ public partial class MainWindow
         {
             Palette.Install(dark);
             foreach (var row in items) row.RefreshColors();
+            if (view == "explore") RefreshExplore();
         }
         if (source != null && captionDark != dark)
         {

@@ -79,7 +79,7 @@
                     <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/><RowDefinition Height="48"/>
                 </Grid.RowDefinitions>
-                <DockPanel LastChildFill="True">
+                <DockPanel x:Name="LibraryHeading" LastChildFill="True">
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
                         <Button x:Name="MemTestButton" Click="MemTestClick" Height="39" Margin="0,0,10,0"
                                 Content="MemTest86" ToolTip="Get MemTest86 Free as a fixed VHD or bootable ISO"/>
@@ -95,7 +95,7 @@
                         <TextBlock x:Name="Subheading" Margin="1,5,0,0" Text="Looking for images…" FontSize="13" Foreground="{DynamicResource Muted}"/>
                     </StackPanel>
                 </DockPanel>
-                <Grid Grid.Row="1" Margin="0,24,0,15">
+                <Grid x:Name="LibraryTools" Grid.Row="1" Margin="0,24,0,15">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" MaxWidth="390"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*" MaxWidth="1500"/>
@@ -123,7 +123,7 @@
                         </StackPanel>
                     </Button>
                 </Grid>
-                <Border Grid.Row="2" CornerRadius="11" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                <Border x:Name="LibraryTable" Grid.Row="2" CornerRadius="11" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <Border Background="{DynamicResource Header}" CornerRadius="11,11,0,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
@@ -195,6 +195,80 @@
                         </StackPanel>
                     </Grid>
                 </Border>
+                <Grid x:Name="ExplorePanel" Grid.RowSpan="3" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" VerticalAlignment="Center" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Surface}"
+                                BorderThickness="1" CornerRadius="7" Width="302" Height="39">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="15" Foreground="{DynamicResource Muted}"/>
+                                <TextBlock x:Name="ExploreHint" Grid.Column="1" Text="Search distros and editions" FontSize="13" Foreground="{DynamicResource HintInk}" IsHitTestVisible="False"/>
+                                <TextBox x:Name="ExploreSearch" Grid.Column="1" FontSize="13" BorderThickness="0" VerticalContentAlignment="Center"
+                                         Background="Transparent" Padding="0" TextChanged="ExploreFilterChanged" AutomationProperties.Name="Search distros and editions" ToolTip="Search Explore (Ctrl+F)"/>
+                                <Button x:Name="ExploreClear" Grid.Column="2" Visibility="Collapsed" Style="{StaticResource Plain}" Click="ExploreClearClick"
+                                        ToolTip="Clear search" AutomationProperties.Name="Clear search"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="11"/></Button>
+                            </Grid>
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="Explore" FontSize="28" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ExploreCount" Margin="1,5,0,0" FontSize="13" Foreground="{DynamicResource Muted}"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Grid.Row="1" Margin="0,21,0,14">
+                        <CheckBox x:Name="ExploreMissing" DockPanel.Dock="Right" Content="Not on drive" FontSize="13" VerticalAlignment="Center"
+                                  VerticalContentAlignment="Center" Click="ExploreFilterChanged" ToolTip="Show projects with no editions on this drive"/>
+                        <WrapPanel x:Name="ExploreTabs"/>
+                    </DockPanel>
+                    <ScrollViewer Grid.Row="2" x:Name="ExploreScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-6,0,-6,0" PanningMode="VerticalOnly">
+                        <ItemsControl x:Name="ExploreCards">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Height="178" Margin="6,6" Padding="17,15" Background="{DynamicResource Surface}"
+                                            BorderBrush="{DynamicResource Line}" FontWeight="Normal" HorizontalContentAlignment="Stretch"
+                                            VerticalContentAlignment="Stretch" Click="ExploreCardClick" AutomationProperties.Name="{Binding Entry.Title}">
+                                        <Grid>
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                            <DockPanel>
+                                                <Border Width="44" Height="44" CornerRadius="11" Background="{Binding Tint}" Margin="0,0,12,0">
+                                                    <Grid>
+                                                        <Path Width="29" Height="29" Stretch="Uniform" Fill="{Binding Brand}" Data="{Binding Symbol}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                        <Image Width="31" Height="31" Stretch="Uniform" Source="{Binding Picture}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                    </Grid>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Entry.Title}" FontSize="17" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding EditionText}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <TextBlock Grid.Row="1" Text="{Binding Entry.Summary}" TextWrapping="Wrap" Foreground="{DynamicResource ValueInk}"
+                                                       FontSize="13" LineHeight="18" VerticalAlignment="Top" Margin="0,12,0,3"/>
+                                            <DockPanel Grid.Row="2" LastChildFill="False">
+                                                <Border Background="{DynamicResource GoodBg}" CornerRadius="5" Padding="7,3" Visibility="{Binding Badge}">
+                                                    <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource GoodInk}"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding Entry.Category}" Foreground="{DynamicResource Muted}" FontSize="12" Visibility="{Binding CategoryVisibility}"/>
+                                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                                    <TextBlock Text="{Binding Action}" Foreground="{DynamicResource Teal}" FontWeight="SemiBold"/>
+                                                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE72A;" FontSize="12" Foreground="{DynamicResource Teal}" Margin="7,0,0,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="2" x:Name="ExploreEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock Text="No matching projects" FontSize="18" FontWeight="SemiBold"/>
+                        <Button Content="Clear filters" HorizontalAlignment="Center" Margin="0,14,0,0" Click="ExploreResetClick"/>
+                    </StackPanel>
+                </Grid>
                 <Border x:Name="ProgressCard" Grid.Row="3" Visibility="Collapsed" Background="{DynamicResource Surface}" Padding="16,13" CornerRadius="10" Margin="0,12,0,0" BorderBrush="{DynamicResource Line}" BorderThickness="1">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" VerticalAlignment="Center" x:Name="Stop" Content="Cancel" Click="StopClick" Margin="8,0,0,0"/>
