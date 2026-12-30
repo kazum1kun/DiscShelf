@@ -16,6 +16,7 @@ public sealed record Release(string Version, string Name, string Url, string Has
 
 public static class Web
 {
+    internal const int DownloadConnections = 4;
     public static readonly HttpClient Http = Client();
     static HttpClient Client()
     {
@@ -25,11 +26,11 @@ public static class Web
             AutomaticDecompression = DecompressionMethods.All,
             ConnectTimeout = TimeSpan.FromSeconds(13),
             PooledConnectionLifetime = TimeSpan.FromMinutes(3),
-            MaxConnectionsPerServer = 4,
+            MaxConnectionsPerServer = DownloadConnections,
             MaxAutomaticRedirections = 8
         })
         { Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = 5_000_000 };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.5.2 (Windows; ISO library manager)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.5.3 (Windows; ISO library manager)");
         return client;
     }
 

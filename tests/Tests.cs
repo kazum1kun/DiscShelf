@@ -156,6 +156,7 @@ partial class Tests
             Assert(kali.Hash == digest && kali.Name == "kali-linux-2026.2-installer-amd64.iso", "Release selection");
             await ExerciseDisconnect(path);
             await ExerciseTransfers(path);
+            await ExerciseRanges(path);
             await ExerciseMemTest(path);
             await ExerciseWindows(path);
             Console.WriteLine(pass + " tests passed");

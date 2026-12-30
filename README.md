@@ -1,4 +1,4 @@
-# DiscShelf 1.5.2
+# DiscShelf 1.5.3
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -91,6 +91,7 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 Choose settings in the update, add or replace dialog. Starting a transfer remembers them until you close the app. Each launch starts at 12 MiB/s with both verification options enabled.
 
 - **Drive speed limit** applies to drive reads and writes. Choose 6, 12, 24 or 48 MiB/s, or **Unlimited** to remove the app's speed cap. Network downloads are always uncapped.
+- **ISO downloads** use up to four simultaneous HTTP connections for files of at least 32 MiB. DiscShelf uses the built-in .NET HTTP client. The server must provide a length, byte ranges and a strong ETag identifying the file. If the additional requests cannot confirm matching ranges, DiscShelf keeps the original single connection. Pause and cancel apply to the entire download. The speed shown is the combined average for the current step.
 - **Verify download** checks the PC file against the publisher's SHA-256 or SHA-512 checksum, including when reusing a cached file. For MemTest86, DiscShelf checks the ZIP entry’s CRC and compares the PC file to a SHA-256 hash calculated during extraction or conversion. These checks detect corruption. PassMark provides no separate image checksum on these pages. Turn this setting off to skip the full verification and PC read-back.
 - **Verify drive copy** reads the staged file back from the drive and compares it with the source. Turn it off to skip the extra full drive read. An optional checksum you enter for a local file is always checked. Leave the field blank if you don't want to compare against an expected value.
 - **Pause** stops after the current I/O operation and holds the queue. **Resume** continues the active job. A pause keeps the files open. Leave the drive connected and the app running. A server can close an idle download connection during a long pause. If that happens, retry the image.

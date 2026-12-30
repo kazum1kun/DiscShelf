@@ -6,6 +6,7 @@ The signed tags from `v1.0.0` through `v1.3.1` each point to an imported source 
 
 | Tag | Build date | Changes |
 | --- | --- | --- |
+| `v1.5.3` | 2026-12-30 | Enabled up to four connections for large ISO downloads, with automatic fallback to a single connection and verification of the assembled file. |
 | `v1.5.2` | 2026-12-30 | Included direct Windows downloads in batch updates with per-folder duplicate handling, mandatory Windows checksum checks and separate results for other downloads. Tested simulated January 2027 releases. |
 | `v1.5.1` | 2026-12-30 | Added direct Internet Archive downloads for matching Windows 11 and Server builds, selected Windows 10 media and 19 older ISOs. Kept the browser and local file options. |
 | `v1.5.0` | 2026-12-30 | Added Windows monthly refresh checks, 35 archived XP through 8.1 media records, verified direct and browser downloads, and duplicate handling. |

@@ -149,18 +149,24 @@ public sealed partial class Library
         bool own = false;
         try
         {
-            await using var source = await response.Content.ReadAsStreamAsync(ct);
             await using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
                 128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan))
             {
                 own = true;
-                var (sent, bytes) = await Pump(source, output, length, verify ? algorithm : null, "Downloading to PC", progress, ct, pc);
-                if (bytes < 1_048_576 || length.HasValue && length != bytes)
-                    throw new InvalidDataException("Incomplete download. No library image was changed.");
-                if (r.Windows != null && !Same(sent, r.Hash))
-                    throw new InvalidDataException("The Windows ISO failed the indexed SHA-256 check. No library image was changed.");
-                if (verify && !Same(sent, r.Hash))
-                    throw new InvalidDataException("The download failed its published checksum. No library image was changed.");
+                if (!await TryDownloadRanges(response, output, progress, ct))
+                {
+                    await using var source = await response.Content.ReadAsStreamAsync(ct);
+                    var (sent, bytes) = await Pump(source, output, length, verify ? algorithm : null, "Downloading to PC", progress, ct, pc);
+                    if (bytes < 1_048_576 || length.HasValue && length != bytes)
+                        throw new InvalidDataException("Incomplete download. No library image was changed.");
+                    if (r.Windows != null && !Same(sent, r.Hash))
+                        throw new InvalidDataException("The Windows ISO failed the indexed SHA-256 check. No library image was changed.");
+                    if (verify && !Same(sent, r.Hash))
+                        throw new InvalidDataException("The download failed its published checksum. No library image was changed.");
+                }
+                // Parallel pieces arrive out of order. Hash the assembled PC
+                // file in order before publishing it, as with cached images.
+                await Pause.WaitAsync(ct);
                 output.Flush(true);
                 await VerifyPc(output, r.Hash);
             }
