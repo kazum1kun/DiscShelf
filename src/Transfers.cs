@@ -145,18 +145,29 @@ public partial class MainWindow
 
     // Update the affected entry only. A rescan between items would also discard
     // the selected releases and could accidentally accept a remounted volume.
-    async Task ShowInstalled(Library lib, Row old, Release release, Installed result)
+    async Task ShowInstalled(Library lib, Row? old, Release release, Installed result)
     {
         var file = await Task.Run(() =>
         {
-            lib.Guard(old.File.DirectoryName);
-            return DiskFile.Read(result.Path, old.File.Folder);
+            var folder = Path.GetDirectoryName(result.Path)!;
+            lib.Guard(folder);
+            string relative = Path.GetRelativePath(lib.Root, folder);
+            return DiskFile.Read(result.Path, old?.File.Folder ?? (relative == "." ? "Drive root" : relative.Split(Path.DirectorySeparatorChar)[0]));
         });
         var row = new Row(file) { LastDigest = result.Digest };
         row.Set(release);
-        items[items.IndexOf(old)] = row;
-        inventory!.Images[inventory.Images.IndexOf(old.File)] = file;
-        if (result.TrashPath != null)
+        if (old == null)
+        {
+            items.Add(row);
+            inventory!.Images.Add(file);
+            view = "all"; ResetFilters(); BuildNav();
+        }
+        else
+        {
+            items[items.IndexOf(old)] = row;
+            inventory!.Images[inventory.Images.IndexOf(old.File)] = file;
+        }
+        if (old != null && result.TrashPath != null)
         {
             var saved = old.File with { FullName = result.TrashPath, Trashed = true };
             items.Add(new Row(saved));
@@ -166,7 +177,7 @@ public partial class MainWindow
         ShowDrive();
     }
 
-    async Task Install(List<(Row row, Release release)> queue, bool keep, bool pcOnly = false)
+    async Task Install(List<(Row? row, Release release)> queue, bool keep, bool pcOnly = false, string? newFolder = null)
     {
         if (Working || library == null || queue.Count == 0) return;
         var lib = library;
@@ -177,12 +188,14 @@ public partial class MainWindow
         var downloaded = new List<string>();
         bool driveFault = false;
         bool stopped = false;
+        bool usedPackage = false, usedChecksum = false;
         try
         {
             for (int ix = 0; ix < queue.Count; ix++)
             {
                 if (op.IsCancellationRequested) { stopped = true; break; }
                 var (row, release) = queue[ix];
+                var title = row?.Title ?? "MemTest86";
                 var progress = Progress($"{ix + 1} of {queue.Count}    ·    {release.Name}");
                 try
                 {
@@ -192,24 +205,29 @@ public partial class MainWindow
                     if (pcOnly)
                     {
                         downloaded.Add(await Task.Run(() => lib.DownloadToPc(download, progress, op.Token)));
-                        row.MarkDownloaded(release);
+                        usedPackage |= release.Package != null;
+                        usedChecksum |= release.Package == null;
+                        row?.MarkDownloaded(release);
                         Note($"Saved on PC    ·    {downloaded.Count} of {queue.Count}");
                         continue;
                     }
-                    var installed = await Task.Run(() => lib.Download(row.File, download, keep, progress, op.Token));
+                    string folder = row?.File.DirectoryName ?? newFolder ?? throw new InvalidOperationException("Choose a destination folder.");
+                    var installed = await Task.Run(() => lib.InstallRelease(folder, row?.File, download, keep, progress, op.Token));
                     completed.Add(installed);
+                    usedPackage |= release.Package != null;
+                    usedChecksum |= release.Package == null;
                     if (installed.Warning != null)
                     {
-                        issues.Add(row.Title + " — " + installed.Warning);
+                        issues.Add(title + " — " + installed.Warning);
                         stopped = true; break;
                     }
                     await ShowInstalled(lib, row, release, installed);
-                    Note($"Installed    ·    {completed.Count} of {queue.Count}    ·    {row.Title}");
+                    Note($"Installed    ·    {completed.Count} of {queue.Count}    ·    {title}");
                 }
                 catch (OperationCanceledException) when (op.IsCancellationRequested) { stopped = true; break; }
                 catch (Exception ex)
                 {
-                    issues.Add(row.Title + " — " + (ex is OperationCanceledException ? "The server took too long. Try again." : ex.Message));
+                    issues.Add(title + " — " + (ex is OperationCanceledException ? "The server took too long. Try again." : ex.Message));
                     if (!pcOnly)
                     {
                         try { lib.Guard(lib.Root); }
@@ -231,14 +249,17 @@ public partial class MainWindow
         else Say($"Installed {completed.Count} of {queue.Count} {(queue.Count == 1 ? "image" : "images")}.", "Ink", 15, true);
         if (downloaded.Count + completed.Count > 0)
         {
-            var verification = options.VerifyDownload ? "Publisher checksum verified" : "Download verification skipped";
+            var verification = !options.VerifyDownload ? "Download verification skipped" :
+                usedPackage ? (usedChecksum ? "Other publisher checksums verified. " : "") + "MemTest86 ZIP CRC and PC image verified" :
+                "Publisher checksum verified";
             if (!pcOnly) verification += options.VerifyCopy ? "    ·    Drive copy verified" : "    ·    Drive verification skipped";
             Say(verification, options.VerifyDownload && (pcOnly || options.VerifyCopy) ? "GoodInk" : "WarnInk", 13);
         }
         if (completed.Count > 0)
             Say(string.Join("\n", completed.Select(i => Path.GetFileName(i.Path))), "GoodInk", 13);
         foreach (var issue in issues) Say(issue, "ErrorInk", 13);
-        if (keep && completed.Count > 0) Say("The previous copies are in Trash. Empty it to free space.");
+        if (completed.Any(c => c.TrashPath != null)) Say("The previous copies are in Trash. Empty it to free space.");
+        if (usedPackage && pcOnly) Say(string.Join("\n", downloaded.Select(Path.GetFileName)), "GoodInk", 13);
         if (driveFault) Say("Check the cable and USB port. Reconnect and rescan before retrying. The queue will not restart on its own.");
         else if (stopped) Say("The queue has stopped. Completed items were kept.");
         if (Directory.Exists(lib.DownloadFolder) && (pcOnly || stopped || issues.Count > 0))

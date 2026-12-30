@@ -98,7 +98,7 @@ public partial class MainWindow
         ActionButton("Close", () => { }, "Primary");
     }
 
-    Action TransferSettings(bool downloads)
+    Action TransferSettings(bool downloads, bool memTest = false)
     {
         var panel = new StackPanel();
         var row = new DockPanel();
@@ -125,7 +125,8 @@ public partial class MainWindow
             return c;
         }
         var checkDownload = downloads ? CheckOption("Verify download", transferOptions.VerifyDownload,
-            "Check downloaded and cached PC files against the publisher’s checksum.") : null;
+            memTest ? "Check the MemTest86 ZIP CRC and compare the PC file to the extracted image. Other images use publisher checksums."
+                    : "Check downloaded and cached PC files against the publisher’s checksum.") : null;
         var checkDrive = CheckOption("Verify drive copy", transferOptions.VerifyCopy,
             "Read the saved image back from the drive and compare it to the source before replacement.");
         var hint = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) };
@@ -138,9 +139,10 @@ public partial class MainWindow
             hint.Text = (skipDownload, skipCopy) switch
             {
                 (true, true) => "Both checks are off. Corrupted images may go undetected. Consider keeping the old copy.",
-                (true, false) => "Only the drive copy is checked against the PC file. The publisher checksum is skipped.",
+                (true, false) => "Only the drive copy is checked against the PC file. Download checks are skipped.",
                 (false, true) => "No drive read-back. Write errors may go undetected.",
-                _ => downloads ? "Check the publisher’s checksum on this PC and read back the drive copy."
+                _ => memTest ? "Check the MemTest86 ZIP CRC and PC image, then read back the drive copy." :
+                     downloads ? "Check the publisher’s checksum on this PC and read back the drive copy."
                                : "Read the saved file back and compare it with the source."
             };
         }
@@ -225,11 +227,14 @@ public partial class MainWindow
             if (remote.Available)
             {
                 Field("Release file", remote.Name);
-                if (r.LastDigest != null || r.CanVerify) Field("Published " + remote.Algorithm, remote.Hash);
+                if (remote.Package == null && (r.LastDigest != null || r.CanVerify)) Field("Published " + remote.Algorithm, remote.Hash);
             }
         }
         if (r.LastDigest != null) Field("Local " + (r.LastDigest.Length == 128 ? "SHA-512" : "SHA-256"), r.LastDigest);
         if (r.Product.Site != "") Link("Open " + new Uri(r.Product.Site).Host + "  ↗", () => Site(r));
+        if (r.Product.Id is "mem" or "mem-vhd")
+            Link(r.Product.Id == "mem" ? "Get a fixed VHD for iODD…" : "Get the UEFI ISO instead…",
+                () => ChooseMemTest(r.File.DirectoryName, r.Product.Id == "mem"));
         Link("Show in Explorer  ↗", () => Explorer(r.File.FullName, true));
         Link(r.CanVerify ? "Compare with the published checksum" : "Calculate local SHA-256", () => { Dismiss(); _ = Verify(r); });
         if (r.Product.Check && checks == null) Link("Recheck this image", () => { Dismiss(); _ = CheckRows([r]); });
@@ -308,7 +313,13 @@ public partial class MainWindow
             Field("New file  ·  " + new Uri(release.Url).Host, release.Name);
             if (release.Note != "") Say(release.Note, "WarnInk", 13);
             if (r.Product.Site != "") Link("Publisher’s download page  ↗", () => Site(r));
-            Field("Published " + release.Algorithm, release.Hash);
+            if (release.Package == null) Field("Published " + release.Algorithm, release.Hash);
+            else
+            {
+                Say("PassMark provides no separate image checksum. Verification checks the ZIP and PC file.", "Muted", 13);
+                Link(release.Package.Vhd ? "Get the ISO instead…" : "Get a fixed VHD instead…",
+                    () => ChooseMemTest(r.File.DirectoryName, !release.Package.Vhd));
+            }
             selected.Add((r, new CheckBox { IsChecked = true }));
         }
         else
@@ -350,7 +361,7 @@ public partial class MainWindow
         catch (IOException ex) { Alert("Drive unavailable", ex.Message); return; }
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 4, 0, 7) }.Tone("Ink");
         Body.Children.Add(summary);
-        var applySettings = TransferSettings(true);
+        var applySettings = TransferSettings(true, rows.Any(r => r.Remote?.Package != null));
         var keep = Option("Keep previous " + (many ? "images" : "image") + " in Trash", !many);
         var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0), FontSize = 13 }.Tone("WarnInk");
         Body.Children.Add(warning);
@@ -358,10 +369,10 @@ public partial class MainWindow
         void Run(bool pc)
         {
             applySettings();
-            _ = Install(selected.Where(x => x.pick.IsChecked == true).Select(x => (x.row, x.row.Remote!)).ToList(), keep.IsChecked == true, pc);
+            _ = Install(selected.Where(x => x.pick.IsChecked == true).Select(x => ((Row?)x.row, x.row.Remote!)).ToList(), keep.IsChecked == true, pc);
         }
         var pcOnly = ActionButton("Download to PC only", () => Run(true));
-        pcOnly.ToolTip = "Save ISOs in " + library.DownloadFolder + ". Only the download check applies. No changes to the drive.";
+        pcOnly.ToolTip = "Save images in " + library.DownloadFolder + ". Only the download check applies. No changes to the drive.";
         var ok = ActionButton("Update", () => Run(false), "Primary");
         bool loading = true;
         void Update()
@@ -375,15 +386,15 @@ public partial class MainWindow
             foreach (var (r, _) in choices)
             {
                 if (!volumes.TryGetValue(r.Remote!.Url, out var bytes)) continue;
-                known++; total += bytes;
+                known++; total += r.Remote.DownloadSize ?? bytes;
                 required = Math.Max(required, extra + bytes + 32L * 1024 * 1024);
                 extra += bytes - (keep.IsChecked == true ? 0 : r.File.Length);
             }
-            string sizeText = known == count ? Library.Format(total) + " to download" : loading ? $"Checking sizes ({known} of {count})…" :
+            string sizeText = known == count ? Library.Format(total) + " download" : loading ? $"Checking sizes ({known} of {count})…" :
                 known == 0 ? "Download size unavailable" : "At least " + Library.Format(total) + " to download";
             int cached = choices.Count(x => File.Exists(library.PcFile(x.row.Remote!)));
             if (cached > 0) sizeText = $"{cached} of {count} already on PC";
-            summary.Text = sizeText + (known == count && count > 1 ? "    ·    " + Library.Format(required) + " needed at once" : "") + "    ·    " + Library.Format(free) + " free on " + library.Drive.Name[..2];
+            summary.Text = sizeText + (known == count && (count > 1 || choices.Any(x => x.row.Remote!.Package != null)) ? "    ·    " + Library.Format(required) + " needed at once" : "") + "    ·    " + Library.Format(free) + " free on " + library.Drive.Name[..2];
             if (known == count && required > free)
             {
                 warning.Text = "This selection needs " + Library.Format(required) + " free during installation. Select fewer images or free up space.";

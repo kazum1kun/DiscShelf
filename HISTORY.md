@@ -1,11 +1,12 @@
 # DiscShelf release history
 
-This Git history was reconstructed from five saved releases. The project originally lived outside version control. Individual edits between releases and their original timestamps are unavailable.
+DiscShelf 1.4 is the first release developed in Git. The earlier history was reconstructed from five saved releases. Individual edits between those releases and their original timestamps are unavailable.
 
-Each signed tag points to one imported source snapshot. The author date on each import is the timestamp of its saved executable. The committer and tag dates record when the import was made. The signatures cover the imported snapshots.
+The signed tags from `v1.0.0` through `v1.3.1` each point to an imported source snapshot. The author date on each import is the timestamp of its saved executable. The committer and tag dates record when the import was made. The signatures cover the imported snapshots.
 
 | Tag | Build date | Changes |
 | --- | --- | --- |
+| `v1.4.0` | 2026-12-30 | Added MemTest86 Free installs, fixed VHD conversion and layout checks for iODD, a UEFI ISO fallback, and independent build checks and updates for both formats. |
 | `v1.3.1` | 2026-12-30 | Added the missing logos and a coverage check for the catalog. |
 | `v1.3.0` | 2026-12-30 | Added light, dark and automatic appearance with a saved preference. |
 | `v1.2.0` | 2026-12-30 | Added pause and resume, an unlimited transfer rate, independent verification settings and list updates after each image. |

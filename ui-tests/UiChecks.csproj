@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/*.cs" Exclude="../src/App.xaml.cs"/>
+    <Compile Include="../tests/MemTestFixture.cs" Link="MemTestFixture.cs"/>
     <ApplicationDefinition Include="../src/App.xaml" Link="App.xaml"/>
     <Page Include="../src/MainWindow.xaml" Link="MainWindow.xaml"/>
     <Resource Include="../src/DiscShelf.ico" Link="DiscShelf.ico"/>

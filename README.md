@@ -1,4 +1,4 @@
-# DiscShelf 1.3.1
+# DiscShelf 1.4
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -22,12 +22,25 @@ DiscShelf saves your theme choice on this PC in `%LOCALAPPDATA%\DiscShelf\appear
 
 The scan skips the top-level backup folder, hidden and system entries, folders starting with a dot or dollar sign, and file-system links. Keep standard publisher filenames for automatic matching. Unrecognized images remain available for local operations.
 
+## MemTest86 Free
+
+1. Click **MemTest86** above the image list. Choose a format and a destination folder, then **Check release**. The drive label sets the initial choice. You can change it before downloading.
+2. For an iODD Mini, choose **Fixed VHD**. DiscShelf reads the disk image from [PassMark’s USB download](https://www.memtest86.com/download.htm) and adds a fixed VHD footer on the PC. Select **Add to drive**, then mount the file on the [iODD Mini](https://help.iodd.kr/product-reference-wiki/iodd-mini) as a removable virtual USB disk and boot in UEFI mode. DiscShelf never runs ImageUSB or formats a physical drive.
+3. For a regular USB drive or an ISO library, choose **UEFI ISO**. DiscShelf extracts the latest ISO from [PassMark’s CD/DVD page](https://www.memtest86.com/tech_booting-cd-dvd.html). PassMark offers it without support. A plain USB stick needs a compatible boot menu to start an ISO. Copying the file alone will not make the stick bootable.
+4. Choose **Download to PC only** to keep either image on the PC. **Check for updates** tracks the two formats independently. An existing ISO stays an ISO. Use **MemTest86** to add the VHD alongside it. Unmount the image before replacing it. Save any reports you need from inside the old VHD first.
+
+![MemTest86 format and folder picker](docs/memtest.png)
+
+The MemTest86 pages use stable links, and the ISO page omits the version. Each release check reads the small ZIP into memory once per installed format and inspects the embedded Free edition version and build. Saving a new file requires confirmation. DiscShelf names it `memtest86-<major>.<minor>.<build>.vhd` or `.iso`. Names without a version, such as `memtest86-iso.iso`, get individual review. Memtest86+ is a separate project.
+
+DiscShelf reserves space for the fixed VHD before copying. On a volume labeled **iodd** it checks whether the file occupies one continuous run before installing it. If Windows cannot confirm this, the old image stays in place and the PC copy remains available. Try the Upload option in [iODD VHD Tool++](https://help.iodd.kr/product-reference-wiki/vhd-tool-plus-plus) or select the ISO.
+
 ## What the status means
 
 | Status | What you can do |
 | --- | --- |
 | Update | Review a newer matching release and its source. This image is eligible for a batch. |
-| Current | The filename matches the published version. Open the row and compare checksums to verify the actual bytes. |
+| Current | The filename matches the release. Open the row to compare checksums when a publisher checksum is available. |
 | Review | Check a possible edition transition or a release that needs a local replacement. |
 | Compare or Different | A stable filename can be reused. Compare the checksum or review a known difference in size or content. A difference alone does not establish which file is newer. |
 | Same release | The release identifier matches. The check may exclude monthly media refreshes. |
@@ -37,16 +50,16 @@ The scan skips the top-level backup folder, hidden and system entries, folders s
 
 ## Updating and undoing changes
 
-**Download to PC only** saves each ISO under **%LOCALAPPDATA%\DiscShelf\Downloads** in a folder named using the publisher checksum. The row shows **On PC** as each download finishes. The drive version stays unchanged. You can open the downloads folder from the completion screen. Plan enough free PC space for the entire selection.
+**Download to PC only** saves each image under **%LOCALAPPDATA%\DiscShelf\Downloads**. Its subfolder uses the publisher checksum or, for MemTest86, the ZIP’s SHA-256 hash. Existing rows show **On PC** as downloads finish. The drive stays unchanged. Open the downloads folder from the completion screen. Plan enough free PC space for the expanded images.
 
-**Update drive** downloads on the PC first, then copies to the destination. Allow space on the PC for at least one ISO. DiscShelf reuses matching downloads from earlier transfers. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
+**Update drive** downloads on the PC first, then copies to the destination. Allow space on the PC for at least one full image. DiscShelf reuses matching downloads from earlier transfers. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
 
 ### Transfer controls
 
 Choose settings in the update, add or replace dialog. Starting a transfer remembers them until you close the app. Each launch starts at 12 MiB/s with both verification options enabled.
 
 - **Drive speed limit** applies to drive reads and writes. Choose 6, 12, 24 or 48 MiB/s, or **Unlimited** to remove the app's speed cap. Network downloads are always uncapped.
-- **Verify download** checks the PC file against the publisher's SHA-256 or SHA-512 checksum, including when reusing a cached file. Turn it off to skip download hashing and the full PC read-back.
+- **Verify download** checks the PC file against the publisher's SHA-256 or SHA-512 checksum, including when reusing a cached file. For MemTest86, DiscShelf checks the ZIP entry’s CRC and compares the PC file to a SHA-256 hash calculated during extraction or conversion. These checks detect corruption. PassMark provides no separate image checksum on these pages. Turn this setting off to skip the full verification and PC read-back.
 - **Verify drive copy** reads the staged file back from the drive and compares it with the source. Turn it off to skip the extra full drive read. An optional checksum you enter for a local file is always checked. Leave the field blank if you don't want to compare against an expected value.
 - **Pause** stops after the current I/O operation and holds the queue. **Resume** continues the active job. A pause keeps the files open. Leave the drive connected and the app running. A server can close an idle download connection during a long pause. If that happens, retry the image.
 - **Cancel** works while paused. It stops before the next installation. An installation already committing its final file moves finishes safely. Completed images stay installed.
@@ -55,7 +68,7 @@ Skipping checks can let damaged files go unnoticed. With both checks off, DiscSh
 
 If a drive disappears or remounts, the queue stops. Check the cable, port and power, then reconnect and choose **Rescan drive**. Check the current and previous files in the library and Trash before retrying. Try a single small image first and leave **Keep previous image in Trash** checked. Stop writes if the problem returns. See [iODD troubleshooting](https://help.iodd.kr/troubleshooting/error-messages) for connection and power guidance.
 
-Automatic release matching still requires a listed checksum from the publisher or distribution mirror over HTTPS. DiscShelf stages and flushes the image on the same volume before replacement. It checks for filename collisions and changes to the selected file or volume. DiscShelf does not verify PGP signatures. You can independently check signatures before using **Replace from file**.
+Other automatic downloads require a listed checksum from the publisher or distribution mirror over HTTPS. DiscShelf stages and flushes the image on the same volume before replacement. It checks for filename collisions and changes to the selected file or volume. DiscShelf does not verify PGP signatures. You can independently check signatures before using **Replace from file**.
 
 Individual updates and local replacements default to keeping the previous file. In a batch, the previous image is permanently removed after installation unless you check **Keep previous images in Trash**. Kept copies take space. Leave enough free space for the entire next download.
 
@@ -85,7 +98,13 @@ Default tests run offline on disposable files under `work`. The WPF tests run of
 dotnet run --project .\tests\Checks.csproj -c Release -- --live-test
 ```
 
-Product patterns live in `src/Catalog.cs`, release checks in `src/Feeds.cs` and file operations in `src/Library.cs`. The remaining files implement the WPF interface.
+To test both current PassMark packages, use the optional live check below. It leaves the generated files under `work/memtest-*/library` for inspection. Allow about 1 GiB of free space on a local drive.
+
+```powershell
+dotnet run --project .\tests\Checks.csproj -c Release -- --memtest-live
+```
+
+Product patterns live in `src/Catalog.cs`, release checks in `src/Feeds.cs` and file operations in `src/Library*.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
 
 ## Artwork
 

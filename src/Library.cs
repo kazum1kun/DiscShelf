@@ -302,13 +302,16 @@ public sealed partial class Library
         {
             string? sent, readback = null;
             long bytes;
-            // Keep only a single bounded write in flight. Never reserve the entire image on USB.
+            // Reserve space for MemTest86 VHDs so Windows can allocate a single run
+            // for iODD. Actual writes still use one bounded block at a time.
+            bool memTestVhd = Catalog.Identify(name).Id == "mem-vhd";
             var options = new FileStreamOptions
             {
                 Mode = FileMode.CreateNew,
                 Access = FileAccess.ReadWrite,
                 Share = FileShare.None,
                 BufferSize = 65536,
+                PreallocationSize = memTestVhd ? length : 0,
                 Options = FileOptions.Asynchronous | FileOptions.SequentialScan | FileOptions.WriteThrough
             };
             await using (var output = new FileStream(temp, options))
@@ -331,6 +334,8 @@ public sealed partial class Library
             }
             await Pause.WaitAsync(ct);
             Guard(Path.GetDirectoryName(temp)!);
+            if (memTestVhd && MemTestPackage.PreferVhd(Label))
+                EnsureContiguous(temp);
             dest = Destination(folder, name, old);
             var archive = old != null ? ArchivePath(old) : null;
             var staged = DiskFile.Read(temp);

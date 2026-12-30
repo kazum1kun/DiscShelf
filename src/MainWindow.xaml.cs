@@ -99,7 +99,7 @@ public partial class MainWindow : Window
     void Controls()
     {
         bool online = library != null;
-        Add.IsEnabled = online && !Working;
+        Add.IsEnabled = MemTestButton.IsEnabled = online && !Working;
         Browse.IsEnabled = Rescan.IsEnabled = !Working;
         Open.IsEnabled = online;
         Check.IsEnabled = online && !Working;
@@ -147,7 +147,7 @@ public partial class MainWindow : Window
         Controls();
         foreach (var row in rows) row.Set();
         Refresh();
-        var feeds = new Feeds(ct);
+        var feeds = new Feeds(ct, memClient: library.Client);
         int done = 0;
         Note($"Checking releases    ·    0 of {rows.Length}");
         using var gate = new SemaphoreSlim(6);
@@ -157,10 +157,13 @@ public partial class MainWindow : Window
             try
             {
                 var release = await Task.Run(() => feeds.Check(row.Product, row.File.Name), ct);
-                if (!ct.IsCancellationRequested) row.Set(release);
+                // A foreground MemTest86 check may have populated the row while
+                // this older background check was waiting for the publisher.
+                if (!ct.IsCancellationRequested && row.State == Mode.Pending) row.Set(release);
             }
             catch (Exception e) when (!ct.IsCancellationRequested)
             {
+                if (row.State != Mode.Pending) return;
                 row.Set(null, e is InvalidOperationException or KeyNotFoundException ? "This edition is missing from the release list. Visit the publisher to check it manually." : e.Message);
             }
             finally
@@ -205,7 +208,7 @@ public partial class MainWindow : Window
                 var total = d.TotalSize;
                 DriveName.Text = library.Display;
                 DriveName.ToolTip = library.Root;
-                Title = "DiscShelf 1.3.1   ·   " + library.Root;
+                Title = "DiscShelf 1.4   ·   " + library.Root;
                 DriveDot.Fill = Paint("#6CE2C5");
                 Space.Text = $"{free / 1073741824d:0.#} of {total / 1073741824d:0.#} GiB free";
                 Space.ToolTip = Library.Format(free) + " free of " + Library.Format(total);
@@ -289,7 +292,7 @@ public partial class MainWindow : Window
         FilterName.Text = filter;
         Filter.Visibility = Visible(!trash);
         RemoteSort.Content = trash ? "Original folder" : "Latest";
-        Add.Visibility = Visible(!trash);
+        Add.Visibility = MemTestButton.Visibility = Visible(!trash);
         string q = Search.Text.Trim();
         var matches = items.Where(i => InView(i, view) && (filter == "All statuses" || filter == i.Status) &&
             (q.Length == 0 || $"{i.Title} {i.Detail} {i.File.Name} {i.File.Folder} {i.Local} {i.Latest}".Contains(q, StringComparison.CurrentCultureIgnoreCase))).ToList();

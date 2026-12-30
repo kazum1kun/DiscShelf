@@ -18,6 +18,11 @@ public sealed partial class Library
 
     public string PcFile(Release r)
     {
+        if (r.Package is { } pack)
+        {
+            if (!pack.Matches(r)) throw new InvalidDataException("MemTest86 package details changed.");
+            return Path.Combine(DownloadFolder, pack.Key[..24], pack.Name);
+        }
         if (!r.Available || !Regex.IsMatch(r.Hash, @"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z") ||
             !Regex.IsMatch(r.Name, @"\A[a-zA-Z0-9][a-zA-Z0-9_+.-]{1,190}\.iso\z"))
             throw new InvalidDataException("The selected release has no usable checksum or filename.");
@@ -37,7 +42,10 @@ public sealed partial class Library
     }
 
     // This stage never opens a source or destination file on the removable drive.
-    public async Task<string> DownloadToPc(Release r, IProgress<Meter> progress, CancellationToken ct)
+    public async Task<string> DownloadToPc(Release r, IProgress<Meter> progress, CancellationToken ct) =>
+        (await PreparePc(r, progress, ct)).Path;
+
+    async Task<(string Path, string? Hash)> PreparePc(Release r, IProgress<Meter> progress, CancellationToken ct)
     {
         await Pause.WaitAsync(ct);
         bool verify = Options.VerifyDownload;
@@ -48,24 +56,59 @@ public sealed partial class Library
             throw new IOException("The PC cache must be on an internal drive. Check the local application data location.");
         CheckLocalPath(folder);
         var algorithm = r.Hash.Length == 128 ? HashAlgorithmName.SHA512 : HashAlgorithmName.SHA256;
-        async Task VerifyPc(FileStream input)
+        async Task VerifyPc(FileStream input, string? expected)
         {
             await Pause.WaitAsync(ct);
             if (input.Length < 1_048_576 || (r.Size is > 0 && input.Length != r.Size))
                 throw new InvalidDataException("The download size is wrong. Move the cached file out of the download folder and retry.");
             ValidateSignature(input, r.Name);
+            r.Package?.CheckLayout(input);
             if (!verify) return;
             input.Position = 0;
             var (digest, count) = await Pump(input, null, input.Length, algorithm, "Verifying PC copy", progress, ct, pc);
-            if (input.Length != count || !Same(digest, r.Hash))
+            if (input.Length != count || expected == null || !Same(digest, expected))
                 throw new InvalidDataException("The copy on this PC failed verification. Move the file out of the download folder and try again.");
         }
         if (File.Exists(ready))
         {
             if (File.GetAttributes(ready).HasFlag(FileAttributes.ReparsePoint)) throw new IOException("Unexpected link in the PC cache.");
             await using var saved = OpenRead(ready);
-            await VerifyPc(saved);
-            return ready;
+            string? expected = r.Package != null && verify ? await r.Package.Expand(null, true, Pause, progress, ct) : r.Hash;
+            await VerifyPc(saved, expected);
+            return (ready, verify ? expected : null);
+        }
+        if (r.Package is { } package)
+        {
+            CheckPcSpace(pc, package.Length);
+            Directory.CreateDirectory(folder);
+            CheckLocalPath(folder);
+            string part = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".part");
+            bool created = false;
+            try
+            {
+                string? digest;
+                await using (var output = new FileStream(part, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
+                    128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan))
+                {
+                    created = true;
+                    digest = await package.Expand(output, verify, Pause, progress, ct);
+                    output.Flush(true);
+                    await VerifyPc(output, digest);
+                }
+                await Pause.WaitAsync(ct);
+                CheckLocalPath(folder);
+                File.Move(part, ready);
+                created = false;
+                return (ready, digest);
+            }
+            finally
+            {
+                if (created)
+                {
+                    try { CheckLocalPath(folder); File.Delete(part); }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                }
+            }
         }
 
         await Pause.WaitAsync(ct);
@@ -98,13 +141,13 @@ public sealed partial class Library
                 if (verify && !Same(sent, r.Hash))
                     throw new InvalidDataException("The download failed its published checksum. No library image was changed.");
                 output.Flush(true);
-                await VerifyPc(output);
+                await VerifyPc(output, r.Hash);
             }
             await Pause.WaitAsync(ct);
             CheckLocalPath(folder);
             File.Move(temp, ready);
             own = false;
-            return ready;
+            return (ready, verify ? r.Hash : null);
         }
         finally
         {
@@ -116,24 +159,27 @@ public sealed partial class Library
         }
     }
 
-    public async Task<Installed> Download(DiskFile old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct)
+    public Task<Installed> Download(DiskFile old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct) =>
+        InstallRelease(old.DirectoryName, old, r, keep, progress, ct);
+
+    internal async Task<Installed> InstallRelease(string folder, DiskFile? old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct)
     {
         await Pause.WaitAsync(ct);
-        if (!old.Product.Matcher.IsMatch(r.Name) || old.Product.Id == "other")
+        if (old == null ? r.Package == null : !old.Product.Matcher.IsMatch(r.Name) || old.Product.Id == "other")
             throw new InvalidDataException("This edition requires manual replacement.");
-        Destination(old.DirectoryName, r.Name, old);
-        var file = await DownloadToPc(r, progress, ct);
+        Destination(folder, r.Name, old);
+        var (file, digest) = await PreparePc(r, progress, ct);
         var saved = DiskFile.Read(file);
         await Pause.WaitAsync(ct);
-        Guard(old.DirectoryName);
+        Guard(folder);
         saved.Check();
-        var expected = Options.VerifyDownload && Options.VerifyCopy ? r.Hash : null;
-        var result = await Import(file, old.DirectoryName, old, expected, keep, progress, ct);
+        var expected = Options.VerifyDownload && Options.VerifyCopy ? digest : null;
+        var result = await Import(file, folder, old, expected, keep, progress, ct);
         // A drive read-back by itself only compares the copy with the PC file.
-        if (!Options.VerifyDownload) result = result with { Digest = null };
+        if (!Options.VerifyDownload || r.Package != null) result = result with { Digest = null };
         // Retain the download on any failure, including loss of the drive after commit.
         if (result.Warning != null) return result;
-        Guard(old.DirectoryName);
+        Guard(folder);
         try
         {
             CheckLocalPath(saved.DirectoryName);

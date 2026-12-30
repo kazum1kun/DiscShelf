@@ -76,7 +76,8 @@ public static class Catalog
         new("gp","GParted Live","Live · amd64", @"gparted-live-(?<v>[\d.]+-\d+)-amd64\.iso","https://gparted.org/download.php","gparted"),
         new("grml","Grml","Full · amd64", @"grml-full-(?<v>\d{4}\.\d+)-amd64\.iso","https://grml.org/download/","grml"),
         new("macrium","Macrium Rescue","Custom rescue media", @"MacriumRescue[._-]*(?<v>[\d_]+)?\.iso","https://www.macrium.com/","macrium",false),
-        new("mem","MemTest86","Memory diagnostic", @"memtest86-(?<v>[\d.]+)\.iso","https://www.memtest86.com/download.htm","memtest86",false),
+        new("mem","MemTest86","Free · UEFI ISO", @"memtest86(?:-iso)?(?:-v?(?<v>\d{1,4}(?:\.\d{1,6}){0,3}))?\.iso",MemTestPackage.IsoPage,"memtest86"),
+        new("mem-vhd","MemTest86","Free · Fixed VHD", @"memtest86(?:-usb)?(?:-v?(?<v>\d{1,4}(?:\.\d{1,6}){0,3}))?\.vhd",MemTestPackage.UsbPage,"memtest86"),
         new("rescue","SystemRescue","Live · amd64", @"systemrescue-(?<v>[\d.]+)-amd64\.iso","https://www.system-rescue.org/Download/","systemrescue"),
         new("w11","Windows 11","Consumer editions · x64", @"(?:en-us_windows_11_consumer_editions_version_|Win11_)(?<v>\d{2}h\d)(?:_.*)?\.iso",MS+"windows11","windows"),
         new("w10","Windows 10","Consumer editions · x64", @"(?:en-us_windows_10_consumer_editions_version_|Win10_)(?<v>\d{2}h\d)(?:_.*)?\.iso",MS+"windows10ISO","windows"),
@@ -105,6 +106,7 @@ public static class Catalog
 
     public static string Pretty(Product p, string v) => p.Id switch
     {
+        "mem" or "mem-vhd" when v.Count(ch => ch == '.') == 2 => v[..v.LastIndexOf('.')] + " b" + v[(v.LastIndexOf('.') + 1)..],
         "gentoo" when v.Length >= 8 => v[..4] + "." + v[4..6] + "." + v[6..8],
         "tw" or "artix" or "void" when v.Length == 8 => v[..4] + "." + v[4..6] + "." + v[6..],
         "cach" when v.Length == 6 => "20" + v[..2] + "." + v[2..4] + "." + v[4..],

@@ -7,6 +7,6 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/Catalog.cs;../src/Feeds.cs;../src/Library*.cs" />
+    <Compile Include="../src/Catalog.cs;../src/Feeds.cs;../src/Library*.cs;../src/MemTestPackage.cs;../src/FixedVhd.cs" />
   </ItemGroup>
 </Project>

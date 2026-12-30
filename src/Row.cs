@@ -33,7 +33,7 @@ public sealed class Row : INotifyPropertyChanged
     public bool Bulk => State == Mode.Update && Remote is { Available: true, SingleOnly: false };
     public bool CanInstall => IsUpdate || State == Mode.Compare;
     public bool Review => State is Mode.Review or Mode.Compare or Mode.Error or Mode.Different;
-    public bool CanVerify => Remote?.Available == true && (Product.Id.StartsWith("baz") || File.Version == Remote.Version);
+    public bool CanVerify => Remote is { Available: true, Package: null } && (Product.Id.StartsWith("baz") || File.Version == Remote.Version);
     public string Status => State switch
     {
         Mode.Pending => "Checking",
@@ -53,6 +53,7 @@ public sealed class Row : INotifyPropertyChanged
     {
         Mode.Pending => "Contacting the publisher…",
         Mode.Update => "Review and update to " + Latest + ". " + Remote?.Note,
+        Mode.Current when Remote?.Package != null => "The filename matches the latest MemTest86 Free build. PassMark provides no separate checksum for this image.",
         Mode.Current when LastDigest != null => "Verified against the published checksum.",
         Mode.Current => "The filename matches the latest version. Open details to verify the file.",
         Mode.Different => "The file differs from the published image. Review before replacing.",
@@ -102,6 +103,7 @@ public sealed class Row : INotifyPropertyChanged
         else if (!Product.Check) State = Mode.Manual;
         else if (error != null) State = Mode.Error;
         else if (remote == null) State = Mode.Pending;
+        else if (remote.Package != null && File.Version == "") State = Mode.Review;
         else if (Product.Id.StartsWith("baz"))
         {
             State = LastDigest != null ? (LastDigest == remote.Hash ? Mode.Current : Mode.Different) :
@@ -112,7 +114,8 @@ public sealed class Row : INotifyPropertyChanged
             int cmp = Catalog.Compare(remote.Version, File.Version);
             State = cmp > 0 ? (remote.Available && !remote.SingleOnly ? Mode.Update : Mode.Review) :
                 cmp < 0 ? Mode.Ahead : remote.Available ? Mode.Current : Mode.Site;
-            if (cmp == 0 && LastDigest != null && remote.Available && LastDigest != remote.Hash) State = Mode.Different;
+            if (cmp == 0 && remote.Available && (remote.Package != null
+                ? remote.Size != File.Length : LastDigest != null && LastDigest != remote.Hash)) State = Mode.Different;
         }
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
     }

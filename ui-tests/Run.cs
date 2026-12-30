@@ -153,6 +153,10 @@ public partial class MainWindow
                 await Capture("light13");
                 DarkTheme.IsChecked=true;
                 await Capture("dark13");
+                inventory = new Inventory([], [@"K:\Utilities"], 0);
+                ChooseMemTest(@"K:\Utilities", true);
+                await Capture("memtest14");
+                Dismiss();
                 var originalHeight = Height;
                 Height = 1100;
                 items = [
@@ -165,7 +169,7 @@ public partial class MainWindow
                     Example("gparted-live-1.8.1-6-amd64.iso",0.6,"1.8.1-6","Utilities"),
                     Example("grml-full-2026.09-amd64.iso",1.1,"2026.12","Utilities"),
                     Example("MacriumRescue._10_0_8843.iso",0.99,"","Utilities"),
-                    Example("memtest86-11.7.iso",0.02,"","Utilities"),
+                    Example("memtest86-11.7.iso",0.25,"12.0.1010","Utilities"),
                     Example("MX-25.2_Xfce_ahs_x64.iso",2.99,"25.4"),
                     Example("systemrescue-13.02-amd64.iso",1.2,"13.02","Utilities")
                 ];
@@ -288,6 +292,67 @@ public partial class MainWindow
             await Until(()=>!Working && Shade.Visibility==Visibility.Visible);
             Test(!File.Exists(Path.Combine(folder,"sample.img")) && !items.Any(r=>r.File.Partial) &&
                 !library.Pause.Paused && DialogTitle.Text=="Copy not completed","Cancel while paused cleans temporary copy");
+            Dismiss();
+            var packages = new MemTestFixture();
+            using var packageClient = new HttpClient(packages);
+            string memFolder = Directory.CreateDirectory(Path.Combine(root, "Utility")).FullName;
+            library = new Library(memFolder, () => "test-volume") { Client=packageClient, DownloadFolder=Path.Combine(root,"MemPC") };
+            transferOptions = new TransferOptions(0);
+            inventory = library.Scan();
+            items = [];
+            BuildNav(); ShowDrive(); Refresh(); Controls(); Ready();
+            Click(MemTestButton);
+            var format=Body.Children.OfType<ComboBox>().First();
+            Test(format.SelectedIndex==(MemTestPackage.PreferVhd(library.Label)?0:1),
+                "MemTest86 picker defaults to the appropriate drive format");
+            format.SelectedIndex=1;
+            Test(Summary().Contains("ordinary USB stick"), "ISO fallback explains boot requirements");
+            Run("Check release");
+            await Until(()=>DialogTitle.Text.Contains("UEFI ISO"));
+            await Capture("memIsoReview");
+            Run("Add to drive");
+            await Until(()=>!Working && DialogTitle.Text=="Update complete");
+            Test(items.Single().File.Name=="memtest86-12.0.1008.iso" && !items[0].CanVerify &&
+                Summary().Contains("ZIP CRC") && !Summary().Contains("Publisher checksum"), "Install latest ISO and report local verification");
+            Dismiss();
+            ChooseMemTest(memFolder, true);
+            Run("Check release");
+            await Until(()=>DialogTitle.Text.Contains("Fixed VHD"));
+            Run("Download to PC only");
+            await Until(()=>!Working && DialogTitle.Text=="PC download report");
+            Test(items.Count==1 && Directory.GetFiles(library.DownloadFolder, "*.vhd", SearchOption.AllDirectories).Length==1,
+                "PC-only creates a fixed VHD and preserves the drive");
+            Dismiss();
+            ChooseMemTest(memFolder, true);
+            Run("Check release");
+            await Until(()=>DialogTitle.Text.Contains("Fixed VHD"));
+            Run("Add to drive");
+            await Until(()=>!Working && DialogTitle.Text=="Update complete");
+            Test(items.Count==2 && items.All(i=>i.State==Mode.Current), "VHD and ISO appear together in the live library");
+            Dismiss();
+            var fixedRow = items.Single(i => i.Product.Id == "mem-vhd");
+            Row CheckDisk(string name, long length)
+            {
+                var probe = new Row(fixedRow.File with { Name = name, Length = length });
+                probe.Set(fixedRow.Remote);
+                return probe;
+            }
+            var damaged = CheckDisk(fixedRow.File.Name, 1024);
+            var unknown = CheckDisk("memtest86-usb.vhd", fixedRow.File.Length);
+            var ahead = CheckDisk("memtest86-12.0.9999.vhd", fixedRow.File.Length);
+            Test(damaged.State == Mode.Different && damaged.CanInstall && !damaged.Bulk, "Review a matching build with an unexpected file length");
+            Test(unknown.State == Mode.Review && unknown.CanInstall && !unknown.Bulk, "Unversioned MemTest86 images require individual review");
+            Test(ahead.State == Mode.Ahead && !ahead.CanInstall, "Do not downgrade a newer MemTest86 build");
+            packages.UsbBuild="1011";
+            await CheckRows(items);
+            Test(BulkRows().Count==1 && BulkRows().Single().Product.Id=="mem-vhd", "Automatic checks detect a newer USB build independently");
+            ReviewUpdates(BulkRows());
+            await Capture("memUpdate");
+            Run("Update drive");
+            await Until(()=>!Working && DialogTitle.Text=="Update complete");
+            Test(items.Count(r=>r.File.Trashed)==1 && items.Any(r=>r.File.Name=="memtest86-12.0.1011.vhd" && r.State==Mode.Current)
+                && items.Any(r=>r.File.Name=="memtest86-12.0.1008.iso" && !r.File.Trashed),
+                "One-click VHD update preserves the ISO and saves the previous VHD");
             Dismiss();
             var restored = new MainWindow(appearanceFile, () => false);
             Test(restored.DarkTheme.IsChecked==true && Palette.Dark && restored.CanvasRoot.Background==Palette.Get("Canvas"),

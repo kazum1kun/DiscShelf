@@ -6,7 +6,9 @@ namespace DiscShelf;
 
 public sealed record Release(string Version, string Name, string Url, string Hash, string Note = "", bool SingleOnly = false, long? Size = null)
 {
-    public bool Available => Url != "" && Hash != "" && Name != "";
+    internal MemTestPackage? Package { get; init; }
+    public bool Available => Url != "" && (Hash != "" || Package != null) && Name != "";
+    public long? DownloadSize => Package?.ZipLength ?? Size;
     public string Algorithm => Hash.Length == 128 ? "SHA-512" : "SHA-256";
 }
 
@@ -25,7 +27,7 @@ public static class Web
             MaxAutomaticRedirections = 8
         })
         { Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = 5_000_000 };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.3.1 (Windows; ISO library manager)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.4 (Windows; ISO library manager)");
         return client;
     }
 
@@ -71,8 +73,11 @@ public static class Web
 }
 
 // Cache only for the duration of one check. Versions and checksums always come from live sources.
-public sealed class Feeds(CancellationToken token, Func<string, CancellationToken, Task<string>>? fetch = null)
+public sealed class Feeds(CancellationToken token, Func<string, CancellationToken, Task<string>>? fetch = null, HttpClient? memClient = null)
 {
+    readonly ConcurrentDictionary<bool, Lazy<Task<Release>>> packages = new();
+    internal Task<Release> MemTest(bool vhd) => packages.GetOrAdd(vhd,
+        format => new Lazy<Task<Release>>(() => MemTestPackage.Fetch(format, memClient ?? Web.Http, token))).Value;
     readonly ConcurrentDictionary<string, Lazy<Task<string>>> cache = new();
     Task<string> Get(string url) => cache.GetOrAdd(url, key => new Lazy<Task<string>>(
         () => (fetch ?? Web.Read)(key, token))).Value;
@@ -141,6 +146,9 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
         }
         switch (id)
         {
+            case "mem":
+            case "mem-vhd":
+                return await MemTest(id == "mem-vhd");
             case "alma":
                 return await List("https://repo.almalinux.org/almalinux/" + v.Split('.')[0] + "/isos/x86_64/", "CHECKSUM", "Tracks the installed major release.");
             case "alpine":
