@@ -1,0 +1,21 @@
+# .NET and local development
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+TestResults/
+/publish/
+/artifacts/
+
+# Temporary test libraries and local media
+/work/
+.DiscShelf/
+*.[iI][sS][oO]
+*.[iI][mM][gG]
+*.[vV][hH][dD]
+*.[vV][hH][dD][xX]
+*.part
+*.etl

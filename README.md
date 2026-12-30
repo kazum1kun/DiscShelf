@@ -2,6 +2,10 @@
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
+[Build and test](#rebuilding) · [Release history](HISTORY.md) · [Quick guide](docs/guide.html)
+
+![DiscShelf displaying a sample disk image library in dark mode](docs/library.png)
+
 ## Appearance
 
 Choose **Auto**, **Light** or **Dark** below **Trash** in the sidebar. **Auto** is the default and follows the Windows app theme, including changes while DiscShelf is running. The other two options keep the selected appearance regardless of the Windows setting. You can switch during a transfer without changing its progress or pause state.
