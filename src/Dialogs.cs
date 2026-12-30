@@ -14,6 +14,7 @@ public partial class MainWindow
     readonly Dictionary<string, long> volumes = new();
     void ShowDialog(string title, double width = 530)
     {
+        onBrowserReturn=null;
         previewSizes?.Cancel();
         DialogTitle.Text = title;
         Dialog.Width = width;
@@ -25,6 +26,7 @@ public partial class MainWindow
     }
     void Dismiss()
     {
+        onBrowserReturn=null;
         previewSizes?.Cancel();
         Shade.Visibility = Visibility.Collapsed;
         Shell.IsEnabled = true;
@@ -263,7 +265,7 @@ public partial class MainWindow
             }
             if (remote.Windows is { } win)
             {
-                Link("Massgrave media catalog  ↗", () => OpenWeb(win.CatalogPage));
+                Link("Massgrave media catalog  ↗", () => OpenWeb(remote.Name=="" ? win.CatalogPage : win.Listing(remote.Name)));
                 if (win.Reference != "") Link("Check file details on files.rg-adguard.net  ↗", () => OpenWeb(win.Reference));
                 if (!remote.Available && win.FilePage != "") Link("Open the listed download page  ↗", () => OpenWeb(win.FilePage));
                 if (r.State == Mode.Current) Link("Download this Windows ISO to PC…", () => ReviewWindows(r));
@@ -349,6 +351,7 @@ public partial class MainWindow
         CheckBox? confirm=null;
         var reviewed=rows[0].Remote;
         var selected = new List<(Row row, CheckBox pick)>();
+        var windowsSources = new Dictionary<Row,WindowsLinkBox>();
         if (!many)
         {
             var r = rows[0]; var release = r.Remote!;
@@ -391,14 +394,42 @@ public partial class MainWindow
                 var description = new StackPanel();
                 description.Children.Add(new TextBlock { Text = row.Title + "   ·   " + row.Detail, FontSize = 13,
                     TextTrimming = TextTrimming.CharacterEllipsis });
+                var choice = new DockPanel();
+                WindowsLinkBox? picker=null;
                 if (row.Remote.Windows != null)
                 {
-                    var source = new Uri(row.Remote.Url).Host;
-                    if (SharesWindowsTarget(row, row.Remote)) source += "   ·   Other copies will be kept";
-                    description.Children.Add(new TextBlock { Text = source, FontSize = 12, TextWrapping = TextWrapping.Wrap }.Tone("Muted"));
+                    var release=row.Remote;
+                    bool cached=File.Exists(library.PcFile(release));
+                    var suffix=SharesWindowsTarget(row,release) ? "   ·   Other copies will be kept" : "";
+                    var caption=new TextBlock { Text=(cached ? "Saved on PC" : new Uri(release.Url).Host)+suffix,
+                        FontSize=12, TextWrapping=TextWrapping.Wrap }.Tone("Muted");
+                    description.Children.Add(caption);
+                    if (!cached)
+                    {
+                        picker=new WindowsLinkBox(this,release) { Visibility=Visibility.Collapsed, Margin=new Thickness(24,4,4,6) };
+                        picker.Children.Insert(0,new TextBlock { Text=release.Name,FontSize=12,TextWrapping=TextWrapping.Wrap,
+                            Margin=new Thickness(0,0,0,6) }.Tone("Muted"));
+                        windowsSources.Add(row,picker);
+                        var change=new Button { Content="Change source",Style=(Style)FindResource("Plain"),FontSize=12,
+                            Padding=new Thickness(8,4,5,4),VerticalAlignment=VerticalAlignment.Center }.Tone("Teal");
+                        DockPanel.SetDock(change,Dock.Right);
+                        choice.Children.Add(change);
+                        change.Click+=(_,_)=>{
+                            bool expand=picker.Visibility==Visibility.Collapsed;
+                            change.Content=expand ? "Hide options" : "Change source";
+                            picker.Visibility=Visible(expand);
+                            if(expand) { picker.UpdateLayout(); picker.BringIntoView(); }
+                        };
+                        picker.Changed+=()=>caption.Text=(!picker.Ready ? "Link needed" :
+                            new Uri(picker.Url ?? release.Url).IdnHost)+suffix;
+                        check.Unchecked+=(_,_)=>picker.IsEnabled=false;
+                        check.Checked+=(_,_)=>picker.IsEnabled=true;
+                    }
                 }
                 line.Children.Add(description);
-                check.Content = line; list.Children.Add(check); selected.Add((row, check));
+                check.Content = line; choice.Children.Add(check); list.Children.Add(choice);
+                if (picker!=null) list.Children.Add(picker);
+                selected.Add((row, check));
             }
             var listFrame = new Border
             {
@@ -406,7 +437,7 @@ public partial class MainWindow
                 CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(9, 4, 2, 4),
                 Margin = new Thickness(0, 5, 0, 9),
-                Child = new ScrollViewer { MaxHeight = 210, Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
+                Child = new ScrollViewer { MaxHeight = windows ? 270 : 210, Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
             };
             listFrame.SetResourceReference(Border.BorderBrushProperty, "Line");
             Body.Children.Add(listFrame);
@@ -429,8 +460,11 @@ public partial class MainWindow
         {
             if (confirm!=null && (confirm.IsChecked!=true || rows[0].Remote!=reviewed)) return;
             applySettings();
-            _ = Install(selected.Where(x => x.pick.IsChecked == true).Select(x => ((Row?)x.row,
-                x.row.Remote! with { Accepted=confirm?.IsChecked==true })).ToList(), keep.IsChecked == true, pc);
+            var chosen=selected.Where(x => x.pick.IsChecked == true).Select(x=>x.row).ToList();
+            var links=chosen.Where(row=>windowsSources.GetValueOrDefault(row)?.Url!=null)
+                .ToDictionary(row=>row,row=>windowsSources[row].Url!);
+            _ = Install(chosen.Select(row => ((Row?)row,
+                row.Remote! with { Accepted=confirm?.IsChecked==true })).ToList(), keep.IsChecked == true, pc, windowsLinks:links);
         }
         var pcOnly = ActionButton("Download to PC only", () => Run(true));
         pcOnly.ToolTip = "Save images in " + library.DownloadFolder + ". Only the download check applies. No changes to the drive.";
@@ -440,7 +474,8 @@ public partial class MainWindow
         {
             var choices = selected.Where(s => s.pick.IsChecked == true).ToList();
             int count = choices.Count;
-            ok.IsEnabled = pcOnly.IsEnabled = count > 0 && (confirm==null || confirm.IsChecked==true);
+            ok.IsEnabled = pcOnly.IsEnabled = count > 0 && (confirm==null || confirm.IsChecked==true) &&
+                choices.All(x=>windowsSources.GetValueOrDefault(x.row)?.Ready!=false);
             ok.Content = many ? $"Update {count}" : "Update drive";
             long total = 0, extra = 0, required = 0;
             int known = 0;
@@ -476,6 +511,7 @@ public partial class MainWindow
                     "After installation, DiscShelf permanently removes the selected originals. Download to PC only leaves the drive untouched.";
         }
         foreach (var (_, box) in selected) { box.Checked += (_, _) => Update(); box.Unchecked += (_, _) => Update(); }
+        foreach(var picker in windowsSources.Values) picker.Changed+=Update;
         keep.Click += (_, _) => Update();
         if (confirm!=null) { confirm.Checked+=(_,_)=>Update(); confirm.Unchecked+=(_,_)=>Update(); }
         foreach (var r in rows) if (r.Remote?.Size is long bytes) volumes[r.Remote.Url] = bytes;

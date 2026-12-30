@@ -1,4 +1,4 @@
-# DiscShelf 1.6.0
+# DiscShelf 1.6.1
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -73,7 +73,7 @@ The scan skips the top-level backup folder, hidden and system entries, folders s
 
 ![Sample Windows library showing different monthly updates](docs/windows.png)
 
-The green **Update** button above the list includes Windows ISOs with a newer release, a direct link, an indexed size and a SHA-256 checksum. You can mix Windows, Linux and utility images or use **Download to PC only** for the whole selection. Windows images that need a link, a local file or a decision about their version stay available for individual review.
+The green **Update** button above the list includes Windows ISOs with a newer release, a direct link, an indexed size and a SHA-256 checksum. You can mix Windows, Linux and utility images or use **Download to PC only** for the whole selection. Windows images that need a link, a local file or a decision about their version stay available for individual review. Use **Change source** beside an uncached Windows ISO to override its mirror for one batch. Each Windows selection has its own link.
 
 ![Choosing Windows and Linux updates together](docs/win-batch.png)
 
@@ -84,9 +84,11 @@ If several visible Windows images in one folder share the same destination, the 
 ### Updating a single Windows ISO
 
 1. Select **Update** on the Windows row you want to replace. Check the source and target filenames, language, edition and architecture.
-2. When you see **Direct download**, choose **Download to PC only** or **Update drive**. DiscShelf gets the ISO without opening a browser. If the mirror fails, reopen **Update** and select **Other download options**. If no direct source matches, the alternatives are already visible.
-3. If you download through a browser, return to the dialog once the download completes. DiscShelf looks for the exact filename and byte count in the local Windows Downloads folder. **Choose ISO…** works for other folders and renamed files. Browser downloads remain on your PC. DiscShelf discards temporary links after the job.
-4. Leave **Keep previous image in Trash** on to retain a rollback copy. If two older images in a folder point to the same new ISO, only the one you select is replaced. The other shows **On drive** after the new image is present.
+2. Use the default mirror or choose **Open ZeroFS & capture** to open the exact file listed on [Massgrave](https://massgrave.dev/windows_11_links). The button name follows the file host. **Massgrave list** opens the relevant catalog and targets the ISO name in browsers that support text highlights.
+3. Complete any browser check. Copy the file link from your browser’s Downloads list and switch back. DiscShelf checks the clipboard once for a newly copied HTTPS link containing the expected filename. You can also use **Paste link** or **Ctrl+V** for a link that hides the filename. Paste a file URL, not a web page. **Use default** clears the override.
+4. Confirm the source and choose **Download to PC only** or **Update drive**. Temporary links stay with this transfer. If the browser has already started the same transfer, cancel the duplicate or let the browser finish and use its file. A server may restrict a link to the browser session.
+5. If you download through a browser, return to the dialog once the download completes. DiscShelf looks for the exact filename and byte count in the local Windows Downloads folder. **Choose ISO…** works for other folders and renamed files. Browser downloads remain on your PC.
+6. Leave **Keep previous image in Trash** on to retain a rollback copy. If two older images in a folder point to the same new ISO, only the one you select is replaced. The other shows **On drive** after the new image is present.
 
 Windows updates always verify size and SHA-256 before writing to the library, including when **Verify non-Windows downloads** is off in a mixed batch. The extra drive read-back follows **Verify drive copy**. **Current** indicates that filename and length match. To check actual bytes on an existing drive, open the row and select **Compare with the reference checksum**.
 
@@ -96,7 +98,7 @@ Windows updates always verify size and SHA-256 before writing to the library, in
 - **Windows 10 and 11** follow matching Consumer or Business media. LTSC stays on its installed year and keeps IoT separate. Server stays on its current generation. 26H1 media is checked separately. An unknown month or conflicting media ID needs review. The Microsoft feature version is a fallback when exact catalog information is unavailable.
 - **Release data** comes from the [Massgrave installation media catalog](https://massgrave.dev/genuine-installation-media). DiscShelf looks up the public catalog filename in [files.rg-adguard.net](https://files.rg-adguard.net/search) and requires a unique record with matching filename, byte count and SHA-256. It sends no drive paths or custom filenames. The [archive data](src/WindowsArchive.tsv) was collected on December 30, 2026 and cross-checked against the [MVS dump](https://awuctl.github.io/mvs/). Columns identify the ISO, size, SHA-256, reference record, file page and optional direct mirror directory.
 - **Direct downloads** include [Internet Archive](https://archive.org/) and the [Bob Pony archive](https://dl.bobpony.com/windows/). For English (US) x64 Windows 11 Consumer and Windows Server, DiscShelf looks up each monthly build. It also checks selected Windows 10 22H2 releases. DiscShelf compares the original ISO's filename, size and SHA-1 in the [archive metadata](https://archive.org/developers/md-read.html) with the independent index. The full download must pass the SHA-256 check. An `ia:` prefix in the offline index identifies an Internet Archive item.
-- **Other download options** include [NTriver](https://ntriver.org/drive) and the catalog’s file hosts. Save the ISO or paste a direct HTTPS file link. The hosts and file index are third parties. Matching the index checks file integrity but cannot establish Microsoft provenance. The Microsoft page remains available in image details. DiscShelf includes no Windows image, license key or activation tools.
+- **Alternative sources** include [NTriver](https://ntriver.org/drive) and the catalog’s file hosts. Save the ISO or paste a direct HTTPS file link. The hosts and file index are third parties. Matching the index checks file integrity but cannot establish Microsoft provenance. The Microsoft page remains available in image details. DiscShelf includes no Windows image, license key or activation tools.
 
 ## MemTest86 Free
 

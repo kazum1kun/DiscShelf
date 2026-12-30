@@ -7,6 +7,8 @@ namespace DiscShelf;
 internal sealed record WindowsSource(string CatalogPage, string FilePage, string Reference, bool Archived = false)
 {
     public string LinkGenerator(string name) => "https://ntriver.org/drive?" + Uri.EscapeDataString(name);
+    public string Listing(string name) => CatalogPage + "#:~:text=" + Uri.EscapeDataString(name).Replace("-","%2D");
+    public string BrowserPage(string name) => FilePage.Length>0 ? FilePage : Listing(name);
 }
 
 internal sealed record WindowsEdition(string Key, string Version, string Detail);
@@ -118,16 +120,39 @@ internal sealed class WindowsMedia(HttpClient client, Func<string,Task<string>> 
         return from.Key == to.Key && Catalog.Compare(to.Version, from.Version) >= 0;
     }
 
-    internal static string DirectLink(string text, WindowsSource source)
+    internal static string DirectLink(string text, WindowsSource source, string? expectedName=null)
     {
+        text=text.Trim();
+        if (text.Length>8192 || text.Any(char.IsWhiteSpace) || text.Contains('\\'))
+            throw new InvalidDataException("Paste one complete HTTPS file link.");
         var uri = Web.Https(text);
+        var path=Uri.UnescapeDataString(uri.AbsolutePath).TrimEnd('/');
+        var host=uri.IdnHost.TrimEnd('.');
         if (uri.HostNameType != UriHostNameType.Dns || !uri.Host.Contains('.') ||
-            uri.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) ||
-            uri.GetLeftPart(UriPartial.Path) == source.FilePage || uri.GetLeftPart(UriPartial.Path) == source.CatalogPage ||
-            uri.Host == "ntriver.org" && uri.AbsolutePath.TrimEnd('/') == "/drive")
-            throw new InvalidDataException("Paste the direct HTTPS link to the ISO, or choose the downloaded file.");
+            host.EndsWith(".local",StringComparison.OrdinalIgnoreCase) || host=="massgrave.dev" ||
+            host=="files.rg-adguard.net" || host=="zerofs.link" && path.StartsWith("/f/",StringComparison.OrdinalIgnoreCase) ||
+            host=="ntriver.org" && path.Equals("/drive",StringComparison.OrdinalIgnoreCase) ||
+            uri.GetLeftPart(UriPartial.Path).TrimEnd('/').Equals(source.FilePage.TrimEnd('/'),StringComparison.OrdinalIgnoreCase) ||
+            uri.GetLeftPart(UriPartial.Path).TrimEnd('/').Equals(source.CatalogPage.TrimEnd('/'),StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith(".html",StringComparison.OrdinalIgnoreCase) || path=="" && uri.Query=="")
+            throw new InvalidDataException("That looks like a web page. Copy the file link from your browser’s Downloads list.");
+        string file=Path.GetFileName(path);
+        if (expectedName!=null && file.EndsWith(".iso",StringComparison.OrdinalIgnoreCase) &&
+            !file.Equals(expectedName,StringComparison.OrdinalIgnoreCase) && Products.FirstOrDefault(p=>p.Matcher.IsMatch(file)) is { } product)
+        {
+            // A Microsoft consumer alias can omit the refresh month. Its edition
+            // and feature release must still match before checking the bytes.
+            if (!product.Matcher.Match(file).Groups["alias"].Success || !product.Matcher.IsMatch(expectedName) ||
+                Parse(product,file).Key!=Parse(product,expectedName).Key ||
+                product.VersionOf(file)!=product.VersionOf(expectedName).Split('.')[0])
+                throw new InvalidDataException("This link names a different Windows ISO. Choose the file shown above.");
+        }
         return uri.AbsoluteUri;
     }
+
+    internal static bool NamesIso(string url,string name) =>
+        Regex.IsMatch(Uri.UnescapeDataString(Web.Https(url).PathAndQuery),
+            @"(?<![\w.+-])"+Regex.Escape(name)+@"(?![\w.+-])",MatchFlags,Limit);
 
     // The archive holds only file metadata. The original ISO is never bundled.
     static readonly Lazy<Dictionary<string, Release>> Legacy = new(ReadLegacy);

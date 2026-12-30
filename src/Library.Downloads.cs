@@ -151,7 +151,7 @@ public sealed partial class Library
         // A declined request affects this download only. Local I/O and
         // integrity failures still stop the queue.
         if (archive && !response.IsSuccessStatusCode)
-            throw new HttpRequestException($"Internet Archive returned {(int)response.StatusCode}. Retry later or reopen the update and select Other download options.", null, response.StatusCode);
+            throw new HttpRequestException($"Internet Archive returned {(int)response.StatusCode}. Reopen the Windows update to get a link from Massgrave or paste a direct link.", null, response.StatusCode);
         if (r.Windows != null && response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Gone or HttpStatusCode.TooManyRequests)
             throw new HttpRequestException("The Windows mirror declined this link. Open the download page for a fresh link or choose the ISO on your PC.", null, response.StatusCode);
         response.EnsureSuccessStatusCode();

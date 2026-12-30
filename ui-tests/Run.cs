@@ -47,12 +47,14 @@ public partial class MainWindow
     {
         public int Calls;
         public string? LastUrl;
+        public List<string> Requests = [];
         public string? RejectUrl;
         public TaskCompletionSource Second = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Continue = new(TaskCreationOptions.RunContinuationsAsynchronously);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
         {
             LastUrl = req.RequestUri?.AbsoluteUri;
+            Requests.Add(LastUrl!);
             if (RejectUrl != null && LastUrl == RejectUrl)
                 return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { RequestMessage = req };
             if (++Calls == 2)
@@ -462,16 +464,46 @@ public partial class MainWindow
             var automatic=winNew with { Url=WindowsMirror.DownloadUrl("MVS_Dec_2026_26200.10251_x64_SVFSFX",winNew.Name) };
             selectedWindows.Set(automatic);
             ReviewUpdates([selectedWindows]);
-            var mirrorBox=Body.Children.OfType<TextBox>().Single(t=>!t.IsReadOnly);
-            var mirrorToggle=Body.Children.OfType<Button>().Single(b=>(string)b.Content=="Other download options");
-            Test(mirrorBox.Visibility==Visibility.Collapsed && Summary().Contains("Internet Archive") &&
+            var picker=Body.Children.OfType<WindowsLinkBox>().Single();
+            Test(picker.IsVisible && picker.Children.OfType<TextBlock>().First().Text.Contains("Internet Archive") &&
                 Actions.Children.OfType<Button>().Count(b=>b.IsEnabled && (string)b.Content is "Update drive" or "Download to PC only")==2,
                 "Direct Windows downloads need no pasted link for either destination");
-            Click(mirrorToggle);
-            Test(mirrorBox.Visibility==Visibility.Visible, "Show alternate Windows sources on request");
-            mirrorBox.Text="https://downloads.example.com/file.iso?temporary=1";
-            Click(mirrorToggle);
-            Test(mirrorBox.Text=="" && mirrorBox.Visibility==Visibility.Collapsed, "Returning to the default mirror clears any temporary URL");
+            uint sequence=7;
+            int reads=0;
+            string? opened=null;
+            string copiedLink="https://downloads.example.com/"+automatic.Name+"?temporary=1";
+            WindowsBrowser=address=>opened=address;
+            ClipboardSequence=()=>sequence;
+            ReadLink=()=>{ reads++; return copiedLink; };
+            OnActivated(EventArgs.Empty);
+            Test(reads==0 && picker.Input.Text=="","Normal activation never reads the clipboard");
+            Click(picker.Capture);
+            Test(opened==automatic.Windows!.FilePage && !picker.Ready && winFake.Calls==0,
+                "Open the exact Massgrave file page and wait for a copied ISO link");
+            OnActivated(EventArgs.Empty);
+            Test(reads==0 && !picker.Ready,"Ignore stale clipboard content without silently choosing the default");
+            Click(picker.Capture);
+            sequence++;
+            OnActivated(EventArgs.Empty);
+            OnActivated(EventArgs.Empty);
+            Test(picker.Url==copiedLink && picker.Ready && reads==1 && selectedWindows.Remote==automatic && winFake.Calls==0,
+                "Pick up the matching link once with no automatic transfer or change to the default mirror");
+            Click(picker.Capture);
+            copiedLink="https://example.com/unrelated?token=sensitive";
+            sequence++;
+            OnActivated(EventArgs.Empty);
+            Test(!picker.Ready && picker.Input.Text=="" && reads==2,"Unrelated copied URLs stay outside the dialog");
+            copiedLink="https://downloads.example.com/current?signature=2";
+            Click(picker.Paste);
+            Test(picker.Ready && picker.Url==copiedLink,"Explicit paste accepts a signed link without a filename");
+            Click(picker.Reset);
+            Test(picker.Input.Text=="" && picker.Url==null && picker.Ready, "Returning to the default mirror clears any temporary URL");
+            Click(picker.Capture);
+            sequence++;
+            Dismiss();
+            OnActivated(EventArgs.Empty);
+            Test(reads==3,"Closing a Windows dialog cancels pending link pickup");
+            ReviewUpdates([selectedWindows]);
             Run("Download to PC only");
             await Until(()=>!Working && DialogTitle.Text=="PC download report");
             Test(winFake.LastUrl==automatic.Url && File.ReadAllBytes(library.PcFile(automatic)).SequenceEqual(bytes) &&
@@ -481,13 +513,13 @@ public partial class MainWindow
             Dismiss();
             selectedWindows.Set(winNew);
             ReviewUpdates([selectedWindows]);
-            var address=Body.Children.OfType<TextBox>().Single(x=>!x.IsReadOnly);
+            var address=Body.Children.OfType<WindowsLinkBox>().Single().Input;
             var update=Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Update drive");
             Test(!update.IsEnabled && Summary().Contains("same ISO") && Summary().Contains("third-party"),
                 "Windows review warns about duplicate targets and waits for a file link");
             File.WriteAllBytes(Path.Combine(BrowserDownloads,winNew.Name),bytes);
             OnActivated(EventArgs.Empty);
-            Test(update.IsEnabled && !address.IsEnabled && Summary().Contains(winNew.Name),"Find the complete ISO in Downloads on return from the browser");
+            Test(update.IsEnabled && !address.IsVisible && Summary().Contains(winNew.Name),"Find the complete ISO in Downloads on return from the browser");
             Run("Clear selection");
             OnActivated(EventArgs.Empty);
             Test(!update.IsEnabled && address.IsEnabled, "Clearing the detected ISO keeps manual link entry available");
@@ -501,7 +533,7 @@ public partial class MainWindow
                 selectedWindows.ListDetail.StartsWith("On PC") && selectedWindows.Remote!.Url=="" &&
                 Summary().Contains("indexed SHA-256"), "PC-only verifies Windows, then discards the temporary link");
             Dismiss(); ReviewUpdates([selectedWindows]);
-            Test(!Body.Children.OfType<TextBox>().Any(t=>!t.IsReadOnly) && Summary().Contains("already in DiscShelf"),
+            Test(!Body.Children.OfType<WindowsLinkBox>().Any() && Summary().Contains("already in DiscShelf"),
                 "Reuse a cached Windows ISO without a new link");
             Run("Update drive");
             await Until(()=>!Working && DialogTitle.Text=="Update complete");
@@ -550,8 +582,22 @@ public partial class MainWindow
             Test(DialogTitle.Text=="Choose updates" && Summary().Contains("indexed SHA-256") &&
                 Preferences().Children.OfType<WrapPanel>().Single().Children.OfType<CheckBox>().Count()==1,
                 "A Windows-only batch cannot disable the mandatory download check");
+            var listPanel=(StackPanel)Body.Children.OfType<Border>().Select(b=>b.Child).OfType<ScrollViewer>().Single().Content;
+            var alternate=listPanel.Children.OfType<WindowsLinkBox>().Single(p=>p.Input.ToolTip!.ToString()!.EndsWith(clientNext));
+            var change=((DockPanel)listPanel.Children[listPanel.Children.IndexOf(alternate)-1]).Children.OfType<Button>().Single();
+            Click(change);
+            alternate.Input.Text=automatic.Windows.FilePage;
+            Test(alternate.IsVisible && !Actions.Children.OfType<Button>().Single(b=>b.Content.ToString()=="Update 2").IsEnabled,
+                "Block a landing page in a batch source field");
+            copiedLink="https://cdn.example.com/"+clientNext+"?signature=one-time";
+            Click(alternate.Paste);
+            Click(change);
+            Test(!alternate.IsVisible && alternate.Ready && alternate.Url==copiedLink,"Hold a Windows source choice while reviewing other batch items");
             Run("Download to PC only");
             await Until(()=>!Working && DialogTitle.Text=="PC download report");
+            Test(winFake.Requests.TakeLast(2).ToHashSet().SetEquals([copiedLink,serverRelease.Url]) &&
+                items.Any(r=>r.Remote==clientRelease) && !Summary().Contains("one-time"),
+                "Only the chosen Windows download uses the pasted link and the link stays out of reports");
             Test(Summary().Contains("2 Windows ISOs matched") && !Summary().Contains("skipped") &&
                 File.Exists(library.PcFile(clientRelease)) && File.Exists(library.PcFile(serverRelease)) &&
                 winFake.Calls==beforeBatch+2 && File.Exists(Path.Combine(winDir,winNew.Name)),

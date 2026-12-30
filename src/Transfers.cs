@@ -180,7 +180,7 @@ public partial class MainWindow
     }
 
     async Task Install(List<(Row? row, Release release)> queue, bool keep, bool pcOnly = false, string? newFolder = null,
-        string? windowsLink = null, string? windowsFile = null)
+        IReadOnlyDictionary<Row,string>? windowsLinks = null, string? windowsFile = null)
     {
         if (Working || library == null || queue.Count == 0) return;
         var lib = library;
@@ -220,7 +220,8 @@ public partial class MainWindow
                     var download = release.Size == null && volumes.TryGetValue(release.Url, out var length)
                         ? release with { Size = length } : release;
                     // Signed browser links can expire. Never retain them on the row or in settings.
-                    if (singleWindows && windowsLink != null) download = release with { Url = windowsLink };
+                    if (row!=null && release.Windows is { } source && windowsLinks?.TryGetValue(row,out var windowsLink)==true)
+                        download = release with { Url = WindowsMedia.DirectLink(windowsLink,source,release.Name) };
                     if (pcOnly)
                     {
                         downloaded.Add(await Task.Run(() => lib.DownloadToPc(download, progress, op.Token)));

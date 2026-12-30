@@ -13,6 +13,135 @@ public partial class MainWindow
         [MarshalAs(UnmanagedType.LPWStr)] out string path);
 
     internal string? BrowserDownloads { get; set; }
+    [DllImport("user32.dll")]
+    static extern uint GetClipboardSequenceNumber();
+    internal Func<uint> ClipboardSequence { get; set; } = GetClipboardSequenceNumber;
+    internal Func<string> ReadLink { get; set; } = () => Clipboard.GetText();
+    internal Action<string>? WindowsBrowser { get; set; }
+    Action? onBrowserReturn;
+
+    protected override void OnActivated(EventArgs e)
+    {
+        var capture=onBrowserReturn;
+        onBrowserReturn=null;
+        base.OnActivated(e);
+        capture?.Invoke();
+    }
+
+    // One control per ISO. A temporary link is scoped to this dialog and never
+    // replaces the canonical release on the row or in the PC cache key.
+    sealed class WindowsLinkBox : StackPanel
+    {
+        internal readonly TextBox Input=new() { FontSize=13, MaxLength=8192, Padding=new Thickness(8,6,8,6),
+            IsUndoEnabled=false, VerticalContentAlignment=VerticalAlignment.Center };
+        internal readonly Button Paste=new() { Content="Paste link", Margin=new Thickness(6,0,0,0) };
+        internal readonly Button Reset=new() { Margin=new Thickness(6,0,0,0), Visibility=Visibility.Collapsed };
+        internal readonly Button Capture;
+        internal string? Url { get; private set; }
+        internal bool Ready { get; private set; }
+        internal event Action? Changed;
+        internal WindowsLinkBox(MainWindow owner,Release release)
+        {
+            var source=release.Windows!;
+            bool direct=release.Url!="";
+            var page=source.BrowserPage(release.Name);
+            var host=new Uri(page).Host;
+            string site=host switch { "zerofs.link"=>"ZeroFS", "massgrave.dev"=>"Massgrave", _=>host };
+            var status=new TextBlock { FontSize=13,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,6) };
+            Children.Add(status);
+            string original=direct ? new Uri(release.Url).Host : "";
+            if (original=="archive.org") original="Internet Archive (archive.org)";
+            bool waiting=false;
+            void Refresh(string? warning=null)
+            {
+                Url=null;
+                var text=Input.Text.Trim();
+                if(text!="")
+                {
+                    try { Url=WindowsMedia.DirectLink(text,source,release.Name); }
+                    catch (InvalidDataException ex) { warning=ex.Message; }
+                }
+                Ready=Url!=null || text=="" && direct && !waiting;
+                Reset.Visibility=Visible(waiting || Input.Text.Length>0);
+                status.Text=warning ?? (Url!=null ? "Using link from " + new Uri(Url).IdnHost :
+                    waiting ? "Paste the direct file link from your browser’s Downloads list." :
+                    direct ? "Direct download    ·    "+original : "Get a link for this ISO or paste a direct HTTPS link.");
+                status.Tone(warning!=null ? "WarnInk" : Ready ? "GoodInk" : "ValueInk");
+                Changed?.Invoke();
+            }
+            void PasteLink(bool fromBrowser)
+            {
+                try
+                {
+                    string text=owner.ReadLink().Trim();
+                    var url=WindowsMedia.DirectLink(text,source,release.Name);
+                    // Automatic pickup is conservative. A signed URL that hides
+                    // its filename can still be supplied with an explicit paste.
+                    if (fromBrowser && !WindowsMedia.NamesIso(url,release.Name))
+                    {
+                        Refresh("No matching filename in the copied link. Use Paste link if this is the direct download.");
+                        return;
+                    }
+                    Input.Text=text;
+                    Input.CaretIndex=0;
+                }
+                catch (InvalidDataException ex) { Refresh(ex.Message); }
+                catch (ExternalException) { Refresh("The clipboard is busy. Copy the file link and paste it here."); }
+            }
+
+            var edit=new DockPanel();
+            Reset.Content=direct ? "Use default" : "Clear";
+            DockPanel.SetDock(Reset,Dock.Right); edit.Children.Add(Reset);
+            DockPanel.SetDock(Paste,Dock.Right); edit.Children.Add(Paste);
+            AutomationProperties.SetName(Input,"Direct HTTPS download link for "+release.Name);
+            Input.ToolTip="Paste a direct HTTPS file link for "+release.Name;
+            var field=new Grid();
+            field.Children.Add(Input);
+            var hint=new TextBlock { Text="Paste a direct HTTPS link to the ISO", IsHitTestVisible=false,
+                FontSize=13, Margin=new Thickness(10,0,5,0),VerticalAlignment=VerticalAlignment.Center,
+                TextTrimming=TextTrimming.CharacterEllipsis }.Tone("Muted");
+            field.Children.Add(hint);
+            edit.Children.Add(field);
+            Children.Add(edit);
+            var links=new WrapPanel();
+            Children.Add(links);
+            Button WebButton(string label,Action click)
+            {
+                var button=new Button { Content=label+"  ↗", Style=(Style)owner.FindResource("Plain"), FontSize=13,
+                    Padding=new Thickness(0,5,10,5), Margin=new Thickness(0,2,9,1), FontWeight=FontWeights.SemiBold };
+                button.Tone("Teal");
+                button.Click+=(_,_)=>click();
+                links.Children.Add(button);
+                return button;
+            }
+            void Open(string address) => (owner.WindowsBrowser ?? owner.OpenWeb)(address);
+            Capture=WebButton("Open "+site+" & capture",()=>
+            {
+                Input.Clear();
+                waiting=true;
+                Refresh("Copy the ISO link in your browser, then return to DiscShelf.");
+                uint before=owner.ClipboardSequence();
+                owner.onBrowserReturn=()=>
+                {
+                    if(!IsVisible || !IsEnabled || !waiting || Input.Text!="") return;
+                    uint after=owner.ClipboardSequence();
+                    if (before!=0 && after!=0 && before!=after) PasteLink(true);
+                    else Refresh("No new link detected. Paste a file link or finish the download in your browser.");
+                };
+                Open(page);
+            });
+            Capture.ToolTip="Open the exact listing for "+release.Name+" and check for a newly copied link once on return.";
+            if (source.FilePage!="") WebButton("Massgrave list",()=>Open(source.Listing(release.Name)));
+            WebButton("NTriver",()=>Open(source.LinkGenerator(release.Name)));
+            Children.Add(new TextBlock { Text="Copy the link from your browser’s Downloads list. Capture checks the clipboard once on return.",
+                FontSize=12, TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8) }.Tone("Muted"));
+            Input.TextChanged+=(_,_)=>{ hint.Visibility=Visible(Input.Text.Length==0); Refresh(); };
+            Reset.Click+=(_,_)=>{ waiting=false; Input.Clear(); Refresh(); };
+            Paste.Click+=(_,_)=>{ waiting=true; Input.Clear(); PasteLink(false); };
+            Refresh();
+        }
+    }
+
     static string DefaultDownloads()
     {
         var downloads = new Guid("374DE290-123F-4565-9164-39C4925E467B");
@@ -30,7 +159,6 @@ public partial class MainWindow
         var lib = library;
         bool current = row.State == Mode.Current;
         bool cached = File.Exists(lib.PcFile(release));
-        bool direct = release.Url != "";
         var folder = row.File.DirectoryName;
         var destination = Path.Combine(folder, release.Name);
         bool conflict = !row.File.FullName.Equals(destination, StringComparison.OrdinalIgnoreCase) &&
@@ -47,41 +175,12 @@ public partial class MainWindow
 
         string? file = null;
         var downloads = BrowserDownloads ?? DefaultDownloads();
-        var link = new TextBox { Padding = new Thickness(9,6,9,6), FontSize = 13, MaxLength = 8192,
-            Margin = new Thickness(0,0,0,7), IsUndoEnabled = false };
-        AutomationProperties.SetName(link, "Direct HTTPS download link");
+        WindowsLinkBox? link = null;
         if (cached) Say("The ISO is already in DiscShelf’s PC downloads. It will be checked again before use.", "GoodInk", 13);
         else
         {
-            var alternatives = new List<UIElement>();
-            if (direct)
-            {
-                var host = new Uri(release.Url).Host;
-                Say("Direct download    ·    " + (host == "archive.org" ? "Internet Archive (archive.org)" : host), "GoodInk", 14, true);
-                Button? toggle = null;
-                toggle = Link("Other download options", () =>
-                {
-                    bool expand = link.Visibility == Visibility.Collapsed;
-                    foreach (var element in alternatives) element.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
-                    if (!expand) link.Clear();
-                    toggle!.Content = expand ? "Use the default mirror" : "Other download options";
-                });
-            }
-            else Say(!conflict && !current
-                ? "Complete the site’s browser check. Save the ISO to Downloads and return here, or paste a direct file link below."
-                : "Complete the site’s browser check, then paste the direct file link below to save a verified PC copy.", "ValueInk", 13);
-            int start = Body.Children.Count;
-            if (source.FilePage != "")
-                Link("Open " + new Uri(source.FilePage).Host + " download page  ↗", () => OpenWeb(source.FilePage));
-            Link("Get a direct link from NTriver  ↗", () => OpenWeb(source.LinkGenerator(release.Name)));
-            Say(direct ? "Alternative direct HTTPS link (optional)" : "Direct HTTPS download link", "Muted", 12, true);
+            link=new WindowsLinkBox(this,release);
             Body.Children.Add(link);
-            if (direct)
-                foreach (var element in Body.Children.Cast<UIElement>().Skip(start))
-                {
-                    alternatives.Add(element);
-                    element.Visibility = Visibility.Collapsed;
-                }
         }
         var selectedFile = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13,
             Margin = new Thickness(0,0,0,6), Visibility = Visibility.Collapsed }.Tone("ValueInk");
@@ -97,15 +196,12 @@ public partial class MainWindow
         }
         var settings = canWrite ? TransferSettings(false) : null;
         var keep = canWrite ? Option("Keep previous image in Trash", true) : null;
-        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13,
-            Margin = new Thickness(0,4,0,0) }.Tone("ErrorInk");
-        Body.Children.Add(error);
-        string? url = null;
         void StartJob(bool pcOnly)
         {
             if (row.Remote != release || library != lib) { Alert("Release changed", "Reopen the image to review its current release."); return; }
             if (!pcOnly) settings?.Invoke();
-            _ = Install([(row, release)], keep?.IsChecked != false, pcOnly, windowsLink:url, windowsFile:file);
+            var urls=file==null && link?.Url is { } url ? new Dictionary<Row,string> { [row]=url } : null;
+            _ = Install([(row, release)], keep?.IsChecked != false, pcOnly, windowsLinks:urls, windowsFile:file);
         }
         CancelButton();
         var browse = ActionButton("Choose ISO…", null);
@@ -115,23 +211,15 @@ public partial class MainWindow
         apply.Visibility = canWrite ? Visibility.Visible : Visibility.Collapsed;
         void RefreshSource()
         {
-            string text = link.Text.Trim();
-            url = null;
-            error.Text = "";
-            if (text != "" && file == null)
-            {
-                try { url = WindowsMedia.DirectLink(text, source); }
-                catch (InvalidDataException e) { error.Text = e.Message; }
-            }
-            bool ready = text == "" ? direct || cached : url != null;
+            bool ready = cached || link?.Ready==true;
             pc.IsEnabled = ready && file == null;
             apply.IsEnabled = canWrite && (ready || file != null);
             selectedFile.Text = file == null ? "" : "Selected ISO on this PC   ·   " + file;
             selectedFile.Visibility = file == null ? Visibility.Collapsed : Visibility.Visible;
             browse.Content = file == null ? "Choose ISO…" : "Clear selection";
-            link.IsEnabled = file == null;
+            if (link!=null) link.Visibility = Visible(file==null);
         }
-        link.TextChanged += (_, _) => RefreshSource();
+        if (link!=null) link.Changed += RefreshSource;
         bool ignoreDownloads = false;
         browse.Click += (_, _) =>
         {
@@ -148,7 +236,7 @@ public partial class MainWindow
         // An exact size enables review. The SHA-256 comparison still runs before staging.
         void FindDownload(object? sender, EventArgs args)
         {
-            if (ignoreDownloads || file != null || link.Text.Trim() != "" || !Path.IsPathFullyQualified(downloads) ||
+            if (ignoreDownloads || file != null || link?.Input.Text.Trim().Length>0 || !Path.IsPathFullyQualified(downloads) ||
                 downloads.StartsWith(@"\\", StringComparison.Ordinal)) return;
             try
             {

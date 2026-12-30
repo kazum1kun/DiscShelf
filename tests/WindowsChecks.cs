@@ -190,6 +190,24 @@ partial class Tests
         Assert(!(await offline.Check(Catalog.Identify(xpRetail),xpRetail)).Available, "Never switch XP retail to volume licensing");
         await Fails(() => Task.FromResult(WindowsMedia.DirectLink(Landing,release.Windows!)), "Do not download a file host landing page as an ISO");
         await Fails(() => Task.FromResult(WindowsMedia.DirectLink("http://example.com/windows.iso",release.Windows!)), "Reject insecure Windows links");
+        var page=release.Windows!;
+        Assert(page.BrowserPage(release.Name)==Landing && page.Listing(release.Name).StartsWith("https://massgrave.dev/windows_11_links#:~:text=")
+            && (page with { FilePage="" }).BrowserPage(release.Name)==page.Listing(release.Name),
+            "Open the exact Windows host page or point the browser to the matching catalog filename");
+        foreach(var bad in new[]{Landing.TrimEnd('/')+"?id=1",page.Listing(release.Name),"https://zerofs.link/f/other/",
+            "https://example.com/"+ServerDecember,"https://ntriver.org/drive?abc","https://127.0.0.1/file.iso",
+            "https://example.com/a.iso\nhttps://example.org/b.iso","https://user:password@example.org/a.iso"})
+            await Fails(()=>Task.FromResult(WindowsMedia.DirectLink(bad,page,release.Name)), "Reject pages, conflicting Windows editions and invalid links");
+        Assert(WindowsMedia.DirectLink("  "+FileLink+"  ",page,release.Name)==FileLink,
+            "Keep the query on a temporary direct link when pasting");
+        const string aliasLink="https://downloads.example.com/Win11_25H2_English_x64.iso?temporary=1";
+        Assert(WindowsMedia.DirectLink(aliasLink,page,release.Name)==aliasLink,"Accept an equivalent Windows consumer filename");
+        await Fails(()=>Task.FromResult(WindowsMedia.DirectLink(aliasLink.Replace("English","French"),page,release.Name)),
+            "Reject a mismatched Windows consumer alias");
+        Assert(WindowsMedia.NamesIso("https://example.net/iso?filename="+release.Name+"&token=1",release.Name) &&
+            !WindowsMedia.NamesIso("https://example.net/other-"+release.Name,release.Name) &&
+            !WindowsMedia.NamesIso("https://example.net/"+release.Name+".html",release.Name),
+            "Automatic pickup requires an exact ISO filename in the path or query");
 
         string dir = Directory.CreateDirectory(Path.Combine(path,"WinDrive")).FullName;
         string original=Path.Combine(dir,W11March);

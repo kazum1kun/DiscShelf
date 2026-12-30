@@ -47,7 +47,7 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.6.0<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.6.1<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
 <p>Connect the drive and open <strong>DiscShelf.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives.</p>
@@ -331,8 +331,12 @@ a{color:#086b99}
 <p>Each new check uses the listed release month and build, including after the year changes. If a matching upload is missing, check again later or open the image individually.</p>
 <p>DiscShelf compares 35 English XP through 8.1 images against an offline archive. For newer media it checks the <a href="https://massgrave.dev/genuine-installation-media">Massgrave catalog</a> and finds the matching size and SHA-256 in <a href="https://files.rg-adguard.net/search">files.rg-adguard.net</a>. The catalog, index and mirrors are third parties. The Microsoft link remains available in image details.</p>
 <p>When you see <strong>Direct download</strong>, choose <strong>Update drive</strong> or <strong>Download to PC only</strong>. DiscShelf downloads the ISO itself. It looks for matching Internet Archive uploads for English (US) x64 Windows 11 Consumer and Windows Server updates, plus selected Windows 10 and older releases.</p>
-<img src="win-download.png" alt="Windows 11 update with Internet Archive selected for direct download">
-<p>If the mirror fails, reopen the update and select <strong>Other download options</strong>. These options appear automatically when there is no matching mirror. Paste a direct HTTPS file link, or save the ISO in Downloads and return to DiscShelf. The app can select the expected file automatically. Use <strong>Choose ISO…</strong> for another folder or a renamed file.</p>
+<img src="win-download.png" alt="Windows 11 update with the default mirror, direct link entry and browser options">
+<h3>Use another Windows download source</h3>
+<p>If a transfer is slow, cancel it and reopen the Windows update. In a batch, select <strong>Change source</strong> beside the ISO. Each link applies only to that selection. A new transfer starts at the beginning.</p>
+<p>Choose <strong>Open ZeroFS &amp; capture</strong> to go straight to the file listed by <a href="https://massgrave.dev/windows_11_links">Massgrave</a>. The button shows the current host. <strong>Massgrave list</strong> opens the matching catalog and asks the browser to highlight the expected filename.</p>
+<p>Complete any browser check. Copy the ISO link from the browser’s Downloads list and switch back. Capture checks the clipboard once for a new HTTPS link naming the exact ISO. If the filename is hidden, use <strong>Paste link</strong> or <strong>Ctrl+V</strong>. Confirm the source before starting. Choose <strong>Use default</strong> to clear the link.</p>
+<p>If the browser is downloading the ISO, cancel the duplicate or let it finish. Some links work only in the browser. For a single update, DiscShelf can find a complete matching ISO in Downloads. Use <strong>Choose ISO…</strong> for another folder or a renamed file. Temporary URLs are discarded after the transfer.</p>
 <p>DiscShelf verifies the indexed file size and SHA-256 before writing the Windows image. If two older copies share an update, only the selected one changes. <strong>On drive</strong> means the newer ISO already exists beside the older copy. You can keep both.</p>
 <p><strong>Current</strong> means the Windows filename and size match. Open a row and choose <strong>Compare with the reference checksum</strong> to check the entire image.</p>
 </div>
