@@ -133,7 +133,7 @@ public partial class MainWindow
             Capture.ToolTip="Open the exact listing for "+release.Name+" and check for a newly copied link once on return.";
             if (source.FilePage!="") WebButton("Massgrave list",()=>Open(source.Listing(release.Name)));
             WebButton("NTriver",()=>Open(source.LinkGenerator(release.Name)));
-            Children.Add(new TextBlock { Text="Copy the link from your browser’s Downloads list. Capture checks the clipboard once on return.",
+            Children.Add(new TextBlock { Text="Capture checks the clipboard once when you return from the browser.",
                 FontSize=12, TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8) }.Tone("Muted"));
             Input.TextChanged+=(_,_)=>{ hint.Visibility=Visible(Input.Text.Length==0); Refresh(); };
             Reset.Click+=(_,_)=>{ waiting=false; Input.Clear(); Refresh(); };
@@ -168,15 +168,17 @@ public partial class MainWindow
         ShowDialog(current ? "Download " + row.Title : "Update " + row.Title, 635);
         Say(row.Detail + "    ·    " + (current ? row.Latest : row.Local + "  →  " + row.Latest) +
             "    ·    " + Library.Format(release.Size!.Value), "ValueInk", 14, true);
-        if (!current) Field("Selected image  ·  " + row.File.Folder, row.File.Name);
-        Field("Windows ISO", release.Name);
-        if (conflict) Say("This target name already exists in the folder. The existing files will be kept. You can still download to your PC.", "WarnInk", 13, true);
-        else if (shared && !current) Say("Another Windows image in this folder points to the same ISO. Only the selected image will be replaced.", "WarnInk", 13, true);
+        if (conflict) Say("This ISO already exists. You can still download to your PC.", "WarnInk", 13, true);
+        else if (shared && !current) Say("Other copies of the same ISO will be kept.", "WarnInk", 13, true);
+        var details=More("Files and checksum");
+        if (!current) Field("Selected image", row.File.FullName, details);
+        ReleaseFields(release, details);
+        if (source.Reference != "") Link("View checksum record  ↗", () => OpenWeb(source.Reference), details);
 
         string? file = null;
         var downloads = BrowserDownloads ?? DefaultDownloads();
         WindowsLinkBox? link = null;
-        if (cached) Say("The ISO is already in DiscShelf’s PC downloads. It will be checked again before use.", "GoodInk", 13);
+        if (cached) Say("ISO already in DiscShelf’s PC downloads. Verified again before use.", "GoodInk", 13);
         else
         {
             link=new WindowsLinkBox(this,release);
@@ -185,8 +187,7 @@ public partial class MainWindow
         var selectedFile = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13,
             Margin = new Thickness(0,0,0,6), Visibility = Visibility.Collapsed }.Tone("ValueInk");
         Body.Children.Add(selectedFile);
-        Say("DiscShelf checks the file size and SHA-256 against files.rg-adguard.net before writing to the drive. These are third-party sources.", "Muted", 12);
-        Link("View the checksum record  ↗", () => OpenWeb(source.Reference));
+        Say("Uses third-party sources. DiscShelf always checks the size and indexed SHA-256.", "Muted", 13);
         bool canWrite = !current && !conflict && row.CanInstall;
         if (canWrite)
         {
@@ -195,7 +196,7 @@ public partial class MainWindow
             { Say(ex.Message + " You can still download to this PC.", "WarnInk", 13); canWrite = false; }
         }
         var settings = canWrite ? TransferSettings(false) : null;
-        var keep = canWrite ? Option("Keep previous image in Trash", true) : null;
+        var keep = canWrite ? KeepBackup() : null;
         void StartJob(bool pcOnly)
         {
             if (row.Remote != release || library != lib) { Alert("Release changed", "Reopen the image to review its current release."); return; }

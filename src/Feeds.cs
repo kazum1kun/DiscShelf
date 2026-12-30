@@ -47,7 +47,7 @@ public static class Web
             MaxAutomaticRedirections = 8
         })
         { Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = 5_000_000 };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.6.1 (Windows; ISO library manager)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.6.2 (Windows; ISO library manager)");
         return client;
     }
 

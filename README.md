@@ -1,4 +1,4 @@
-# DiscShelf 1.6.1
+# DiscShelf 1.6.2
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -61,7 +61,7 @@ DiscShelf saves your theme choice on this PC in `%LOCALAPPDATA%\DiscShelf\appear
 
 1. DiscShelf looks for the volume labeled **iodd**, preferring K:. Use **Change folder** to select a different local drive or directory for this session. The next launch will look for iodd again.
 2. DiscShelf checks supported library images in the background after scanning. It requests release information from publishers and mirrors over HTTPS. It does not upload your inventory. The Explore catalog is stored locally. Opening an edition checks its download separately.
-3. Click a row for its full path and available actions. Use **Ctrl+F** to search, or select a folder on the left. **F5** rescans the library after you copy files in Explorer. **Check for updates** refreshes release metadata for the whole library.
+3. Click a row for available actions. Expand **File and source details** for the full path, release files and checksums. Use **Ctrl+F** to search, or select a folder on the left. **F5** rescans the library after you copy files in Explorer. **Check for updates** refreshes release metadata for the whole library.
 4. Select **Update** for one image or use the green update button to review a batch from the current view. Deselect anything you want to keep. The download and free-space estimates use server headers when available. The queue processes one image at a time. Each successful install updates the row, drive space, and counts immediately. Finished items leave the **Updates** view and appear in **All images**.
 5. **Add image** copies a local file into a library folder. You can also drag one file onto the window. **Replace from file** copies an image of the same format and keeps the source file. The selected filename becomes the new name on the drive.
 
@@ -83,14 +83,14 @@ If several visible Windows images in one folder share the same destination, the 
 
 ### Updating a single Windows ISO
 
-1. Select **Update** on the Windows row you want to replace. Check the source and target filenames, language, edition and architecture.
+1. Select **Update** on the Windows row you want to replace. Check the language, edition and architecture. Expand **Files and checksum** to compare filenames and see the indexed SHA-256.
 2. Use the default mirror or choose **Open ZeroFS & capture** to open the exact file listed on [Massgrave](https://massgrave.dev/windows_11_links). The button name follows the file host. **Massgrave list** opens the relevant catalog and targets the ISO name in browsers that support text highlights.
 3. Complete any browser check. Copy the file link from your browser’s Downloads list and switch back. DiscShelf checks the clipboard once for a newly copied HTTPS link containing the expected filename. You can also use **Paste link** or **Ctrl+V** for a link that hides the filename. Paste a file URL, not a web page. **Use default** clears the override.
 4. Confirm the source and choose **Download to PC only** or **Update drive**. Temporary links stay with this transfer. If the browser has already started the same transfer, cancel the duplicate or let the browser finish and use its file. A server may restrict a link to the browser session.
 5. If you download through a browser, return to the dialog once the download completes. DiscShelf looks for the exact filename and byte count in the local Windows Downloads folder. **Choose ISO…** works for other folders and renamed files. Browser downloads remain on your PC.
 6. Leave **Keep previous image in Trash** on to retain a rollback copy. If two older images in a folder point to the same new ISO, only the one you select is replaced. The other shows **On drive** after the new image is present.
 
-Windows updates always verify size and SHA-256 before writing to the library, including when **Verify non-Windows downloads** is off in a mixed batch. The extra drive read-back follows **Verify drive copy**. **Current** indicates that filename and length match. To check actual bytes on an existing drive, open the row and select **Compare with the reference checksum**.
+Windows updates always verify size and SHA-256 before writing to the library, including when **Verify non-Windows downloads** is off in a mixed batch. The extra drive read-back follows **Verify drive copy**. **Current** indicates that filename and length match. To check actual bytes on an existing drive, open the row and select **Verify checksum**.
 
 ### Coverage and sources
 
@@ -134,11 +134,17 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 
 **Update drive** downloads on the PC first, then copies to the destination. Allow space on the PC for at least one full image. DiscShelf reuses matching downloads from earlier transfers. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
 
+Expand **Download details** in Explore to inspect filenames, checksums and the publisher’s site. When adding a local image, open **File details and optional checksum** to check its full path or enter a SHA-256 or SHA-512 value.
+
+### Transfer reports
+
+Reports show how many images finished, any skipped checks and what to do if a transfer stops. Expand **Transfer details** for the list of completed files, verification results and full error messages. You can select and copy the text. After an interruption, **Open PC downloads** is in that section when the folder exists. After a PC-only download, the link is visible immediately.
+
 ### Transfer controls
 
 Choose settings in the update, add or replace dialog. Starting a transfer remembers them until you close the app. Each launch starts at **Unlimited** with both verification options enabled.
 
-- **Drive speed limit** applies to drive reads and writes. Choose 6, 12, 24 or 48 MiB/s, or **Unlimited** to remove the app's speed cap. Network downloads are always uncapped.
+- **Drive speed** applies to drive reads and writes. Choose 6, 12, 24 or 48 MiB/s, or **Unlimited** to remove the app's speed cap. Network downloads are always uncapped.
 - **Direct image downloads** use up to four simultaneous HTTP connections for files of at least 32 MiB. DiscShelf uses the built-in .NET HTTP client. The server must provide a length, byte ranges and a strong ETag identifying the file. If the additional requests cannot confirm matching ranges, DiscShelf keeps the original single connection. Pause and cancel apply to the entire download. The speed shown is the combined average for the current step.
 - **Verify download** checks the PC file against the publisher's SHA-256 or SHA-512 checksum, including when reusing a cached file. For MemTest86, DiscShelf checks the ZIP entry’s CRC and compares the PC file to a SHA-256 hash calculated during extraction or conversion. These checks detect corruption. PassMark provides no separate image checksum on these pages. Turn this setting off to skip optional download checks. Downloads requiring review for limited verification keep their local checks.
 - **Verify drive copy** reads the staged file back from the drive and compares it with the source. Turn it off to skip the extra full drive read. An optional checksum you enter for a local file is always checked. Leave the field blank if you don't want to compare against an expected value.

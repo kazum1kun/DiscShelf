@@ -146,11 +146,12 @@ public partial class MainWindow
         if (Working) return;
         var lib=library;
         ShowDialog(entry.Title,595);
-        Say(entry.Family+"   ·   "+entry.Category,"Muted",12,true);
-        Say(entry.Summary,"ValueInk",14);
         var owned=items.Where(i=>!i.File.Trashed).ToLookup(i=>i.Product.Id);
-        var picker=ExplorePicker("Edition",entry.Editions.Select(p=>ExploreEntry.Label(p).Replace(" · Fixed VHD","") +
-            (owned.Contains(p.Id) ? "    ·    On drive" : "")).ToArray(),Array.IndexOf(entry.Editions,product));
+        string Edition(Product p) => ExploreEntry.Label(p).Replace(" · Fixed VHD","") +
+            (owned.Contains(p.Id) ? "    ·    On drive" : "");
+        var picker=entry.Editions.Length > 1
+            ? ExplorePicker("Edition",entry.Editions.Select(Edition).ToArray(),Array.IndexOf(entry.Editions,product)) : null;
+        if (picker == null) Say(ExploreEntry.Label(product).Replace(" · Fixed VHD",""), "ValueInk", 14, true);
         ComboBox? format=entry.Archive ? ExplorePicker("Save as",
             ["Fixed VHD · iODD virtual USB",product.Feed switch { "steamdeck"=>"Original archive · IMG.BZ2",
                 "unraid"=>"Original archive · IMG.ZIP", _=>"Original archive · BIN.ZIP" }],vhd ? 0 : 1) : null;
@@ -169,10 +170,10 @@ public partial class MainWindow
                 target.ToolTip=target.SelectedItem;
                 target.SelectionChanged+=(_,_)=>target.ToolTip=target.SelectedItem;
             }
-            else Say("This edition is already on the drive. Open it in your library to check for updates.\n"+existing.File.FullName,"GoodInk",13);
+            else Say("Already on the drive in " + existing.File.DirectoryName, "GoodInk", 13);
         }
         string? SelectedFolder()=>target?.SelectedItem as string ?? folder;
-        picker.SelectionChanged += (_,_) =>
+        if (picker != null) picker.SelectionChanged += (_,_) =>
         {
             if (picker.SelectedIndex>=0 && picker.IsLoaded)
                 _=ExploreDetails(entry,entry.Editions[picker.SelectedIndex],SelectedFolder(),vhd);
@@ -181,9 +182,11 @@ public partial class MainWindow
             if(format.SelectedIndex>=0 && format.IsLoaded)
                 _=ExploreDetails(entry,product,SelectedFolder(),format.SelectedIndex==0,resolved);
         };
-        Link("Visit "+new Uri(product.Site).Host+"  ↗",()=>OpenWeb(product.Site));
+        void Publisher(Panel? panel = null) =>
+            Link("Visit "+new Uri(product.Site).Host+"  ↗",()=>OpenWeb(product.Site), panel);
         if (lib==null)
         {
+            Publisher();
             Say("Choose a library folder to save images to your PC or drive.","WarnInk",13);
             CancelButton();
             ActionButton("Choose folder…",()=>BrowseClick(this,new RoutedEventArgs()),"Primary");
@@ -215,23 +218,24 @@ public partial class MainWindow
             string size=release.Size is long bytes ? Library.Format(bytes) : "Size unavailable";
             string host=Web.Https(release.Url).Host;
             var build=release.BazziteBuild?.ToString("yyyy-MM-dd") ?? Catalog.Pretty(product,release.Version);
-            Say(build+"    ·    "+size+(release.AsVhd ? " download" : "")+"    ·    "+host,"Ink",15,true);
-            Field(release.AsVhd ? "Fixed VHD" : entry.Archive ? "Disk archive" : "ISO image",release.TargetName);
+            Say(build+"   ·   "+size+(release.AsVhd ? " download" : "")+"   ·   "+host,"Ink",14,true);
+            var details=More("Download details");
+            Say(entry.Summary, "ValueInk", 13, inPanel: details);
+            if (existing!=null) Field("On drive", existing.File.FullName, details);
+            ReleaseFields(release, details);
+            Publisher(details);
             if (entry.Archive) ArchiveNotice(release);
             var cached=File.Exists(lib.PcFile(release));
-            if(cached) Say("Saved on this PC. DiscShelf can use the cached file.","GoodInk",13);
+            if(cached) Say("Saved on this PC. Ready to reuse.","GoodInk",13);
             else if(release.AsVhd && File.Exists(lib.PcFile(release with { AsVhd=false })))
-                Say("DiscShelf can convert the archive already saved on this PC. The original will be kept.","GoodInk",13);
-            void OpenDownloads() => System.Diagnostics.Process.Start(
-                new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + lib.DownloadFolder + "\"") { UseShellExecute=true });
-            if (cached) Link("Open PC downloads  ↗",OpenDownloads);
+                Say("Converts the saved archive on this PC and keeps the original.","GoodInk",13);
+            if (cached) Link("Open PC downloads  ↗",()=>OpenDownloads(lib.DownloadFolder), existing != null ? null : details);
             if (existing!=null && cached) return;
             var confirm=release.Review is { } source ? ConfirmSource(release,source) : null;
-            if (confirm==null && release.Snapshot) Say(release.Note,"WarnInk",13);
-            if (confirm==null && !cached) Say("The publisher provides a "+release.Algorithm+
-                (release.AsVhd ? " checksum for the original archive." : " checksum."),"Muted",13);
+            if (confirm==null && (release.SingleOnly || product.Feed=="unraid")) Say(release.Note,"WarnInk",13);
             var apply=TransferSettings(confirm==null);
-            var notice=new TextBlock{TextWrapping=TextWrapping.Wrap,FontSize=13,Margin=new Thickness(0,3,0,0)}.Tone("WarnInk");
+            var notice=new TextBlock{TextWrapping=TextWrapping.Wrap,FontSize=13,Margin=new Thickness(0,3,0,0),
+                Visibility=Visibility.Collapsed}.Tone("WarnInk");
             Body.Children.Add(notice);
             void StartDownload(bool pcOnly)
             {
@@ -253,11 +257,11 @@ public partial class MainWindow
                     if (SelectedFolder() is not { } path) return;
                     lib.Destination(path,release.TargetName,null);
                     if (release.TargetSize is long length) lib.CheckSpace(length);
-                    notice.Text="";
+                    notice.Visibility=Visibility.Collapsed;
                     add.IsEnabled=accepted;
                 }
                 catch(Exception e) when(e is IOException or UnauthorizedAccessException)
-                { notice.Text=e.Message; }
+                { notice.Text=e.Message; notice.Visibility=Visibility.Visible; }
             }
             if (confirm!=null)
             {
@@ -271,8 +275,8 @@ public partial class MainWindow
         {
             if (ct.IsCancellationRequested || lib!=library) return;
             Body.Children.Remove(loading);
-            Say(e.Message,"ErrorInk",13);
-            Say("No files were changed. Retry or choose another edition.","Muted",13);
+            Problem(e.Message);
+            Publisher();
             ActionButton("Retry",()=>_=ExploreDetails(entry,product,SelectedFolder(),vhd),"Primary");
         }
         finally { if (previewSizes==operation) previewSizes=null; }

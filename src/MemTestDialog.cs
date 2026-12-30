@@ -8,11 +8,19 @@ public partial class MainWindow
 {
     void MemTestClick(object sender, RoutedEventArgs e) => ChooseMemTest();
 
+    void MemTestNotice(Release release)
+    {
+        bool vhd = release.Package!.Vhd;
+        Say(vhd ? "Mount as a virtual USB disk on iODD and boot in UEFI mode."
+            : "PassMark’s unsupported UEFI ISO needs an ISO-capable boot menu.", vhd ? "ValueInk" : "WarnInk", 13);
+        Say("Verification covers the ZIP and image. PassMark publishes no separate checksum.", "Muted", 13);
+    }
+
     void ChooseMemTest(string? directory = null, bool? vhd = null)
     {
         if (Working || library == null || inventory == null) return;
         ShowDialog("Get MemTest86 Free", 570);
-        Say("Choose how this computer will boot MemTest86. DiscShelf only adds an image file. It never formats the drive.");
+        Say("Adds one image file without formatting the drive.");
         ComboBox Picker(string label, string[] options, int index)
         {
             Say(label, "Muted", 12, true);
@@ -33,17 +41,13 @@ public partial class MainWindow
         directory ??= folders.FirstOrDefault(d => view == "d:" + Path.GetFileName(d)) ??
             items.FirstOrDefault(r => !r.File.Trashed && r.Product.Id is "mem" or "mem-vhd")?.File.DirectoryName ?? library.Root;
         var target = Picker("Destination folder", folders, Math.Max(0, Array.IndexOf(folders, directory)));
-        var notice = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Margin = new Thickness(0, 0, 0, 8) }.Tone("Muted");
-        Body.Children.Add(notice);
         void Explain()
         {
             bool fixedDisk = format.SelectedIndex == 0;
             info.Tone(fixedDisk ? "ValueInk" : "WarnInk");
             info.Text = fixedDisk
-                ? "Converts the official USB image to a fixed-size VHD on this PC. Mount it on the iODD as a removable USB disk and boot in UEFI mode."
-                : "PassMark offers this UEFI ISO without support. An ordinary USB stick needs an ISO-capable boot menu. Copying the file alone won’t make it bootable.";
-            notice.Text = "Checks the current " + (fixedDisk ? "USB" : "CD/DVD") +
-                " ZIP from www.memtest86.com for the actual build. ISO and VHD files can coexist and update independently.";
+                ? "Mount the VHD as a removable USB disk on iODD and boot in UEFI mode."
+                : "PassMark’s unsupported ISO needs a UEFI boot menu that can load ISOs. Copying it alone won’t make an ordinary USB stick bootable.";
             target.ToolTip = target.SelectedItem;
         }
         format.SelectionChanged += (_, _) => Explain();
@@ -86,10 +90,9 @@ public partial class MainWindow
             Field("Image", release.Name);
             Field("Destination", folder);
             Say($"{Library.Format(release.DownloadSize!.Value)} ZIP    ·    {Library.Format(release.Size!.Value)} image", "Ink", 14, true);
-            Say(release.Note, vhd ? "ValueInk" : "WarnInk", 13);
+            MemTestNotice(release);
             if (old != null)
                 Say(old.State == Mode.Ahead ? "This folder already contains a newer build." : "This build is already in the selected folder.", "GoodInk", 13, true);
-            Say("No separate checksum is published for this package. Verification checks the ZIP and the extracted image.", "Muted", 12);
             var settings = TransferSettings(true, true);
             void StartJob(bool pcOnly)
             {
@@ -105,8 +108,7 @@ public partial class MainWindow
         {
             if (operation.IsCancellationRequested) return;
             ShowDialog("Couldn’t check MemTest86");
-            Say(ex.Message, "ErrorInk");
-            Say("No images have been changed. Retry or choose another format.");
+            Problem(ex.Message);
             CancelButton();
             ActionButton("Choose format", () => ChooseMemTest(folder, vhd), "Primary");
         }

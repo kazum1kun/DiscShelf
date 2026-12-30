@@ -47,7 +47,7 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.6.1<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.6.2<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
 <p>Connect the drive and open <strong>DiscShelf.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives.</p>
@@ -56,7 +56,7 @@ a{color:#086b99}
 <h2>Find a new distro</h2>
 <p>Explore has <a href="#catalog">108 projects</a>. All offer direct downloads. Browse <strong>263 ISOs</strong> and <strong>6 fixed VHD choices</strong> for 64-bit PCs. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
 <p><strong>New to Explore</strong> shows 29 recent additions. Choose <strong>Now direct</strong> for eight projects that recently gained in-app downloads. <strong>Popular</strong> shows 25 projects based on <a href="https://distrowatch.com/dwres.php?resource=popularity">DistroWatch page views</a> over the three months to 30 December 2026. This snapshot measures reader interest. DiscShelf checks current releases separately.</p>
-<p>Use <strong>Not on drive</strong> to see direct downloads for projects with no editions already present. The cards show how many editions you have. Browsing the catalog works offline. A link in each edition’s details opens the publisher’s website.</p>
+<p>Use <strong>Not on drive</strong> to see direct downloads for projects with no editions already present. The cards show how many editions you have. Browsing the catalog works offline. Expand <strong>Download details</strong> to see release files, checksums and the publisher’s website.</p>
 <img src="explore.png" alt="The eight projects in Now direct, including SteamOS, FydeOS and GNOME OS">
 <p>Open a card to check the release and verification options. Choose the edition and destination folder. <strong>Download to PC only</strong> saves the file for later. <strong>Add to drive</strong> uses a cached download when available and copies the file into your library.</p>
 <h3>Update Bazzite and Unraid installers</h3>
@@ -329,7 +329,7 @@ a{color:#086b99}
 <img src="win-batch.png" alt="Example batch with Arch Linux, Windows 11 and Windows Server, showing the Windows download sources">
 <p>Choose <strong>Update</strong> to install the selected images or <strong>Download to PC only</strong> to save them for later. Check <strong>Keep previous images in Trash</strong> if you want backups. Windows SHA-256 verification is always on. Other downloads have a separate checkbox.</p>
 <p>Each new check uses the listed release month and build, including after the year changes. If a matching upload is missing, check again later or open the image individually.</p>
-<p>DiscShelf compares 35 English XP through 8.1 images against an offline archive. For newer media it checks the <a href="https://massgrave.dev/genuine-installation-media">Massgrave catalog</a> and finds the matching size and SHA-256 in <a href="https://files.rg-adguard.net/search">files.rg-adguard.net</a>. The catalog, index and mirrors are third parties. The Microsoft link remains available in image details.</p>
+<p>DiscShelf compares 35 English XP through 8.1 images against an offline archive. For newer media it checks the <a href="https://massgrave.dev/genuine-installation-media">Massgrave catalog</a> and finds the matching size and SHA-256 in <a href="https://files.rg-adguard.net/search">files.rg-adguard.net</a>. The catalog, index and mirrors are third parties. Open <strong>Files and checksum</strong> in a Windows update to compare filenames. The Microsoft link is under <strong>File and source details</strong> in the library.</p>
 <p>When you see <strong>Direct download</strong>, choose <strong>Update drive</strong> or <strong>Download to PC only</strong>. DiscShelf downloads the ISO itself. It looks for matching Internet Archive uploads for English (US) x64 Windows 11 Consumer and Windows Server updates, plus selected Windows 10 and older releases.</p>
 <img src="win-download.png" alt="Windows 11 update with the default mirror, direct link entry and browser options">
 <h3>Use another Windows download source</h3>
@@ -338,7 +338,7 @@ a{color:#086b99}
 <p>Complete any browser check. Copy the ISO link from the browser’s Downloads list and switch back. Capture checks the clipboard once for a new HTTPS link naming the exact ISO. If the filename is hidden, use <strong>Paste link</strong> or <strong>Ctrl+V</strong>. Confirm the source before starting. Choose <strong>Use default</strong> to clear the link.</p>
 <p>If the browser is downloading the ISO, cancel the duplicate or let it finish. Some links work only in the browser. For a single update, DiscShelf can find a complete matching ISO in Downloads. Use <strong>Choose ISO…</strong> for another folder or a renamed file. Temporary URLs are discarded after the transfer.</p>
 <p>DiscShelf verifies the indexed file size and SHA-256 before writing the Windows image. If two older copies share an update, only the selected one changes. <strong>On drive</strong> means the newer ISO already exists beside the older copy. You can keep both.</p>
-<p><strong>Current</strong> means the Windows filename and size match. Open a row and choose <strong>Compare with the reference checksum</strong> to check the entire image.</p>
+<p><strong>Current</strong> means the Windows filename and size match. Open a row and choose <strong>Verify checksum</strong> to check the entire image.</p>
 </div>
 <div class="panel">
 <h2>Add MemTest86 Free</h2>
@@ -362,7 +362,7 @@ a{color:#086b99}
 </article>
 <article>
 <h2>Add and find images</h2>
-<p>Select <strong>Add image</strong> or drop a disk image onto the window. Supported formats include ISO, VHD, VHDX, IMG and the named FydeOS, SteamOS and Unraid archives. Pick its destination folder. You can paste a trusted SHA-256 or SHA-512 checksum to verify a local image.</p>
+<p>Select <strong>Add image</strong> or drop a disk image onto the window. Supported formats include ISO, VHD, VHDX, IMG and the named FydeOS, SteamOS and Unraid archives. Pick its destination folder. Open <strong>File details and optional checksum</strong> to see the full path or paste a trusted SHA-256 or SHA-512 checksum.</p>
 <p>Keep publisher filenames for automatic matching. Logos are built into the app and work offline. Unrecognized files get a generic badge. Press <strong>Ctrl+F</strong> to search and <strong>F5</strong> to rescan after making changes in Explorer.</p>
 </article>
 <article>
@@ -373,7 +373,7 @@ a{color:#086b99}
 </section>
 <div class="panel">
 <h2>Choose the transfer speed and checks</h2>
-<p>The <strong>Drive speed limit</strong> starts at <strong>Unlimited</strong> with both checks on. You can cap drive reads and writes at 6, 12, 24 or 48 MiB/s. The app remembers your selection for this session once you start a transfer. Network downloads run uncapped.</p>
+<p><strong>Drive speed</strong> starts at <strong>Unlimited</strong> with both checks on. You can cap drive reads and writes at 6, 12, 24 or 48 MiB/s. The app remembers your selection for this session once you start a transfer. Network downloads run uncapped.</p>
 <p>For direct file downloads of 32 MiB or more, DiscShelf automatically uses up to four connections when the server supports matching file ranges. Other downloads use one connection. The speed shown is the combined average for the current step. Pause and cancel control all the connections together.</p>
 <img src="settings.png" width="515" alt="Unlimited drive speed with both verification options enabled">
 <p><strong>Verify download</strong> checks the PC file against the publisher’s checksum. PassMark provides no separate checksum for these packages, so DiscShelf checks the ZIP entry’s CRC and compares the PC file with the image it generated. Clear the option to skip the full verification and PC read-back for those downloads. Windows updates always use the indexed SHA-256. Downloads with limited verification retain the checks described above.</p>
@@ -383,6 +383,9 @@ a{color:#086b99}
 <p>Press <strong>Pause</strong> on the progress bar to hold the current operation and the queue. The current I/O operation finishes first. Leave the app open and the drive connected. Choose <strong>Resume</strong> to continue or <strong>Cancel</strong> to stop. Completed installations stay in the library.</p>
 <img src="bar.png" alt="Paused example transfer with Resume and Cancel controls">
 <p>For a long break, a download server may close the connection. Retry the image if that happens. Completed PC downloads can be reused.</p>
+<h2>Read a transfer report</h2>
+<p>Check how many images finished and whether any verification was skipped. Expand <strong>Transfer details</strong> for completed filenames, verification results and full errors you can copy. If a transfer stopped, look there for <strong>Open PC downloads</strong> when the folder exists.</p>
+<img src="report.png" width="530" alt="An interrupted Bazzite download with one image installed, drive verification skipped and Transfer details collapsed">
 </div>
 <h2>When the drive disconnects</h2>
 <p>Choose <strong>Download to PC only</strong> to save images without writing to your iodd. Existing rows show <strong>On PC</strong> when the download finishes. The files stay in <strong>%LOCALAPPDATA%\DiscShelf\Downloads</strong>. Click <strong>Open PC downloads</strong> in the report to see them. A later update reuses matching downloads and removes the PC copies after installation.</p>

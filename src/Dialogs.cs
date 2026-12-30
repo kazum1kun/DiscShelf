@@ -34,10 +34,19 @@ public partial class MainWindow
     }
     void CloseDialog(object sender, RoutedEventArgs e) => Dismiss();
     void BackdropClick(object sender, MouseButtonEventArgs e) { if (e.OriginalSource == Shade) Dismiss(); }
-    void Say(string message, string ink = "ValueInk", int size = 14, bool bold = false)
+    StackPanel More(string label) => More(label, out _);
+    StackPanel More(string label, out Expander section)
+    {
+        var content = new StackPanel();
+        section = new Expander { Header = label, Style = (Style)FindResource("DialogDetails"), Content = content };
+        System.Windows.Automation.AutomationProperties.SetName(section, label);
+        Body.Children.Add(section);
+        return content;
+    }
+    void Say(string message, string ink = "ValueInk", int size = 14, bool bold = false, Panel? inPanel = null)
     {
         if (string.IsNullOrWhiteSpace(message)) return;
-        Body.Children.Add(new TextBlock
+        (inPanel ?? Body).Children.Add(new TextBlock
         {
             Text = message,
             TextWrapping = TextWrapping.Wrap,
@@ -47,9 +56,9 @@ public partial class MainWindow
             Margin = new Thickness(0, 0, 0, 9)
         }.Tone(ink));
     }
-    void Field(string label, string value)
+    void Field(string label, string value, Panel? inPanel = null)
     {
-        Say(label, "Muted", 12, true);
+        Say(label, "Muted", 12, true, inPanel);
         var t = new TextBox
         {
             Text = value,
@@ -63,7 +72,8 @@ public partial class MainWindow
         };
         var field = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 7, 8, 7), Child = t, Margin = new Thickness(0, -3, 0, 12) };
         field.SetResourceReference(Border.BackgroundProperty, "Panel");
-        Body.Children.Add(field);
+        System.Windows.Automation.AutomationProperties.SetName(t, label);
+        (inPanel ?? Body).Children.Add(field);
     }
     Button ActionButton(string text, Action? action, string style = "", bool close = true)
     {
@@ -74,38 +84,47 @@ public partial class MainWindow
         return b;
     }
     void CancelButton() => ActionButton("Cancel", () => { });
-    Button Link(string text, Action action)
+    Button Link(string text, Action action, Panel? inPanel = null)
     {
         var b = new Button
         {
             Content = text,
             Style = (Style)FindResource("Plain"),
             FontWeight = FontWeights.SemiBold,
-            Padding = new Thickness(0, 6, 8, 6),
+            Padding = new Thickness(0, 6, 16, 6),
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 0, 0, 2)
         };
         b.Tone("Teal");
-        b.Click += (_, _) => action(); Body.Children.Add(b); return b;
+        b.Click += (_, _) => action(); (inPanel ?? Body).Children.Add(b); return b;
     }
     CheckBox Option(string text, bool initial)
     {
         var c = new CheckBox { Content = text, IsChecked = initial, Margin = new Thickness(0, 6, 0, 5), FontSize = 13, VerticalContentAlignment = VerticalAlignment.Center };
         Body.Children.Add(c); return c;
     }
+    CheckBox KeepBackup()
+    {
+        var keep = Option("Keep previous image in Trash", true);
+        var warning = new TextBlock { Text = "Replacing the image permanently deletes the original.",
+            FontSize = 13, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed }.Tone("WarnInk");
+        Body.Children.Add(warning);
+        keep.Unchecked += (_, _) => warning.Visibility = Visibility.Visible;
+        keep.Checked += (_, _) => warning.Visibility = Visibility.Collapsed;
+        return keep;
+    }
     void ArchiveNotice(Release r)
     {
-        if(!r.AsVhd) { Say("Saves the original compressed archive for a separate imaging tool.","Muted",13); return; }
+        if(!r.AsVhd) { Say("Use an imaging tool to write this archive.","Muted",13); return; }
         string space=r.TargetSize is long size
-            ? $"The VHD needs {Library.Format(size)}. Allow {Library.Format(size+(r.Size ?? 0))} on your PC while converting."
-            : "The expanded size is checked during extraction. Allow space for both the download and the VHD on your PC.";
-        Say("DiscShelf extracts the disk on this PC. Mount the VHD as a virtual USB drive on iODD. "+space,"Muted",13);
+            ? $"{Library.Format(size)} VHD · {Library.Format(size+(r.Size ?? 0))} needed on your PC"
+            : "Allow PC space for the archive and VHD.";
+        Say(space + "\nMount the VHD as a virtual USB drive on iODD.","Muted",13);
     }
 
     CheckBox ConfirmSource(Release release, ReviewedSource source)
     {
         Say(release.Note,"WarnInk",13);
-        Say("A local SHA-256 protects reuse of the PC copy. This download stays out of Update all.","Muted",13);
         if (source.License is { } terms)
         {
             Say("Steam End User License Agreement","ValueInk",13,true);
@@ -114,41 +133,61 @@ public partial class MainWindow
             body.Tone("ValueInk");
             body.SetResourceReference(Control.BackgroundProperty,"Panel");
             Body.Children.Add(body);
-            return Option("I agree to Valve’s terms above and accept the limited verification.",false);
+            return Option("I agree to Valve’s terms and accept limited verification.",false);
         }
         return Option("I understand the verification limits for this download.",false);
     }
 
+    static string BriefProblem(string message)
+    {
+        if (message.Contains("response ended prematurely", StringComparison.OrdinalIgnoreCase) ||
+            message.EndsWith("(ResponseEnded)", StringComparison.Ordinal))
+            return "The download was interrupted. Try again.";
+        if (message.StartsWith("New file installed. The original could not be moved to Trash."))
+            return "Installed, but the original could not be moved to Trash.";
+        if (message.StartsWith("New image installed. Check Trash for the previous copy."))
+            return "Installed. Check Trash for the previous copy.";
+        if (message.StartsWith("Installed. The PC copy could not be removed."))
+            return "Installed, but the PC copy could not be removed.";
+        if (message.Length <= 130 && !message.Contains('\n')) return message;
+        var end = message.IndexOf(". ", StringComparison.Ordinal);
+        return end is > 0 and < 125 ? message[..(end+1)] : "See details for the full error.";
+    }
+    void Problem(string message)
+    {
+        var brief = BriefProblem(message);
+        Say(brief, "ErrorInk");
+        if (brief != message) Field("Message", message, More("Error details"));
+    }
     void Alert(string title, string message)
     {
         ShowDialog(title);
-        Say(message);
+        Problem(message);
         ActionButton("Close", () => { }, "Primary");
     }
 
     Action TransferSettings(bool downloads, bool memTest = false, bool windows = false)
     {
         var panel = new StackPanel();
-        var row = new DockPanel();
+        var choices = new WrapPanel();
+        panel.Children.Add(choices);
         int[] options = [6, 12, 24, 48, 0];
         var box = new ComboBox
         {
             ItemsSource = options.Select(i => i == 0 ? "Unlimited" : i + " MiB/s").ToArray(),
             SelectedIndex = Array.IndexOf(options, transferOptions.SpeedMiB),
-            FontSize = 13, Padding = new Thickness(8, 4, 8, 4), MinWidth = 120,
+            FontSize = 13, Padding = new Thickness(8, 4, 8, 4), MinWidth = 106,
             ToolTip = "Applies to drive copies and read-back. Downloads already use your full network speed."
         };
         System.Windows.Automation.AutomationProperties.SetName(box, "Drive speed limit");
-        DockPanel.SetDock(box, Dock.Right);
-        row.Children.Add(box);
-        row.Children.Add(new TextBlock { Text = "Drive speed limit", FontWeight = FontWeights.SemiBold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
-        panel.Children.Add(row);
-        var choices = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        panel.Children.Add(choices);
+        choices.Children.Add(new TextBlock { Text = "Drive speed", FontWeight = FontWeights.SemiBold, FontSize = 13,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0,0,9,0) });
+        box.Margin = new Thickness(0,0,7,0);
+        choices.Children.Add(box);
         CheckBox CheckOption(string label, bool enabled, string hint)
         {
             var c = new CheckBox { Content = label, IsChecked = enabled, ToolTip = hint, FontSize = 13,
-                Margin = new Thickness(0, 2, 20, 3), VerticalContentAlignment = VerticalAlignment.Center };
+                Margin = new Thickness(10, 5, 0, 5), VerticalContentAlignment = VerticalAlignment.Center };
             choices.Children.Add(c);
             return c;
         }
@@ -163,17 +202,16 @@ public partial class MainWindow
         {
             bool skipDownload = checkDownload?.IsChecked == false;
             bool skipCopy = checkDrive.IsChecked == false;
-            hint.Tone(skipDownload || skipCopy ? "WarnInk" : "Muted");
+            hint.Tone("WarnInk");
+            hint.Visibility = Visible(skipDownload || skipCopy);
             hint.Text = (skipDownload, skipCopy) switch
             {
-                (true, true) when windows => "Only Windows downloads are verified. Drive read-back is off.",
-                (true, false) when windows => "Only Windows downloads are verified. All drive copies are checked.",
-                (true, true) => "Both checks are off. Corrupted images may go undetected. Consider keeping the old copy.",
-                (true, false) => "Only the drive copy is checked against the PC file. Download checks are skipped.",
-                (false, true) => "No drive read-back. Write errors may go undetected.",
-                _ => memTest ? "Check the MemTest86 ZIP CRC and PC image, then read back the drive copy." :
-                     downloads ? "Check the publisher’s checksum on this PC and read back the drive copy."
-                               : "Read the saved file back and compare it with the source."
+                (true, true) when windows => "Only Windows downloads are checked. Drive checks are off.",
+                (true, false) when windows => "Only Windows downloads are checked before copying.",
+                (true, true) => "Both checks are off. Corruption may go undetected.",
+                (true, false) => "Download verification is off.",
+                (false, true) => "Drive verification is off. Write errors may go undetected.",
+                _ => ""
             };
         }
         if (checkDownload != null) checkDownload.Click += (_, _) => Explain();
@@ -237,49 +275,68 @@ public partial class MainWindow
         var del = MenuChoice(r.File.Trashed ? "Delete permanently…" : "Delete…", () => ConfirmRemove([r]));
         del.Tone("ErrorInk"); menu.Items.Add(del); menu.IsOpen = true;
     }
+    void ReleaseFields(Release release, Panel details)
+    {
+        Field(release.AsVhd ? "Fixed VHD" : DiskImage.IsSource(release.Name) ? "Disk archive" : "Release file", release.TargetName, details);
+        if (release.AsVhd) Field("Publisher archive", release.Name, details);
+        if (release.Windows != null) Field("Indexed SHA-256", release.Hash, details);
+        else if (release.Review?.Md5 is { } md5) Field("Published MD5 · error detection only", md5, details);
+        else if (release.Hash != "")
+            Field((release.AsVhd ? "Checksum of original archive · " : "Published ") + release.Algorithm, release.Hash, details);
+        if (release.Review != null)
+            Say("DiscShelf checks a local SHA-256 before reusing the PC copy. This download is excluded from Update all.", "Muted", 13, inPanel: details);
+    }
+
     void Details(Row r)
     {
         ShowDialog(r.Title);
         Say(r.Detail + "    ·    " + r.Size + "    ·    " + r.File.Modified.ToLocalTime().ToString("d MMM yyyy"), "Muted", 13);
-        Field(r.File.Trashed ? "Stored in Trash" : r.File.Folder, r.File.FullName);
         if (r.File.Trashed)
         {
-            if (!r.File.Partial) Field("Original filename", r.File.Name);
-            Say("Items in Trash still use space on the drive.");
+            Say(r.File.Partial ? "Incomplete transfers can only be deleted." : "This image still uses space on the drive.");
+            Field("Stored in Trash", r.File.FullName, More("File location"));
             ActionButton("Delete permanently", () => ConfirmRemove([r]), "Danger");
             if (!r.File.Partial) ActionButton("Restore", () => Restore(r), "Primary");
             return;
         }
-        Say("On drive   " + r.Local + "      /      Latest   " + r.Latest, r.InkKey, 14, true);
-        Say(r.Tip);
+        Say(r.File.Name, "Ink", 14, true);
+        if (r.Remote != null) Say("On drive   " + r.Local + "      ·      Latest   " + r.Latest, r.InkKey, 14, true);
+        string note = r.State switch
+        {
+            Mode.Manual => "",
+            Mode.Update when r.Remote is { Windows: not null, Url: "" } => r.Tip,
+            Mode.Update => r.Remote is { SingleOnly: true } single ? single.Note : "",
+            Mode.Current when r.CanVerify && r.LastDigest == null => "Use Verify checksum to check the file contents.",
+            _ => r.Tip
+        };
+        if (r.State == Mode.Error) Problem(note);
+        else Say(note, r.Review || r.Remote?.SingleOnly == true ? "WarnInk" : "ValueInk", 13);
+        var details = More("File and source details");
+        Field("Location", r.File.FullName, details);
         if (r.Remote is { } remote)
         {
-            if (remote.Note != "" && !r.Tip.Contains(remote.Note)) Say(remote.Note, "WarnInk", 13);
-            if (remote.Available)
-            {
-                Field(remote.AsVhd ? "Fixed VHD" : "Release file", remote.TargetName);
-                if(remote.AsVhd) Field("Publisher archive",remote.Name);
-                if (remote.Windows != null) Field("Indexed SHA-256", remote.Hash);
-                else if (remote.Review?.Md5 is { } md5) Field("Published MD5 · error detection only",md5);
-                else if (remote.Package == null && remote.Review == null && (r.LastDigest != null || r.CanVerify)) Field("Published " + remote.Algorithm, remote.Hash);
-            }
+            if (remote.Available) ReleaseFields(remote, details);
+            if (remote.Note != "" && !note.Contains(remote.Note))
+                Say(remote.Note, "Muted", 13, inPanel: details);
             if (remote.Windows is { } win)
             {
-                Link("Massgrave media catalog  ↗", () => OpenWeb(remote.Name=="" ? win.CatalogPage : win.Listing(remote.Name)));
-                if (win.Reference != "") Link("Check file details on files.rg-adguard.net  ↗", () => OpenWeb(win.Reference));
-                if (!remote.Available && win.FilePage != "") Link("Open the listed download page  ↗", () => OpenWeb(win.FilePage));
+                Link("Massgrave media catalog  ↗", () => OpenWeb(remote.Name=="" ? win.CatalogPage : win.Listing(remote.Name)), details);
+                if (win.Reference != "") Link("View checksum record  ↗", () => OpenWeb(win.Reference), details);
+                if (!remote.Available && win.FilePage != "") Link("Open download page  ↗", () => OpenWeb(win.FilePage));
                 if (r.State == Mode.Current) Link("Download this Windows ISO to PC…", () => ReviewWindows(r));
             }
         }
-        if (r.LastDigest != null) Field("Local " + (r.LastDigest.Length == 128 ? "SHA-512" : "SHA-256"), r.LastDigest);
-        if (r.Product.Site != "") Link("Open " + new Uri(r.Product.Site).Host + "  ↗", () => Site(r));
+        if (r.LastDigest != null) Field("Local " + (r.LastDigest.Length == 128 ? "SHA-512" : "SHA-256"), r.LastDigest, details);
+        if (r.Product.Site != "") Link("Open " + new Uri(r.Product.Site).Host + "  ↗", () => Site(r), r.Remote?.Available == true ? details : null);
         if (DiskImage.IsSource(r.File.Name)) Link("Convert to fixed VHD…",()=>ReviewFile(null,r.File.FullName));
         if (r.Product.Id is "mem" or "mem-vhd")
             Link(r.Product.Id == "mem" ? "Get a fixed VHD for iODD…" : "Get the UEFI ISO instead…",
                 () => ChooseMemTest(r.File.DirectoryName, r.Product.Id == "mem"));
-        Link("Show in Explorer  ↗", () => Explorer(r.File.FullName, true));
-        Link(r.CanVerify ? "Compare with the reference checksum" : "Calculate local SHA-256", () => { Dismiss(); _ = Verify(r); });
-        if (r.Product.Check && checks == null) Link("Recheck this image", () => { Dismiss(); _ = CheckRows([r]); });
+        var tools = new WrapPanel();
+        Body.Children.Add(tools);
+        Link("Show in Explorer  ↗", () => Explorer(r.File.FullName, true), tools);
+        Link(r.CanVerify ? "Verify checksum" : "Calculate SHA-256", () => { Dismiss(); _ = Verify(r); }, tools);
+        if (r.Product.Check && checks == null) Link("Recheck", () => { Dismiss(); _ = CheckRows([r]); }, tools);
         ActionButton("Delete…", () => ConfirmRemove([r]), "Plain").Tone("ErrorInk");
         ActionButton("Replace from file…", () => Pick(r), r.CanInstall ? "" : "Primary");
         if (r.CanInstall) ActionButton("Review update", () => ReviewUpdates([r]), "Primary");
@@ -298,8 +355,8 @@ public partial class MainWindow
             var t = new TextBlock { Text = string.Join("\n", rows.Select(r => r.File.Folder + @"\" + r.File.Name)), TextWrapping = TextWrapping.Wrap, FontSize = 13 };
             Body.Children.Add(new ScrollViewer { MaxHeight = 185, Content = t, Margin = new Thickness(0, 0, 0, 12) });
         }
-        Say(purge ? $"This frees {size} on {library!.Display}. These files cannot be restored from DiscShelf." :
-            $"You can restore this file from Trash. It will still use {size} on {library!.Display} until you delete it permanently.");
+        Say(purge ? $"Frees {size} on {library!.Display}. This can’t be undone." :
+            $"You can restore from Trash, which will still use {size} on {library!.Display}.", purge ? "WarnInk" : "ValueInk");
         CancelButton();
         ActionButton(purge ? "Delete permanently" : "Move to Trash", () => _ = Modify(rows, purge ? library!.Purge : library!.Trash, purge ? "Deleted permanently" : "Moved to Trash"), "Danger");
     }
@@ -308,7 +365,7 @@ public partial class MainWindow
         if (Working) return;
         ShowDialog("Restore image?");
         Field("Restore to", Path.Combine(Directory.GetParent(row.File.DirectoryName)!.FullName, row.File.Name));
-        Say("An existing file with this name will be left untouched.");
+        Say("Existing files will be kept.");
         CancelButton(); ActionButton("Restore", () => _ = Modify([row], library!.Restore, "Restored"), "Primary");
     }
     async Task Modify(List<Row> rows, Action<DiskFile> operation, string result)
@@ -356,25 +413,28 @@ public partial class MainWindow
         {
             var r = rows[0]; var release = r.Remote!;
             Say(r.Title + "   ·   " + r.Detail, "Ink", 15, true);
-            Field("Current file", r.File.FullName);
-            Field("New file  ·  " + new Uri(release.Url).Host, release.TargetName);
+            Say(r.Local + "  →  " + r.Latest + "    ·    " + new Uri(release.Url).Host, "ValueInk", 14);
+            if (r.Local == r.Latest || r.State is Mode.Different or Mode.Compare)
+                Say(r.File.Name, "Muted", 13);
+            var details = More(release.Hash == "" ? "File details" : "Files and checksum");
+            Field("Current file", r.File.FullName, details);
+            ReleaseFields(release, details);
+            if (r.Product.Site != "") Link("Publisher’s download page  ↗", () => Site(r), details);
             if (r.Product.Archive) ArchiveNotice(release);
-            if (release.Review==null && release.Note != "") Say(release.Note, "WarnInk", 13);
-            if (r.Product.Site != "") Link("Publisher’s download page  ↗", () => Site(r));
             if (release.Review is { } source) confirm=ConfirmSource(release,source);
-            else if (release.Package == null) Field((release.AsVhd ? "Publisher archive · " : "Published ") + release.Algorithm, release.Hash);
-            else
+            else if (release.Package != null)
             {
-                Say("PassMark provides no separate image checksum. Verification checks the ZIP and PC file.", "Muted", 13);
+                MemTestNotice(release);
                 Link(release.Package.Vhd ? "Get the ISO instead…" : "Get a fixed VHD instead…",
                     () => ChooseMemTest(r.File.DirectoryName, !release.Package.Vhd));
             }
+            else if (release.BazziteBuild != null) Say(release.Note, "Muted", 13, inPanel: details);
+            else Say(release.Note, "WarnInk", 13);
             selected.Add((r, new CheckBox { IsChecked = true }));
         }
         else
         {
-            Say("DiscShelf downloads each image to this PC, then copies it to the drive. A drive error stops the queue.");
-            if (windows) Say("Windows ISOs may use third-party mirrors. DiscShelf always checks their size and indexed SHA-256.", "Muted", 13);
+            if (windows) Say("Windows ISOs use third-party sources. Size and indexed SHA-256 are always checked.", "Muted", 13);
             var master = Option("Select all", true);
             var list = new StackPanel();
             foreach (var row in rows)
@@ -489,7 +549,7 @@ public partial class MainWindow
                 required = Math.Max(required, extra + bytes + 32L * 1024 * 1024);
                 extra += bytes - (keep.IsChecked == true || Protected(r) ? 0 : r.File.Length);
             }
-            string sizeText = known == count ? Library.Format(total) + " download" : loading ? $"Checking sizes ({known} of {count})…" :
+            string sizeText = count == 0 ? "No images selected" : known == count ? Library.Format(total) + " download" : loading ? $"Checking sizes ({known} of {count})…" :
                 known == 0 ? "Download size unavailable" : "At least " + Library.Format(total) + " to download";
             int cached = choices.Count(x => File.Exists(library.PcFile(x.row.Remote!)));
             if (cached > 0) sizeText = $"{cached} of {count} already on PC";
@@ -498,17 +558,18 @@ public partial class MainWindow
                 ? "    ·    "+Library.Format(required)+" needed at once" : "")+"    ·    "+Library.Format(free)+" free on "+library.Drive.Name[..2];
             if (known == count && required > free)
             {
+                warning.Visibility = Visibility.Visible;
                 warning.Text = "This selection needs " + Library.Format(required) + " free during installation. Select fewer images or free up space.";
                 ok.IsEnabled = false;
                 return;
             }
             int protectedDisks=choices.Count(x=>Protected(x.row));
-            warning.Text = protectedDisks>0
-                ? "Unmount the Unraid installer first. Its old VHD is always saved in Trash. The new installer starts with fresh settings." +
-                    (protectedDisks==count ? "" : keep.IsChecked==true ? " Other originals go to Trash too." :
-                     " DiscShelf permanently removes the other selected originals after installation.")
-                : keep.IsChecked == true ? "Updating keeps previous copies in Trash. Download to PC only leaves the drive untouched." :
-                    "After installation, DiscShelf permanently removes the selected originals. Download to PC only leaves the drive untouched.";
+            bool remove = count > protectedDisks && keep.IsChecked != true;
+            warning.Text = protectedDisks > 0
+                ? "Unmount Unraid first. Its VHD is always saved in Trash. Installer settings will reset." +
+                    (remove ? " The update permanently deletes the other selected originals." : "")
+                : remove ? "Updating the drive permanently deletes the replaced " + (count == 1 ? "original." : "originals.") : "";
+            warning.Visibility = Visible(warning.Text != "");
         }
         foreach (var (_, box) in selected) { box.Checked += (_, _) => Update(); box.Unchecked += (_, _) => Update(); }
         foreach(var picker in windowsSources.Values) picker.Changed+=Update;
@@ -576,9 +637,9 @@ public partial class MainWindow
         bool convertible=row==null && DiskImage.IsSource(info.Name);
         ShowDialog(convertible ? "Add a disk archive" : row == null ? "Add image" : "Replace from file", 565);
         if (row != null) Field("Current file", row.File.FullName);
-        Field("New file  ·  " + Library.Format(info.Length), path);
+        Say((row == null ? "" : "Replace with   ") + info.Name + "    ·    " + Library.Format(info.Length), "Ink", 14, true);
         CheckBox? convert=convertible ? Option("Extract and create a fixed VHD for iODD",true) : null;
-        if (convertible) Say("The original archive stays in place. The VHD is prepared on this PC before copying.","Muted",13);
+        if (convertible) Say("Converts on this PC and keeps the archive.","Muted",13);
         string folder = row?.File.DirectoryName ?? library.Root;
         if (row == null)
         {
@@ -594,15 +655,25 @@ public partial class MainWindow
         }
         else if (row.Product.Id != "other" && (!row.Product.Matcher.IsMatch(info.Name) ||
             row.Product.Icon == "windows" && !WindowsMedia.Compatible(row.Product, row.File.Name, info.Name)))
-            Say("The new filename does not match this edition. Confirm the hardware, language and format before proceeding.", "WarnInk", 13, true);
-        Say(convertible ? "Original archive SHA-256 or SHA-512 (optional)" : "Expected SHA-256 or SHA-512 (optional)", "Muted", 12, true);
+            Say("Filename differs from this edition. Check the hardware, language and format.", "WarnInk", 13, true);
+        var checks = More("File details and optional checksum", out var section);
+        Field("Source file", path, checks);
+        string label = convertible ? "Original archive SHA-256 or SHA-512" : "Expected SHA-256 or SHA-512";
+        Say(label, "Muted", 12, true, checks);
         var digest = new TextBox { FontSize = 13, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(7), MinHeight = 34, MaxHeight = 75, Margin = new Thickness(0, -2, 0, 10) };
+        System.Windows.Automation.AutomationProperties.SetName(digest, label);
+        checks.Children.Add(digest);
+        string originalLabel = (string)section.Header;
+        digest.TextChanged += (_, _) =>
+        {
+            string title = string.IsNullOrWhiteSpace(digest.Text) ? originalLabel : "File details · Checksum will be verified";
+            section.Header = title;
+            System.Windows.Automation.AutomationProperties.SetName(section, title);
+        };
         if (row?.Remote is { Available: true } remote && remote.Name.Equals(info.Name, StringComparison.OrdinalIgnoreCase)) digest.Text = remote.Hash;
-        Body.Children.Add(digest);
-        Say("A checksum entered here is always checked. The original source file stays in place.", "Muted", 13);
         var applySettings = TransferSettings(false);
-        CheckBox? keep = row != null ? Option("Keep the previous file in Trash (uncheck to permanently delete)", true) : null;
-        var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13 }.Tone("ErrorInk");
+        CheckBox? keep = row != null ? KeepBackup() : null;
+        var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Visibility = Visibility.Collapsed }.Tone("ErrorInk");
         Body.Children.Add(warning);
         CancelButton();
         ActionButton(row == null ? "Copy to library" : "Replace image", () =>
@@ -611,7 +682,11 @@ public partial class MainWindow
             try
             {
                 if (expected != "" && !Regex.IsMatch(expected, @"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z"))
+                {
+                    section.IsExpanded = true;
+                    digest.Focus();
                     throw new IOException("Enter 64 or 128 hex digits, or leave the checksum field empty.");
+                }
                 bool create=convert?.IsChecked==true;
                 library.Destination(folder, create ? DiskImage.VhdName(info.Name) : info.Name, row?.File);
                 if(!create) library.CheckSpace(info.Length);
@@ -620,7 +695,7 @@ public partial class MainWindow
                 Dismiss();
                 _ = CopyLocal(row, path, folder, expected, save, create);
             }
-            catch (Exception e) { warning.Text = e.Message; }
+            catch (Exception e) { warning.Text = e.Message; warning.Visibility = Visibility.Visible; }
         }, "Primary", false);
     }
 }

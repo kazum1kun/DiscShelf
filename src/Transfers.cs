@@ -93,17 +93,19 @@ public partial class MainWindow
         if (!compare)
         {
             ShowDialog("Local checksum");
-            Field("File", row.File.Name); Field("SHA-256", digest!);
-            Say("Compare this value with the one provided by the publisher for this exact file.");
+            Say(row.File.Name, "Ink", 14, true);
+            Field("SHA-256", digest!);
             ActionButton("Close", () => { }, "Primary");
             return;
         }
         bool equal = digest == release!.Hash;
         ShowDialog(equal ? "Checksum matches" : "Checksums differ");
-        Field("Local " + release.Algorithm, digest!);
-        Field((release.Windows == null ? "Published " : "Indexed ") + release.Algorithm, release.Hash);
-        Say(equal ? "The local file matches the reference image." : "The local copy differs from the reference. It may be older, modified or incomplete.");
-        ActionButton("Close", () => { });
+        Say(row.File.Name, "Ink", 14, true);
+        if (!equal) Say("The file may be older, modified or incomplete.", "WarnInk", 13);
+        var details = More("Compare checksums");
+        Field("Local " + release.Algorithm, digest!, details);
+        Field((release.Windows == null ? "Published " : "Indexed ") + release.Algorithm, release.Hash, details);
+        ActionButton("Close", () => { }, equal ? "Primary" : "");
         if (!equal) ActionButton("Review update", () => ReviewUpdates([row]), "Primary");
     }
 
@@ -189,22 +191,9 @@ public partial class MainWindow
         // downloads leave the library in place, so resume them explicitly.
         var interrupted = pcOnly && checks != null ? items.Where(i => i.State == Mode.Pending).ToArray() : [];
         var op = BeginTransfer();
-        var issues = new List<string>();
-        var completed = new List<Installed>();
-        var downloaded = new List<string>();
-        bool driveFault = false;
-        bool stopped = false;
-        bool usedPackage = false, usedChecksum = false, usedVhd=false;
-        ReviewedSource? limited=null;
-        int windowsCount = 0;
-        void RecordSuccess(Release release)
-        {
-            usedVhd |= release.AsVhd;
-            if (release.Windows != null) windowsCount++;
-            else if (release.Package != null) usedPackage = true;
-            else if (release.Review!=null) limited=release.Review;
-            else usedChecksum = true;
-        }
+        var issues = new List<(string title, string message)>();
+        var completed = new List<(Release release, string path)>();
+        bool driveFault = false, stopped = false, savedToTrash = false;
         bool singleWindows = queue.Count == 1 && queue[0].release.Windows != null;
         try
         {
@@ -224,21 +213,21 @@ public partial class MainWindow
                         download = release with { Url = WindowsMedia.DirectLink(windowsLink,source,release.Name) };
                     if (pcOnly)
                     {
-                        downloaded.Add(await Task.Run(() => lib.DownloadToPc(download, progress, op.Token)));
-                        RecordSuccess(release);
+                        var saved = await Task.Run(() => lib.DownloadToPc(download, progress, op.Token));
+                        completed.Add((release, saved));
                         row?.MarkDownloaded(release with { Accepted=false });
-                        Note($"Saved on PC    ·    {downloaded.Count} of {queue.Count}");
+                        Note($"Saved on PC    ·    {completed.Count} of {queue.Count}");
                         continue;
                     }
                     string folder = row?.File.DirectoryName ?? newFolder ?? throw new InvalidOperationException("Choose a destination folder.");
                     var installed = singleWindows && windowsFile != null && row != null
                         ? await Task.Run(() => lib.InstallWindowsFile(row.File, release, windowsFile, keep, progress, op.Token))
                         : await Task.Run(() => lib.InstallRelease(folder, row?.File, download, keep, progress, op.Token));
-                    completed.Add(installed);
-                    RecordSuccess(release);
+                    completed.Add((release, installed.Path));
+                    savedToTrash |= installed.TrashPath != null;
                     if (installed.Warning != null)
                     {
-                        issues.Add(title + " — " + installed.Warning);
+                        issues.Add((title, installed.Warning));
                         stopped = true; break;
                     }
                     await ShowInstalled(lib, row, release with { Accepted=false }, installed);
@@ -247,7 +236,7 @@ public partial class MainWindow
                 catch (OperationCanceledException) when (op.IsCancellationRequested) { stopped = true; break; }
                 catch (Exception ex)
                 {
-                    issues.Add(title + " — " + (ex is OperationCanceledException ? "The server took too long. Try again." : ex.Message));
+                    issues.Add((title, ex is OperationCanceledException ? "The server took too long. Try again." : ex.Message));
                     if (!pcOnly)
                     {
                         try { lib.Guard(lib.Root); }
@@ -266,44 +255,108 @@ public partial class MainWindow
         if (!pcOnly) await RefreshAfterTransfer(lib);
         else if (interrupted.Length > 0) _ = CheckRows(interrupted);
         bool newImage = queue.Count == 1 && queue[0].row == null && queue[0].release.ExploreId != null;
-        ShowDialog(driveFault ? "Drive connection lost" : pcOnly ? "PC download report" :
-            newImage ? (completed.Count == 1 && issues.Count == 0 ? "Image added" : "Download report") :
-            stopped ? "Updates stopped" : issues.Count > 0 ? "Update report" : "Update complete");
-        if (pcOnly) Say($"Saved {downloaded.Count} of {queue.Count} on this PC. No library files were changed.", "Ink", 15, true);
-        else if (newImage && completed.Count == 1) Say("Added to " + newFolder, "Ink", 15, true);
-        else Say($"Installed {completed.Count} of {queue.Count} {(queue.Count == 1 ? "image" : "images")}.", "Ink", 15, true);
-        if (downloaded.Count + completed.Count > 0)
+        ShowReport(queue.Count, completed, issues, options, lib.DownloadFolder, stopped, driveFault, pcOnly,
+            savedToTrash, newImage ? newFolder : null);
+    }
+
+    void ShowReport(int total, List<(Release release, string path)> completed, List<(string title, string message)> issues,
+        TransferOptions options, string downloadFolder, bool stopped = false, bool driveFault = false,
+        bool pcOnly = false, bool savedToTrash = false, string? addedTo = null)
+    {
+        int count = completed.Count;
+        bool clean = count == total && issues.Count == 0;
+        bool canceled = stopped && issues.Count == 0 && !driveFault;
+        string Heading()
         {
-            var checks = new List<string>();
-            if (windowsCount > 0) checks.Add(windowsCount == 1 ? "Windows ISO matched the indexed SHA-256" :
-                $"{windowsCount} Windows ISOs matched their indexed SHA-256 checksums");
-            bool skipped = !options.VerifyDownload && (usedChecksum || usedPackage);
-            if (skipped) checks.Add(windowsCount > 0 ? "Verification skipped for other downloads" : "Download verification skipped");
+            if (driveFault) return "Drive connection lost";
+            if (canceled) return "Transfer canceled";
+            if (pcOnly) return "PC download report";
+            if (addedTo != null) return clean ? "Image added" : "Download report";
+            if (stopped) return total == 1 ? "Update stopped" : "Updates stopped";
+            return clean ? "Update complete" : "Update report";
+        }
+        ShowDialog(Heading());
+        string progress = count == total ? $"{count} images" : $"{count} of {total} images";
+        if (total == 1 && count == 1)
+        {
+            var product = Catalog.Identify(completed[0].release.Name);
+            progress = product.Id == "other" ? "1 image" : product.Title;
+        }
+        if (driveFault) Say($"{count} of {total} confirmed. Check the drive before retrying.", "Ink", 15, true);
+        else if (total == 1 && count == 0) Say(pcOnly ? "No image saved." : "No image installed.", "Ink", 15, true);
+        else if (pcOnly) Say($"Saved {progress} on this PC.", "Ink", 15, true);
+        else if (addedTo != null && clean) Say("Added to " + addedTo, "Ink", 15, true);
+        else Say($"Installed {progress}.", "Ink", 15, true);
+
+        if (driveFault) Say("Reconnect the drive and choose Rescan drive.", "ErrorInk");
+        else if (issues.Count > 0)
+        {
+            var (title, message) = issues[0];
+            Say(title + " — " + BriefProblem(message), "ErrorInk");
+            if (issues.Count > 1) Say($"{issues.Count - 1} more in transfer details.", "Muted", 13);
+        }
+        else if (canceled && count == 0)
+        {
+            if (Directory.Exists(downloadFolder)) Link("Open PC downloads  ↗", () => OpenDownloads(downloadFolder));
+            ActionButton("Done", () => { }, "Primary");
+            return;
+        }
+
+        var checks = new List<string>();
+        var warnings = new List<string>();
+        if (count > 0)
+        {
+            var releases = completed.Select(item => item.release).ToList();
+            int windows = releases.Count(r => r.Windows != null);
+            bool package = releases.Any(r => r.Package != null);
+            bool checksum = releases.Any(r => r.Windows == null && r.Package == null && r.Review == null);
+            if (windows > 0) checks.Add(windows == 1 ? "Windows ISO matched the indexed SHA-256" :
+                $"{windows} Windows ISOs matched their indexed SHA-256 checksums");
+            bool skipBoth = !pcOnly && !options.VerifyCopy && !options.VerifyDownload && windows == 0 && (checksum || package);
+            if (skipBoth) warnings.Add("Download and drive verification skipped");
+            else if (!options.VerifyDownload && (checksum || package))
+                warnings.Add(windows > 0 ? "Verification skipped for other downloads" : "Download verification skipped");
             else
             {
-                if (usedChecksum) checks.Add(usedVhd ? "Publisher download checksum verified" : "Publisher checksum verified");
-                if (usedPackage) checks.Add("MemTest86 ZIP CRC and PC image verified");
+                if (checksum) checks.Add("Publisher checksum verified");
+                if (package) checks.Add("MemTest86 ZIP CRC and PC image verified");
             }
-            if (limited!=null) checks.Add(limited.Md5!=null
-                ? "MD5 matched for transfer errors only. Local SHA-256 calculated."
-                : "Size and format checked. Local SHA-256 calculated without a publisher checksum.");
-            if (usedVhd) checks.Add("Archive integrity and fixed VHD layout checked");
-            if (!pcOnly) checks.Add(options.VerifyCopy ? "Drive copy verified" : "Drive verification skipped");
-            Say(string.Join("    ·    ", checks), limited==null && !skipped && (pcOnly || options.VerifyCopy) ? "GoodInk" : "WarnInk", 13);
+            if (releases.FirstOrDefault(r => r.Review != null)?.Review is { } limited)
+            {
+                warnings.Add(limited.Md5 != null ? "Limited verification (MD5)" : "No publisher checksum");
+                checks.Add(limited.Md5 != null ? "MD5 matched for transfer errors only. Local SHA-256 calculated."
+                    : "Size and format checked. Local SHA-256 calculated without a publisher checksum.");
+            }
+            if (releases.Any(r => r.AsVhd)) checks.Add("Archive integrity and fixed VHD layout checked");
+            if (!pcOnly && !skipBoth)
+            {
+                if (options.VerifyCopy) checks.Add("Drive copy verified");
+                else warnings.Add("Drive verification skipped");
+            }
         }
-        if (completed.Count > 0)
-            Say(string.Join("\n", completed.Select(i => Path.GetFileName(i.Path))), "GoodInk", 13);
-        foreach (var issue in issues) Say(issue, "ErrorInk", 13);
-        if (completed.Any(c => c.TrashPath != null)) Say("The previous copies are in Trash. Empty it to free space.");
-        if ((windowsCount > 0 || usedPackage || usedVhd) && pcOnly) Say(string.Join("\n", downloaded.Select(Path.GetFileName)), "GoodInk", 13);
-        if (driveFault) Say("Check the cable and USB port. Reconnect and rescan before retrying. The queue will not restart on its own.");
-        else if (stopped) Say("The queue has stopped. Completed items were kept.");
-        if (Directory.Exists(lib.DownloadFolder) && (pcOnly || stopped || issues.Count > 0))
+        Say(string.Join("   ·   ", warnings), "WarnInk", 13);
+
+        var details = More("Transfer details");
+        foreach (var (title, message) in issues) Field(title, message, details);
+        if (count > 0)
         {
-            Say("DiscShelf can reuse these downloads and removes each PC copy after installation. " +
-                (limited!=null ? "The local SHA-256 is checked before reuse." : windowsCount > 0 ? "Cached Windows ISOs are always checked." : "Turn on Verify download to check cached files."), "Muted", 13);
-            Link("Open PC downloads  ↗", () => Process.Start(new ProcessStartInfo("explorer.exe", "\"" + lib.DownloadFolder + "\"") { UseShellExecute = true }));
+            Field(pcOnly ? "Saved on PC" : "Installed", string.Join("\n", completed.Select(i => Path.GetFileName(i.path))), details);
+            Say(string.Join("\n", checks), "GoodInk", 13, inPanel: details);
+        }
+        if (savedToTrash) Say("Previous copies are in Trash.", "Muted", 13, inPanel: details);
+        if (pcOnly) Say("The drive was left unchanged.", "Muted", 13, inPanel: details);
+        if (stopped && count > 0 && count < total) Say("Completed transfers were kept.", "Muted", 13, inPanel: details);
+        if (Directory.Exists(downloadFolder) && (pcOnly || stopped || issues.Count > 0))
+        {
+            Say("DiscShelf reuses PC downloads and removes them after installation.", "Muted", 13, inPanel: details);
+            Link("Open PC downloads  ↗", () => OpenDownloads(downloadFolder), pcOnly ? null : details);
         }
         ActionButton("Done", () => { }, "Primary");
+    }
+
+    void OpenDownloads(string folder)
+    {
+        try { Process.Start(new ProcessStartInfo("explorer.exe", "\"" + folder + "\"") { UseShellExecute = true }); }
+        catch (Exception e) { Alert("Couldn’t open folder", e.Message); }
     }
 }

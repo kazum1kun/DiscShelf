@@ -94,7 +94,11 @@ public partial class MainWindow
             {
                 var drawing = new DrawingVisual();
                 using (var dc = drawing.RenderOpen())
-                    dc.DrawRectangle(new VisualBrush(ui), null, new Rect(0,0,ui.ActualWidth,ui.ActualHeight));
+                {
+                    var bounds = new Rect(0,0,ui.ActualWidth,ui.ActualHeight);
+                    var viewbox = new Rect((Point)VisualTreeHelper.GetOffset(ui),ui.RenderSize);
+                    dc.DrawRectangle(new VisualBrush(ui) { ViewboxUnits=BrushMappingMode.Absolute, Viewbox=viewbox }, null, bounds);
+                }
                 bitmap.Render(drawing);
             }
             var encoder = new PngBitmapEncoder();
@@ -105,14 +109,20 @@ public partial class MainWindow
         void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         void Run(string label) => Click(Actions.Children.OfType<Button>().Single(b => (string)b.Content == label));
         StackPanel Preferences() => Body.Children.OfType<Border>().Select(b=>b.Child).OfType<StackPanel>().Single();
-        ComboBox Speed() => Preferences().Children.OfType<DockPanel>().Single().Children.OfType<ComboBox>().Single();
+        ComboBox Speed() => Preferences().Children.OfType<WrapPanel>().Single().Children.OfType<ComboBox>().Single();
         CheckBox OptionBox(string label) => Preferences().Children.OfType<WrapPanel>().Single().Children.OfType<CheckBox>().Single(c=>(string)c.Content==label);
         void Toggle(CheckBox c)
         {
             c.IsChecked = !c.IsChecked;
             c.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
         }
-        string Summary() => string.Join(" ", Body.Children.OfType<TextBlock>().Select(x=>x.Text));
+        Expander Section() => Body.Children.OfType<Expander>().Single();
+        StackPanel SectionContent() => (StackPanel)Section().Content;
+        IEnumerable<TextBox> Fields() => SectionContent().Children.OfType<Border>().Select(b=>b.Child).OfType<TextBox>();
+        string Summary() => string.Join(" ", Body.Children.OfType<TextBlock>().Where(t=>t.Visibility==Visibility.Visible).Select(x=>x.Text));
+        string Report() => Summary()+" "+string.Join(" ", SectionContent().Children.OfType<TextBlock>().Select(t=>t.Text))
+            +" "+string.Join(" ", Fields().Select(t=>t.Text));
+        ComboBox FormatPicker() => Body.Children.OfType<ComboBox>().Single(c=>System.Windows.Automation.AutomationProperties.GetName(c)=="Save as");
         async Task WindowsTheme(bool dark)
         {
             setWindowsDark(dark);
@@ -296,12 +306,81 @@ public partial class MainWindow
             Search.Clear();
             AutoTheme.IsChecked=true;
             Test(Palette.Dark && LoadAppearance(appearanceFile)==Appearance.Auto,"Auto picks up current Windows setting");
+            const string interrupted = "The response ended prematurely, with at least 1698873362 additional bytes expected. (ResponseEnded)";
+            var reportFolder = Directory.CreateDirectory(Path.Combine(root,"Reports")).FullName;
+            ShowReport(5, [(arch, arch.Name)], [("Bazzite", interrupted)], new(VerifyCopy:false), reportFolder, stopped:true);
+            await Capture("report162", Dialog);
+            Test(DialogTitle.Text=="Updates stopped" && Summary().Contains("Installed 1 of 5") &&
+                Summary().Contains("Bazzite") && Summary().Contains("interrupted") && Summary().Contains("Drive verification skipped")
+                && !Summary().Contains("1698873362") && !Section().IsExpanded && Fields().All(t=>!t.IsVisible),
+                "Stopped report shows outcome, next step and skipped verification without diagnostics");
+            var toggle = (System.Windows.Controls.Primitives.ToggleButton)Section().Template.FindName("Toggle", Section());
+            toggle.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
+            await Capture("report-details162", Dialog);
+            Test(Section().IsExpanded && Fields().All(t=>t.IsVisible && t.IsReadOnly) && Fields().Any(t=>t.Text==arch.Name)
+                && Fields().Any(t=>t.Text==interrupted) && Report().Contains("Publisher checksum verified")
+                && SectionContent().Children.OfType<Button>().Single().IsVisible, "Expanded report restores copyable errors, files, checks and PC downloads");
+            toggle.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, false);
+            Test(!Section().IsExpanded && toggle.Focusable, "Detail toggle supports keyboard focus and collapse");
+            var originalSize = new Size(Width,Height);
+            Width=MinWidth;
+            Height=MinHeight;
+            await WindowsTheme(false);
+            await Capture("report-light162",Dialog);
+            Test(!Palette.Dark && toggle.Foreground==Palette.Get("Teal") && BodyScroll.ScrollableHeight==0,
+                "Compact report fits at the minimum window size and follows the light theme");
+            ShowReport(20, Enumerable.Range(1,19).Select(i => (arch, $"example-build-{i}.iso")).ToList(),
+                [("Bazzite", interrupted)], new(), reportFolder, stopped:true);
+            Section().IsExpanded=true;
+            await Capture("report-small162", Dialog);
+            Test(BodyScroll.ScrollableHeight>0 && Actions.IsVisible && Actions.TranslatePoint(new Point(0,Actions.ActualHeight),Dialog).Y<=Dialog.ActualHeight,
+                "Expanded details scroll without moving Done off the smallest window");
+            BodyScroll.ScrollToEnd();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Test(BodyScroll.VerticalOffset>0,"Long reports scroll to the final details");
+            Dismiss();
+            Width=originalSize.Width;
+            Height=originalSize.Height;
+            await WindowsTheme(true);
+            ShowReport(2, [], [("Arch", "Drive unavailable.")], new(), reportFolder, stopped:true, driveFault:true);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Test(BodyScroll.VerticalOffset==0,"Each new prompt starts at the top");
+            Test(Summary().Contains("Reconnect") && !Section().IsExpanded && Report().Contains("Drive unavailable.") &&
+                !Report().Contains("verified"), "Disconnect recovery stays visible without reporting unperformed checks");
+            Dismiss();
+            ShowReport(2, [], [("Linux", "Checksum mismatch."), ("Windows", "Other error.")], new(), reportFolder);
+            Test(Summary().Contains("Checksum mismatch.") && Summary().Contains("1 more") && !Summary().Contains("Other error.")
+                && Report().Contains("Other error."), "Multiple errors are preserved and integrity failures stay distinct");
+            Dismiss();
+            ShowReport(1, [], [], new(), reportFolder, stopped:true);
+            Test(DialogTitle.Text=="Transfer canceled" && !Body.Children.OfType<Expander>().Any() && Summary().Contains("No image"),
+                "Cancellation before the first item has no empty detail section");
+            Dismiss();
+            Alert("Check failed",interrupted);
+            Test(!Section().IsExpanded && Summary().Contains("interrupted") && !Summary().Contains("1698873362") &&
+                Fields().Single().Text==interrupted, "Alerts keep the raw error available without showing it up front");
+            Dismiss();
+            Details(items[0]);
+            await Capture("details162", Dialog);
+            Test(!Section().IsExpanded && Fields().Any(t=>t.Text==sha) && !Summary().Contains(sha), "Image details keep long hashes off the initial view");
+            Dismiss();
             ConfirmRemove([items[0]]);
             await Capture("delete13");
             Test(Actions.Children.OfType<Button>().Any(b => b.Background==Palette.Get("DangerBg")),
                 "Delete confirmation uses a distinct action color");
+            ConfirmRemove(items.Select(r=>new Row(r.File with {Trashed=true})).ToList());
+            Test(Summary().Contains("can’t be undone") && Body.Children.OfType<ScrollViewer>().Single().IsVisible,
+                "Permanent deletion keeps the full selection and irreversible warning visible");
             Dismiss();
             ReviewUpdates([items[0]]);
+            await Capture("single162", Dialog);
+            Test(!Section().IsExpanded && Fields().Any(t=>t.Text==arch.Name) && Summary().Contains(items[0].Latest),
+                "Review shows the version change with full release data available on demand");
+            var backup = Body.Children.OfType<CheckBox>().Single();
+            Test(!Summary().Contains("permanently") && backup.IsChecked==true, "Safe backup selection avoids a redundant warning");
+            Toggle(backup);
+            Test(Summary().Contains("permanently"),"Declining a backup exposes the permanent deletion warning");
+            Toggle(backup);
             Test((string)Speed().SelectedItem == "Unlimited" && OptionBox("Verify download").IsChecked==true &&
                 OptionBox("Verify drive copy").IsChecked==true,"Unlimited by default with both verification options enabled");
             Speed().SelectedItem = "12 MiB/s";
@@ -344,8 +423,12 @@ public partial class MainWindow
             Click(PauseTransfer);
             await Until(()=>!Working && Shade.Visibility==Visibility.Visible);
             Test(items.Count(r=>!r.File.Trashed && r.State==Mode.Current && r.LastDigest==sha)==2 &&
-                items.Count(r=>r.File.Trashed)==2 && Summary().Contains("Drive copy verified"),"Resume completes batch and preserves verified state");
+                items.Count(r=>r.File.Trashed)==2 && Report().Contains("Drive copy verified"),"Resume completes batch and preserves verified state");
             Test(library.Client == client && library.DownloadFolder == Path.Combine(root,"Cache"), "Post-batch scan retains the active library session");
+            Dismiss();
+            await Verify(items.Single(i=>i.File.Name==arch.Name));
+            Test(DialogTitle.Text=="Checksum matches" && Summary().Contains(arch.Name) && !Section().IsExpanded
+                && Fields().Count(t=>t.Text==sha)==2, "Verification identifies the file and keeps both checksum values accessible");
             Dismiss();
             var newer = arch with {Name="archlinux-2027.01.01-x86_64.iso", Version="2027.01.01", Url="https://example.com/other.iso", Hash=new string('0',64)};
             var row=items.Single(i=>i.File.Name==arch.Name);
@@ -357,20 +440,28 @@ public partial class MainWindow
             Run("Download to PC only");
             await Until(()=>!Working && Shade.Visibility==Visibility.Visible);
             Test(row.ListDetail.StartsWith("On PC") && row.File.Name==arch.Name && Summary().Contains("Download verification skipped")
-                && !Summary().Contains("Drive copy verified"),"PC-only list label, no false verification");
+                && !Report().Contains("Drive copy verified"),"PC-only list label, no false verification");
             Dismiss(); ReviewUpdates([row]);
             Test((string)Speed().SelectedItem=="Unlimited" && OptionBox("Verify download").IsChecked==false &&
                 OptionBox("Verify drive copy").IsChecked==false, "Selections remembered during the session");
             Run("Update drive");
             await Until(()=>!Working && Shade.Visibility==Visibility.Visible);
             Test(items.Any(i=>i.File.Name==newer.Name && i.LastDigest==null && i.State==Mode.Current) &&
-                Summary().Contains("Download verification skipped") && Summary().Contains("Drive verification skipped") &&
-                !Summary().Contains("verified") && fake.Calls==3,"Unlimited update uses cache and reports both skipped checks");
+                Summary().Contains("Download and drive verification skipped") &&
+                !Report().Contains("verified") && fake.Calls==3,"Unlimited update uses cache and reports both skipped checks");
             Dismiss();
             var local=Path.Combine(root,"sample.img");
             File.WriteAllBytes(local,bytes);
             ReviewFile(null,local);
             await Capture("local13");
+            var checksum = SectionContent().Children.OfType<TextBox>().Single();
+            Test(!checksum.IsVisible && !Section().IsExpanded, "Local checksum is optional and initially collapsed");
+            checksum.Text="wrong";
+            Run("Copy to library");
+            Test(Section().IsExpanded && Summary().Contains("64 or 128") && !Working,
+                "Invalid checksum reopens the field without starting a copy");
+            checksum.Clear();
+            Section().IsExpanded=false;
             Test(OptionBox("Verify drive copy").IsChecked==false && (string)Speed().SelectedItem=="Unlimited","Copy settings also in the Add image dialog");
             Speed().SelectedItem="6 MiB/s";
             Run("Copy to library");
@@ -401,7 +492,7 @@ public partial class MainWindow
             Run("Add to drive");
             await Until(()=>!Working && DialogTitle.Text=="Update complete");
             Test(items.Single().File.Name=="memtest86-12.0.1008.iso" && !items[0].CanVerify &&
-                Summary().Contains("ZIP CRC") && !Summary().Contains("Publisher checksum"), "Install latest ISO and report local verification");
+                Report().Contains("ZIP CRC") && !Report().Contains("Publisher checksum"), "Install latest ISO and report local verification");
             Dismiss();
             ChooseMemTest(memFolder, true);
             Run("Check release");
@@ -468,6 +559,11 @@ public partial class MainWindow
             Test(picker.IsVisible && picker.Children.OfType<TextBlock>().First().Text.Contains("Internet Archive") &&
                 Actions.Children.OfType<Button>().Count(b=>b.IsEnabled && (string)b.Content is "Update drive" or "Download to PC only")==2,
                 "Direct Windows downloads need no pasted link for either destination");
+            var winBackup = Body.Children.OfType<CheckBox>().Single();
+            Toggle(winBackup);
+            Test(Summary().Contains("permanently") && Summary().Contains("indexed SHA-256") && picker.Paste.IsVisible
+                && !Section().IsExpanded && Fields().Any(t=>t.Text==automatic.Name), "Windows keeps source controls and safety information visible");
+            Toggle(winBackup);
             uint sequence=7;
             int reads=0;
             string? opened=null;
@@ -507,7 +603,7 @@ public partial class MainWindow
             Run("Download to PC only");
             await Until(()=>!Working && DialogTitle.Text=="PC download report");
             Test(winFake.LastUrl==automatic.Url && File.ReadAllBytes(library.PcFile(automatic)).SequenceEqual(bytes) &&
-                Summary().Contains("indexed SHA-256") && File.ReadAllText(Path.Combine(winDir,winOld))=="old",
+                Report().Contains("indexed SHA-256") && File.ReadAllText(Path.Combine(winDir,winOld))=="old",
                 "Download and verify the default Windows ISO without any browser or pasted link");
             File.Move(library.PcFile(automatic),Path.Combine(root,"direct-download.iso"));
             Dismiss();
@@ -531,7 +627,7 @@ public partial class MainWindow
             await Until(()=>!Working && DialogTitle.Text=="PC download report");
             Test(winFake.LastUrl=="https://downloads.example.com/file.iso?temporary=1" &&
                 selectedWindows.ListDetail.StartsWith("On PC") && selectedWindows.Remote!.Url=="" &&
-                Summary().Contains("indexed SHA-256"), "PC-only verifies Windows, then discards the temporary link");
+                Report().Contains("indexed SHA-256"), "PC-only verifies Windows, then discards the temporary link");
             Dismiss(); ReviewUpdates([selectedWindows]);
             Test(!Body.Children.OfType<WindowsLinkBox>().Any() && Summary().Contains("already in DiscShelf"),
                 "Reuse a cached Windows ISO without a new link");
@@ -596,9 +692,9 @@ public partial class MainWindow
             Run("Download to PC only");
             await Until(()=>!Working && DialogTitle.Text=="PC download report");
             Test(winFake.Requests.TakeLast(2).ToHashSet().SetEquals([copiedLink,serverRelease.Url]) &&
-                items.Any(r=>r.Remote==clientRelease) && !Summary().Contains("one-time"),
+                items.Any(r=>r.Remote==clientRelease) && !Report().Contains("one-time"),
                 "Only the chosen Windows download uses the pasted link and the link stays out of reports");
-            Test(Summary().Contains("2 Windows ISOs matched") && !Summary().Contains("skipped") &&
+            Test(Report().Contains("2 Windows ISOs matched") && !Report().Contains("skipped") &&
                 File.Exists(library.PcFile(clientRelease)) && File.Exists(library.PcFile(serverRelease)) &&
                 winFake.Calls==beforeBatch+2 && File.Exists(Path.Combine(winDir,winNew.Name)),
                 "Download both Windows updates once to the PC with optional download checks off");
@@ -609,8 +705,8 @@ public partial class MainWindow
             Toggle(Body.Children.OfType<CheckBox>().Single(c=>c.Content.ToString()!.StartsWith("Keep previous")));
             Run("Update 3");
             await Until(()=>!Working && DialogTitle.Text=="Update complete");
-            Test(Summary().Contains("2 Windows ISOs matched") && Summary().Contains("Verification skipped for other downloads") &&
-                Summary().Contains("Drive copy verified") && winFake.Calls==beforeBatch+3 &&
+            Test(Report().Contains("2 Windows ISOs matched") && Summary().Contains("Verification skipped for other downloads") &&
+                Report().Contains("Drive copy verified") && winFake.Calls==beforeBatch+3 &&
                 items.Count(r=>r.State==Mode.Current && r.LastDigest==sha && r.Remote?.Windows!=null)==2 &&
                 items.Any(r=>r.State==Mode.Current && r.File.Name==arch.Name && r.LastDigest==null),
                 "Install a mixed batch from the Windows cache and a Linux download with accurate verification results");
@@ -632,7 +728,7 @@ public partial class MainWindow
             Run("Update 2");
             await Until(()=>!Working && DialogTitle.Text=="Update report");
             Test(Summary().Contains("Internet Archive returned 503") && Summary().Contains("Installed 1 of 2") &&
-                !Summary().Contains("indexed SHA-256") && File.Exists(Path.Combine(winDir,clientNext)) &&
+                !Report().Contains("indexed SHA-256") && File.Exists(Path.Combine(winDir,clientNext)) &&
                 !File.Exists(Path.Combine(winDir,february)) && File.Exists(Path.Combine(winDir,newer.Name)),
                 "Report a declined Windows request without replacing its ISO or blocking the next Linux update");
             Dismiss();
@@ -737,7 +833,7 @@ public partial class MainWindow
             slow.SetResult(arch);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Test(!Summary().Contains("Edition mismatch") && (string)Body.Children.OfType<ComboBox>().Last().SelectedItem==linuxFolder &&
-                Body.Children.OfType<Border>().Any(b=>b.Child is TextBox t && t.Text==virtualIso.Name),
+                Fields().Any(t=>t.Text==virtualIso.Name),
                 "Switching editions cancels stale lookups and defaults to Linux");
             await Capture("explore-review");
             Run("Download to PC only");
@@ -781,9 +877,10 @@ public partial class MainWindow
             await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"));
             Button ActionNamed(string label)=>Actions.Children.OfType<Button>().Single(b=>(string)b.Content==label);
             var agree=Body.Children.OfType<CheckBox>().Single();
+            await Capture("steam162",Dialog);
             Test(agree.IsChecked==false && !ActionNamed("Add to drive").IsEnabled && !ActionNamed("Download to PC only").IsEnabled &&
                 Body.Children.OfType<TextBox>().Single().Text.Contains("Steam license test fixture") &&
-                Summary().Contains("Fixed VHD") && !Summary().Contains("publisher provides"),
+                Report().Contains("Fixed VHD") && !Summary().Contains("publisher provides"),
                 "SteamOS displays the current terms and holds both downloads until consent");
             Toggle(agree);
             Test(ActionNamed("Add to drive").IsEnabled && ActionNamed("Download to PC only").IsEnabled,
@@ -791,14 +888,14 @@ public partial class MainWindow
             Toggle(agree);
             Test(!ActionNamed("Add to drive").IsEnabled && !ActionNamed("Download to PC only").IsEnabled,"Withdrawing agreement disables both downloads");
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Test(Body.Children.OfType<ComboBox>().ElementAt(1).SelectedIndex==0 &&
-                Body.Children.OfType<Border>().Any(b=>b.Child is TextBox t && t.Text==DiskImage.VhdName(deck.Name)),
+            Test(FormatPicker().SelectedIndex==0 &&
+                Fields().Any(t=>t.Text==DiskImage.VhdName(deck.Name)),
                 "SteamOS defaults to a versioned VHD");
             Toggle(agree);
-            Body.Children.OfType<ComboBox>().ElementAt(1).SelectedIndex=1;
-            await Until(()=>Summary().Contains("Disk archive"));
+            FormatPicker().SelectedIndex=1;
+            await Until(()=>Report().Contains("Disk archive"));
             Test(!ActionNamed("Add to drive").IsEnabled && Body.Children.OfType<CheckBox>().Single().IsChecked==false &&
-                Body.Children.OfType<Border>().Any(b=>b.Child is TextBox t && t.Text==deck.Name),
+                Fields().Any(t=>t.Text==deck.Name),
                 "Choosing the original archive refreshes consent and the file name");
             Dismiss();
             var earlier="steamdeck-repair-20250521.10-3.7.7.img.bz2";
@@ -824,7 +921,7 @@ public partial class MainWindow
             Toggle(Body.Children.OfType<CheckBox>().Single());
             Run("Add to drive");
             await Until(()=>!Working && DialogTitle.Text=="Image added");
-            Test(Summary().Contains("MD5 matched") && !Summary().Contains("Publisher checksum verified") &&
+            Test(Report().Contains("MD5 matched") && !Report().Contains("Publisher checksum verified") &&
                 File.ReadAllBytes(Path.Combine(linuxFolder,q4Name)).SequenceEqual(bytes) && Cards().Single().Status=="1 of 3 on drive",
                 "A simulated Q4OS transfer updates Explore and reports only the checks performed");
             Dismiss();
@@ -841,13 +938,13 @@ public partial class MainWindow
             ExploreSearch.Text="FydeOS Intel Modern";
             PickProject("FydeOS");
             await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"));
-            Test(Summary().Contains("original archive") && Summary().Contains("virtual USB") &&
-                Body.Children.OfType<ComboBox>().ElementAt(1).SelectedIndex==0,"FydeOS explains extraction, disk space and verification");
+            Test(Report().Contains("original archive") && Summary().Contains("virtual USB") &&
+                FormatPicker().SelectedIndex==0,"FydeOS explains extraction, disk space and verification");
             await Capture("review-vhd-fixture");
             Run("Add to drive");
             await Until(()=>!Working && DialogTitle.Text=="Image added");
             var liveVhd=items.Single(i=>i.Product.Id==fyde.ExploreId);
-            Test(Summary().Contains("fixed VHD layout checked") && liveVhd.File.Name==fyde.TargetName &&
+            Test(Report().Contains("fixed VHD layout checked") && liveVhd.File.Name==fyde.TargetName &&
                 liveVhd.File.Length==diskBytes.Length+512 && File.ReadAllBytes(liveVhd.File.FullName).AsSpan(0,diskBytes.Length).SequenceEqual(diskBytes) &&
                 Cards().Single().Status=="1 of 3 on drive","Explore converts FydeOS and refreshes the correct hardware badge");
             Dismiss();
@@ -859,8 +956,8 @@ public partial class MainWindow
             oldVhd.Set(fyde);
             Test(oldVhd.Bulk,"FydeOS disk updates keep their format and support batch updates");
             ReviewUpdates([oldVhd]);
-            Test(Body.Children.OfType<Border>().Any(b=>b.Child is TextBox t && t.Text==fyde.TargetName) &&
-                Summary().Contains("Publisher archive"),"Review lists the target VHD and labels the ZIP checksum");
+            Test(Fields().Any(t=>t.Text==fyde.TargetName) &&
+                Report().Contains("Publisher archive"),"Review lists the target VHD and labels the ZIP checksum");
             Dismiss();
             var localZip=Path.Combine(exploreRoot,DiskFixture.Fyde);
             File.WriteAllBytes(localZip,diskZip);

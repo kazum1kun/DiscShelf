@@ -6,6 +6,7 @@ The signed tags from `v1.0.0` through `v1.3.1` each point to an imported source 
 
 | Tag | Build date | Changes |
 | --- | --- | --- |
+| `v1.6.2` | 2026-12-30 | Simplified prompts throughout DiscShelf. Transfer reports show outcomes and warnings first, with expandable file lists, checksums and copyable error details. |
 | `v1.6.1` | 2026-12-30 | Added one-time Windows link capture from the browser, direct link entry and per-ISO source selection in batch updates. Windows size and SHA-256 checks remain mandatory. |
 | `v1.6.0` | 2026-12-30 | Merged Explore with 108 projects, direct downloads and fixed VHD conversion. Added background library checks at startup, Bazzite build detection and Unraid installer updates. Drive transfers default to Unlimited. |
 | `v1.5.3` | 2026-12-30 | Enabled up to four connections for large ISO downloads, with automatic fallback to a single connection and verification of the assembled file. |

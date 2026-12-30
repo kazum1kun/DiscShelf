@@ -315,15 +315,15 @@
                 </DockPanel>
             </Grid>
         </Grid>
-        <Grid x:Name="Shade" Visibility="Collapsed" Background="{DynamicResource Shade}" MouseLeftButtonUp="BackdropClick">
+        <Grid x:Name="Shade" Visibility="Collapsed" Focusable="True" Background="{DynamicResource Shade}" MouseLeftButtonUp="BackdropClick">
             <Border x:Name="Dialog" Background="{DynamicResource Surface}" Padding="25,23" Width="525" CornerRadius="14" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20" KeyboardNavigation.TabNavigation="Cycle">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Style="{StaticResource Plain}" ToolTip="Close (Esc)" Click="CloseDialog"><TextBlock Text="&#xE711;" Style="{StaticResource Glyph}" FontSize="14"/></Button>
-                        <TextBlock x:Name="DialogTitle" FontSize="21" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="DialogTitle" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </DockPanel>
-                    <ScrollViewer x:Name="BodyScroll" Grid.Row="1" Margin="0,15,0,17" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ScrollViewer x:Name="BodyScroll" Grid.Row="1" Margin="0,12,0,12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel x:Name="Body"/>
                     </ScrollViewer>
                     <WrapPanel x:Name="Actions" Grid.Row="2" HorizontalAlignment="Right"/>
