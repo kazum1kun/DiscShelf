@@ -18,7 +18,7 @@ public partial class MainWindow : Window
     string view = "all", filter = "All statuses", lastCheck = "", offlineNote = "";
     int order = 0;
     bool descending, scanning, silent;
-    int usbLimit = 12;
+    TransferOptions transferOptions = new();
     CancellationTokenSource? checks, transfer;
     bool Working => scanning || transfer != null;
     readonly Dictionary<string, (Button button, TextBlock count)> navigation = new();
@@ -53,14 +53,17 @@ public partial class MainWindow : Window
         Note("Reading the image library…");
         try
         {
+            // An automatic post-transfer refresh must keep the current mount guard.
+            // Only an explicit rescan or library selection can accept a new mount.
+            var current = preserve && path == library?.Root ? library : null;
             var (drive, scan) = await Task.Run(() =>
             {
-                var lib = path == null ? Library.Default() : new Library(path);
+                var lib = current ?? (path == null ? Library.Default() : new Library(path));
                 return (lib, lib.Scan());
             });
             bool same = library?.Root == drive.Root && library?.Serial == drive.Serial;
             var previous = preserve && same ? items.ToDictionary(i => i.File.FullName, StringComparer.OrdinalIgnoreCase) : null;
-            library = drive; inventory = scan; library.SpeedMiB = usbLimit;
+            library = drive; inventory = scan; library.Options = transferOptions;
             offlineNote = "";
             items = scan.Images.Select(f => previous != null && previous.TryGetValue(f.FullName, out var r) && r.File == f && r.State != Mode.Error ? r : new Row(f)).ToList();
             if (!same || choose) { view = "all"; ResetFilters(); lastCheck = ""; }
@@ -194,7 +197,7 @@ public partial class MainWindow : Window
                 var total = d.TotalSize;
                 DriveName.Text = library.Display;
                 DriveName.ToolTip = library.Root;
-                Title = "DiscShelf 1.1   ·   " + library.Root;
+                Title = "DiscShelf 1.2   ·   " + library.Root;
                 DriveDot.Fill = Paint("#6CE2C5");
                 Space.Text = $"{free / 1073741824d:0.#} of {total / 1073741824d:0.#} GiB free";
                 Space.ToolTip = Library.Format(free) + " free of " + Library.Format(total);
@@ -319,7 +322,7 @@ public partial class MainWindow : Window
         Batch.Foreground = Paint(trash ? "#A82B40" : "#087963");
         Batch.Background = Paint(trash ? "#FFF0F2" : "#E4F5EF");
         Batch.BorderBrush = Paint(trash ? "#F1CFD6" : "#BDE2D6");
-        Batch.ToolTip = trash ? "Permanently delete the items shown" : "Choose verified updates from this view. Editions needing review are excluded.";
+        Batch.ToolTip = trash ? "Permanently delete the items shown" : "Choose updates from this view. Editions needing review are excluded.";
         Empty.Visibility = Visible(matches.Count == 0);
         bool filtered = q.Length > 0 || filter != "All statuses";
         (EmptyTitle.Text, EmptyNote.Text, EmptyAction.Content) =
@@ -407,7 +410,7 @@ public partial class MainWindow : Window
         if (transfer != null)
         {
             e.Cancel = true;
-            transfer.Cancel(); Stop.IsEnabled = false;
+            StopClick(this, new RoutedEventArgs());
             Note("Stopping safely. Close the window when the transfer ends.", true);
         }
         else { checks?.Cancel(); previewSizes?.Cancel(); }

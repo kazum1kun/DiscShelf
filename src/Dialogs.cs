@@ -98,25 +98,63 @@ public partial class MainWindow
         ActionButton("Close", () => { }, "Primary");
     }
 
-    void TransferLimit()
+    Action TransferSettings(bool downloads)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 5) };
-        row.Children.Add(new TextBlock { Text = "Drive speed limit", FontSize = 13, Margin = new Thickness(0, 0, 10, 0) });
-        int[] options = [6, 12, 24, 48];
+        var panel = new StackPanel();
+        var row = new DockPanel();
+        int[] options = [6, 12, 24, 48, 0];
         var box = new ComboBox
         {
-            ItemsSource = options.Select(i => i + " MiB/s").ToArray(),
-            SelectedIndex = Array.IndexOf(options, usbLimit),
-            FontSize = 13, Padding = new Thickness(8, 3, 8, 3), MinWidth = 112,
-            ToolTip = "Limits both the copy and the verification read. Network downloads use your normal speed."
+            ItemsSource = options.Select(i => i == 0 ? "Unlimited" : i + " MiB/s").ToArray(),
+            SelectedIndex = Array.IndexOf(options, transferOptions.SpeedMiB),
+            FontSize = 13, Padding = new Thickness(8, 4, 8, 4), MinWidth = 120,
+            ToolTip = "Applies to drive copies and read-back. Downloads already use your full network speed."
         };
-        box.SelectionChanged += (_, _) => {
-            if (box.SelectedIndex < 0) return;
-            usbLimit = options[box.SelectedIndex];
-            if (library != null) library.SpeedMiB = usbLimit;
-        };
+        System.Windows.Automation.AutomationProperties.SetName(box, "Drive speed limit");
+        DockPanel.SetDock(box, Dock.Right);
         row.Children.Add(box);
-        Body.Children.Add(row);
+        row.Children.Add(new TextBlock { Text = "Drive speed limit", FontWeight = FontWeights.SemiBold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+        panel.Children.Add(row);
+        var choices = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        panel.Children.Add(choices);
+        CheckBox CheckOption(string label, bool enabled, string hint)
+        {
+            var c = new CheckBox { Content = label, IsChecked = enabled, ToolTip = hint, FontSize = 13,
+                Margin = new Thickness(0, 2, 20, 3), VerticalContentAlignment = VerticalAlignment.Center };
+            choices.Children.Add(c);
+            return c;
+        }
+        var checkDownload = downloads ? CheckOption("Verify download", transferOptions.VerifyDownload,
+            "Check downloaded and cached PC files against the publisher’s checksum.") : null;
+        var checkDrive = CheckOption("Verify drive copy", transferOptions.VerifyCopy,
+            "Read the saved image back from the drive and compare it to the source before replacement.");
+        var hint = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) };
+        panel.Children.Add(hint);
+        void Explain()
+        {
+            bool skipDownload = checkDownload?.IsChecked == false;
+            bool skipCopy = checkDrive.IsChecked == false;
+            hint.Foreground = Paint(skipDownload || skipCopy ? "#8B510C" : "#536A82");
+            hint.Text = (skipDownload, skipCopy) switch
+            {
+                (true, true) => "Both checks are off. Corrupted images may go undetected. Consider keeping the old copy.",
+                (true, false) => "Only the drive copy is checked against the PC file. The publisher checksum is skipped.",
+                (false, true) => "No drive read-back. Write errors may go undetected.",
+                _ => downloads ? "Check the publisher’s checksum on this PC and read back the drive copy."
+                               : "Read the saved file back and compare it with the source."
+            };
+        }
+        if (checkDownload != null) checkDownload.Click += (_, _) => Explain();
+        checkDrive.Click += (_, _) => Explain();
+        Explain();
+        Body.Children.Add(new Border { Child = panel, Padding = new Thickness(12, 9, 12, 10), Background = Paint("#F2F6FA"),
+            CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 4, 0, 6) });
+        return () =>
+        {
+            transferOptions = new(options[box.SelectedIndex], checkDownload?.IsChecked ?? transferOptions.VerifyDownload,
+                checkDrive.IsChecked == true);
+            library!.Options = transferOptions;
+        };
     }
     void RowClick(object sender, MouseButtonEventArgs e)
     {
@@ -268,12 +306,12 @@ public partial class MainWindow
             Field("New file  ·  " + new Uri(release.Url).Host, release.Name);
             if (release.Note != "") Say(release.Note, "#885318", 13);
             if (r.Product.Site != "") Link("Publisher’s download page  ↗", () => Site(r));
-            Field("Required " + release.Algorithm, release.Hash);
+            Field("Published " + release.Algorithm, release.Hash);
             selected.Add((r, new CheckBox { IsChecked = true }));
         }
         else
         {
-            Say("DiscShelf verifies each download on this PC first, then copies one image at a time. A drive error stops the queue.");
+            Say("DiscShelf downloads each image to this PC, then copies it to the drive. A drive error stops the queue.");
             var master = Option("Select all", true);
             var list = new StackPanel();
             foreach (var row in rows)
@@ -309,14 +347,19 @@ public partial class MainWindow
         catch (IOException ex) { Alert("Drive unavailable", ex.Message); return; }
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Paint("#26536B"), FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(0, 4, 0, 7) };
         Body.Children.Add(summary);
-        TransferLimit();
+        var applySettings = TransferSettings(true);
         var keep = Option("Keep previous " + (many ? "images" : "image") + " in Trash", !many);
         var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Paint("#865417"), Margin = new Thickness(0, 5, 0, 0), FontSize = 13 };
         Body.Children.Add(warning);
         CancelButton();
-        var pcOnly = ActionButton("Download to PC only", () => _ = Install(selected.Where(x => x.pick.IsChecked == true).Select(x => (x.row, x.row.Remote!)).ToList(), true, true));
-        pcOnly.ToolTip = "Save verified ISOs in " + library.DownloadFolder + ". No changes to the library. Updating later reuses these downloads.";
-        var ok = ActionButton("Update", () => _ = Install(selected.Where(x => x.pick.IsChecked == true).Select(x => (x.row, x.row.Remote!)).ToList(), keep.IsChecked == true), "Primary");
+        void Run(bool pc)
+        {
+            applySettings();
+            _ = Install(selected.Where(x => x.pick.IsChecked == true).Select(x => (x.row, x.row.Remote!)).ToList(), keep.IsChecked == true, pc);
+        }
+        var pcOnly = ActionButton("Download to PC only", () => Run(true));
+        pcOnly.ToolTip = "Save ISOs in " + library.DownloadFolder + ". Only the download check applies. No changes to the drive.";
+        var ok = ActionButton("Update", () => Run(false), "Primary");
         bool loading = true;
         void Update()
         {
@@ -345,7 +388,7 @@ public partial class MainWindow
                 return;
             }
             warning.Text = keep.IsChecked == true ? "Updating keeps previous copies in Trash. Download to PC only leaves the drive untouched." :
-                "Updating permanently removes each old file after verification. Download to PC only leaves the drive untouched.";
+                "Updating permanently removes each old file after installation. Download to PC only leaves the drive untouched.";
         }
         foreach (var (_, box) in selected) { box.Checked += (_, _) => Update(); box.Unchecked += (_, _) => Update(); }
         keep.Click += (_, _) => Update();
@@ -429,8 +472,8 @@ public partial class MainWindow
         var digest = new TextBox { FontSize = 13, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(7), MinHeight = 34, MaxHeight = 75, BorderBrush = Paint("#C6D3DF"), Margin = new Thickness(0, -2, 0, 10) };
         if (row?.Remote is { Available: true } remote && remote.Name.Equals(info.Name, StringComparison.OrdinalIgnoreCase)) digest.Text = remote.Hash;
         Body.Children.Add(digest);
-        Say("Without a publisher checksum, DiscShelf verifies only the copy and file format. Only use images you trust. The source file stays in place.", "#617187", 13);
-        TransferLimit();
+        Say("A checksum entered here is always checked. The original source file stays in place.", "#617187", 13);
+        var applySettings = TransferSettings(false);
         CheckBox? keep = row != null ? Option("Keep the previous file in Trash (uncheck to permanently delete)", true) : null;
         var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Paint("#AA3044"), FontSize = 13 };
         Body.Children.Add(warning);
@@ -445,6 +488,7 @@ public partial class MainWindow
                 library.Destination(folder, info.Name, row?.File);
                 library.CheckSpace(info.Length);
                 bool save = keep?.IsChecked == true;
+                applySettings();
                 Dismiss();
                 _ = CopyLocal(row, path, folder, expected, save);
             }

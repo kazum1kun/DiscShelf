@@ -39,6 +39,8 @@ public sealed partial class Library
     // This stage never opens a source or destination file on the removable drive.
     public async Task<string> DownloadToPc(Release r, IProgress<Meter> progress, CancellationToken ct)
     {
+        await Pause.WaitAsync(ct);
+        bool verify = Options.VerifyDownload;
         var ready = PcFile(r);
         var folder = Path.GetDirectoryName(ready)!;
         var pc = new DriveInfo(Path.GetPathRoot(ready)!);
@@ -48,7 +50,11 @@ public sealed partial class Library
         var algorithm = r.Hash.Length == 128 ? HashAlgorithmName.SHA512 : HashAlgorithmName.SHA256;
         async Task VerifyPc(FileStream input)
         {
+            await Pause.WaitAsync(ct);
+            if (input.Length < 1_048_576 || (r.Size is > 0 && input.Length != r.Size))
+                throw new InvalidDataException("The download size is wrong. Move the cached file out of the download folder and retry.");
             ValidateSignature(input, r.Name);
+            if (!verify) return;
             input.Position = 0;
             var (digest, count) = await Pump(input, null, input.Length, algorithm, "Verifying PC copy", progress, ct, pc);
             if (input.Length != count || !Same(digest, r.Hash))
@@ -62,7 +68,7 @@ public sealed partial class Library
             return ready;
         }
 
-        ct.ThrowIfCancellationRequested();
+        await Pause.WaitAsync(ct);
         using var request = new HttpRequestMessage(HttpMethod.Get, Web.Https(r.Url));
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(45));
@@ -86,15 +92,15 @@ public sealed partial class Library
                 128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan))
             {
                 own = true;
-                var (sent, bytes) = await Pump(source, output, length, algorithm, "Downloading to PC", progress, ct, pc);
+                var (sent, bytes) = await Pump(source, output, length, verify ? algorithm : null, "Downloading to PC", progress, ct, pc);
                 if (bytes < 1_048_576 || length.HasValue && length != bytes)
                     throw new InvalidDataException("Incomplete download. No library image was changed.");
-                if (!Same(sent, r.Hash))
+                if (verify && !Same(sent, r.Hash))
                     throw new InvalidDataException("The download failed its published checksum. No library image was changed.");
                 output.Flush(true);
                 await VerifyPc(output);
             }
-            ct.ThrowIfCancellationRequested();
+            await Pause.WaitAsync(ct);
             CheckLocalPath(folder);
             File.Move(temp, ready);
             own = false;
@@ -112,16 +118,20 @@ public sealed partial class Library
 
     public async Task<Installed> Download(DiskFile old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct)
     {
+        await Pause.WaitAsync(ct);
         if (!old.Product.Matcher.IsMatch(r.Name) || old.Product.Id == "other")
             throw new InvalidDataException("This edition requires manual replacement.");
         Destination(old.DirectoryName, r.Name, old);
         var file = await DownloadToPc(r, progress, ct);
         var saved = DiskFile.Read(file);
-        ct.ThrowIfCancellationRequested();
+        await Pause.WaitAsync(ct);
         Guard(old.DirectoryName);
         saved.Check();
-        var result = await Import(file, old.DirectoryName, old, r.Hash, keep, progress, ct);
-        // Retain the verified download on any failure, including loss of the drive after commit.
+        var expected = Options.VerifyDownload && Options.VerifyCopy ? r.Hash : null;
+        var result = await Import(file, old.DirectoryName, old, expected, keep, progress, ct);
+        // A drive read-back by itself only compares the copy with the PC file.
+        if (!Options.VerifyDownload) result = result with { Digest = null };
+        // Retain the download on any failure, including loss of the drive after commit.
         if (result.Warning != null) return result;
         Guard(old.DirectoryName);
         try

@@ -26,7 +26,7 @@ public sealed record DiskFile(string FullName, string Folder, string Name, long 
 
 public record Inventory(List<DiskFile> Images, List<string> Folders, int Skipped);
 public record Meter(string Step, long Bytes, long? Total, double Rate);
-public record Installed(string Path, string Digest, string? Warning);
+public record Installed(string Path, string? Digest, string? Warning, string? TrashPath = null);
 
 public sealed partial class Library
 {
@@ -39,7 +39,9 @@ public sealed partial class Library
     public string Root { get; }
     public DriveInfo Drive { get; }
     public uint Serial { get; }
-    public int SpeedMiB { get; set; } = 12;
+    public TransferOptions Options { get; set; } = new();
+    public int SpeedMiB { get => Options.SpeedMiB; set => Options = Options with { SpeedMiB = value }; }
+    public TransferPause Pause { get; } = new();
     readonly Func<string> readMount;
     readonly string mount;
     volatile bool lostMount;
@@ -244,6 +246,7 @@ public sealed partial class Library
 
     public async Task<Installed> Import(string path, string folder, DiskFile? old, string? expected, bool keep, IProgress<Meter> progress, CancellationToken ct)
     {
+        await Pause.WaitAsync(ct);
         string name = Path.GetFileName(path);
         var dest = Destination(folder, name, old);
         if (Same(Path.GetFullPath(path), dest)) throw new IOException("That file is already in this folder.");
@@ -291,11 +294,13 @@ public sealed partial class Library
         CheckSpace(length);
         ct.ThrowIfCancellationRequested();
         string temp = Path.Combine(Storage(folder), Guid.NewGuid().ToString("N") + ".part");
-        var algorithm = expected?.Length == 128 ? HashAlgorithmName.SHA512 : HashAlgorithmName.SHA256;
+        bool verifyCopy = Options.VerifyCopy;
+        HashAlgorithmName? algorithm = !verifyCopy && string.IsNullOrWhiteSpace(expected) ? null :
+            expected?.Length == 128 ? HashAlgorithmName.SHA512 : HashAlgorithmName.SHA256;
         bool own = false;
         try
         {
-            string sent, readback;
+            string? sent, readback = null;
             long bytes;
             // Keep only a single bounded write in flight. Never reserve the entire image on USB.
             var options = new FileStreamOptions
@@ -313,21 +318,26 @@ public sealed partial class Library
                 if (bytes == 0 || length != bytes) throw new InvalidDataException("Incomplete transfer.");
                 if (!string.IsNullOrWhiteSpace(expected) && !Same(sent, expected))
                     throw new InvalidDataException("Checksum mismatch. The new file was rejected.");
+                await Pause.WaitAsync(ct);
                 CheckConnection();
                 output.Flush(true);
                 ValidateSignature(output, name);
-                output.Position = 0;
-                (readback, _) = await Pump(output, null, bytes, algorithm, "Verifying on disk", progress, ct);
-                if (readback != sent) throw new InvalidDataException("The saved copy failed verification.");
+                if (verifyCopy)
+                {
+                    output.Position = 0;
+                    (readback, _) = await Pump(output, null, bytes, algorithm, "Verifying on disk", progress, ct);
+                    if (readback == null || readback != sent) throw new InvalidDataException("The saved copy failed verification.");
+                }
             }
-            ct.ThrowIfCancellationRequested();
+            await Pause.WaitAsync(ct);
             Guard(Path.GetDirectoryName(temp)!);
             dest = Destination(folder, name, old);
             var archive = old != null ? ArchivePath(old) : null;
             var staged = DiskFile.Read(temp);
             if (staged.Length != bytes) throw new IOException("The staged file changed. Please retry.");
             if (old != null) CheckItem(old, false);
-            ct.ThrowIfCancellationRequested();
+            // Never suspend between publishing the image and moving the old one.
+            await Pause.WaitAsync(ct);
             CheckConnection();
             if (old != null && Same(old.FullName, dest))
             {
@@ -341,7 +351,7 @@ public sealed partial class Library
                 if (old != null)
                 {
                     try { CheckItem(old, false); File.Move(old.FullName, archive!); }
-                    catch (Exception e) { return new(dest, sent, "New file installed. The original could not be moved to Trash. " + e.Message); }
+                    catch (Exception e) { return new(dest, readback, "New file installed. The original could not be moved to Trash. " + e.Message); }
                 }
             }
             if (!keep && archive != null)
@@ -351,9 +361,9 @@ public sealed partial class Library
                     var saved = old! with { FullName = archive, Trashed = true };
                     Purge(saved);
                 }
-                catch (Exception e) { return new(dest, sent, "New image installed. Check Trash for the previous copy. " + e.Message); }
+                catch (Exception e) { return new(dest, readback, "New image installed. Check Trash for the previous copy. " + e.Message); }
             }
-            return new(dest, sent, null);
+            return new(dest, readback, null, keep ? archive : null);
         }
         finally
         {
@@ -371,37 +381,47 @@ public sealed partial class Library
         await using var file = OpenRead(image.FullName);
         var result = await Pump(file, null, image.Length, sha512 ? HashAlgorithmName.SHA512 : HashAlgorithmName.SHA256, "Comparing checksum", progress, ct);
         image.Check();
-        return result.hash;
+        return result.hash!;
     }
 
-    async Task<(string hash, long count)> Pump(Stream input, Stream? output, long? total, HashAlgorithmName algo, string stage,
+    async Task<(string? hash, long count)> Pump(Stream input, Stream? output, long? total, HashAlgorithmName? algo, string stage,
         IProgress<Meter> progress, CancellationToken ct, DriveInfo? pc = null)
     {
-        using var digest = IncrementalHash.CreateHash(algo);
+        using var digest = algo.HasValue ? IncrementalHash.CreateHash(algo.Value) : null;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var timer = Stopwatch.StartNew();
         byte[] buffer = new byte[pc == null ? 512 * 1024 : 1024 * 1024];
-        int limit = Math.Clamp(SpeedMiB, 1, 64);
+        int limit = pc != null || SpeedMiB == 0 ? 0 : Math.Clamp(SpeedMiB, 1, 64);
         double nextChunk = 0;
         long count = 0, last = 0, checkedAt = 0;
         progress.Report(new(stage, 0, total, 0));
-        while (true)
+        async ValueTask CheckPause()
         {
             ct.ThrowIfCancellationRequested();
-            if (pc == null)
+            if (!Pause.Paused) return;
+            timer.Stop();
+            await Pause.WaitAsync(ct);
+            timer.Start();
+        }
+        while (true)
+        {
+            await CheckPause();
+            if (limit > 0)
             {
                 // Never catch up with a burst after a slow device request.
                 double delay = nextChunk - timer.Elapsed.TotalMilliseconds;
                 if (delay > 0) await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(delay)), ct);
                 nextChunk = timer.Elapsed.TotalMilliseconds;
-                CheckConnection();
             }
+            if (pc == null) CheckConnection();
             timeout.CancelAfter(TimeSpan.FromSeconds(75));
             int n;
             try { n = await input.ReadAsync(buffer.AsMemory(), timeout.Token); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new IOException("Transfer stalled. Try again or use a local file."); }
+            finally { timeout.CancelAfter(Timeout.InfiniteTimeSpan); }
+            await CheckPause();
             if (n == 0) break;
-            if (pc == null) nextChunk += 1000d * n / (limit * 1024d * 1024d);
+            if (limit > 0) nextChunk += 1000d * n / (limit * 1024d * 1024d);
             count += n;
             if (count > total) throw new InvalidDataException("Unexpected transfer size.");
             if (output != null)
@@ -414,7 +434,7 @@ public sealed partial class Library
                 if (pc == null) CheckConnection();
                 await output.WriteAsync(buffer.AsMemory(0, n), ct);
             }
-            digest.AppendData(buffer, 0, n);
+            digest?.AppendData(buffer, 0, n);
             if (timer.ElapsedMilliseconds - last >= 160)
             {
                 last = timer.ElapsedMilliseconds;
@@ -423,6 +443,6 @@ public sealed partial class Library
         }
         if (pc == null) CheckConnection();
         progress.Report(new(stage, count, total, 0));
-        return (Convert.ToHexStringLower(digest.GetHashAndReset()), count);
+        return (digest == null ? null : Convert.ToHexStringLower(digest.GetHashAndReset()), count);
     }
 }

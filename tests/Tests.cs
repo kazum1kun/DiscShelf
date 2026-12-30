@@ -4,7 +4,7 @@ using System.Text;
 using System.Net;
 using System.Net.Http;
 
-class Tests
+partial class Tests
 {
     class Sink : IProgress<Meter>
     {
@@ -155,6 +155,7 @@ class Tests
             var kali = await fixture.Check(Catalog.Known.Single(x => x.Id == "kali"), "kali-linux-2024.1-installer-amd64.iso");
             Assert(kali.Hash == digest && kali.Name == "kali-linux-2026.2-installer-amd64.iso", "Release selection");
             await ExerciseDisconnect(path);
+            await ExerciseTransfers(path);
             Console.WriteLine(pass + " tests passed");
         }
         finally

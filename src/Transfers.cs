@@ -6,10 +6,35 @@ namespace DiscShelf;
 
 public partial class MainWindow
 {
+    Meter? latestMeter;
+    int progressId;
+    void PauseClick(object sender, RoutedEventArgs e)
+    {
+        if (transfer == null || transfer.IsCancellationRequested || library == null) return;
+        var gate = library.Pause;
+        if (gate.Paused) gate.Resume(); else gate.Pause();
+        RenderProgress();
+    }
+
+    void RenderProgress()
+    {
+        bool paused = library?.Pause.Paused == true;
+        PauseLabel.Text = paused ? "Resume" : "Pause";
+        PauseIcon.Text = paused ? "\uE768" : "\uE769";
+        PauseTransfer.ToolTip = paused ? "Continue this transfer and the queue" : "Pause after the current I/O operation";
+        var m = latestMeter;
+        Bar.IsIndeterminate = !paused && m?.Total == null;
+        Bar.Value = m?.Total is > 0 ? 100d * m.Bytes / m.Total.Value : 0;
+        string position = m == null ? "Preparing…" : Library.Format(m.Bytes) +
+            (m.Total is > 0 ? " of " + Library.Format(m.Total.Value) + $"   ({Bar.Value:0}%)" : "");
+        Rate.Text = paused ? "Paused    ·    " + position + "    ·    Keep the drive connected" :
+            position + (m?.Rate > 0 ? "    ·    " + Library.Format((long)m.Rate) + "/s" : "");
+    }
+
     void StopClick(object sender, RoutedEventArgs e)
     {
         transfer?.Cancel();
-        Stop.IsEnabled = false;
+        Stop.IsEnabled = PauseTransfer.IsEnabled = false;
         Rate.Text = "Finishing the current step safely…";
     }
 
@@ -18,12 +43,13 @@ public partial class MainWindow
         StopChecks();
         transfer = new CancellationTokenSource();
         ProgressCard.Visibility = Visibility.Visible;
-        Stop.IsEnabled = true;
+        Stop.IsEnabled = PauseTransfer.IsEnabled = true;
         Controls();
         return transfer;
     }
     void EndTransfer()
     {
+        library?.Pause.Resume();
         transfer?.Dispose(); transfer = null;
         ProgressCard.Visibility = Visibility.Collapsed;
         Controls(); ShowDrive(); Refresh(); Ready();
@@ -31,17 +57,16 @@ public partial class MainWindow
     IProgress<Meter> Progress(string title)
     {
         var current = transfer;
+        var id = ++progressId;
+        latestMeter = null;
         Job.Text = title;
-        Rate.Text = "Preparing…";
-        Bar.IsIndeterminate = true;
+        RenderProgress();
         return new Progress<Meter>(m =>
         {
-            if (current != transfer || current?.IsCancellationRequested == true) return;
+            if (id != progressId || current != transfer || current?.IsCancellationRequested == true) return;
+            latestMeter = m;
             Job.Text = m.Step + "    ·    " + title;
-            Bar.IsIndeterminate = m.Total == null;
-            Bar.Value = m.Total is > 0 ? 100d * m.Bytes / m.Total.Value : 0;
-            Rate.Text = Library.Format(m.Bytes) + (m.Total is > 0 ? " of " + Library.Format(m.Total.Value) + $"   ({Bar.Value:0}%)" : "")
-                + (m.Rate > 0 ? "    ·    " + Library.Format((long)m.Rate) + "/s" : "");
+            RenderProgress();
         });
     }
 
@@ -101,7 +126,8 @@ public partial class MainWindow
         await RefreshAfterTransfer(lib);
         if (error != null) Alert("Copy not completed", error);
         else if (result!.Warning != null) Alert("Copy completed", result.Warning);
-        else Note("Copied and verified    ·    " + Path.GetFileName(path));
+        else Note((lib.Options.VerifyCopy ? "Copied and verified" : "Copied without drive verification") +
+            "    ·    " + Path.GetFileName(path), !lib.Options.VerifyCopy);
     }
 
     async Task RefreshAfterTransfer(Library lib)
@@ -117,10 +143,34 @@ public partial class MainWindow
         await Start(lib.Root, preserve: true);
     }
 
+    // Update the affected entry only. A rescan between items would also discard
+    // the selected releases and could accidentally accept a remounted volume.
+    async Task ShowInstalled(Library lib, Row old, Release release, Installed result)
+    {
+        var file = await Task.Run(() =>
+        {
+            lib.Guard(old.File.DirectoryName);
+            return DiskFile.Read(result.Path, old.File.Folder);
+        });
+        var row = new Row(file) { LastDigest = result.Digest };
+        row.Set(release);
+        items[items.IndexOf(old)] = row;
+        inventory!.Images[inventory.Images.IndexOf(old.File)] = file;
+        if (result.TrashPath != null)
+        {
+            var saved = old.File with { FullName = result.TrashPath, Trashed = true };
+            items.Add(new Row(saved));
+            inventory.Images.Add(saved);
+        }
+        Refresh();
+        ShowDrive();
+    }
+
     async Task Install(List<(Row row, Release release)> queue, bool keep, bool pcOnly = false)
     {
         if (Working || library == null || queue.Count == 0) return;
         var lib = library;
+        var options = lib.Options;
         var op = BeginTransfer();
         var issues = new List<string>();
         var completed = new List<Installed>();
@@ -136,18 +186,25 @@ public partial class MainWindow
                 var progress = Progress($"{ix + 1} of {queue.Count}    ·    {release.Name}");
                 try
                 {
+                    // Keep known lengths for basic completeness checks even if hashes are skipped.
+                    var download = release.Size == null && volumes.TryGetValue(release.Url, out var length)
+                        ? release with { Size = length } : release;
                     if (pcOnly)
                     {
-                        downloaded.Add(await Task.Run(() => lib.DownloadToPc(release, progress, op.Token)));
+                        downloaded.Add(await Task.Run(() => lib.DownloadToPc(download, progress, op.Token)));
+                        row.MarkDownloaded(release);
+                        Note($"Saved on PC    ·    {downloaded.Count} of {queue.Count}");
                         continue;
                     }
-                    var installed = await Task.Run(() => lib.Download(row.File, release, keep, progress, op.Token));
+                    var installed = await Task.Run(() => lib.Download(row.File, download, keep, progress, op.Token));
                     completed.Add(installed);
                     if (installed.Warning != null)
                     {
                         issues.Add(row.Title + " — " + installed.Warning);
                         stopped = true; break;
                     }
+                    await ShowInstalled(lib, row, release, installed);
+                    Note($"Installed    ·    {completed.Count} of {queue.Count}    ·    {row.Title}");
                 }
                 catch (OperationCanceledException) when (op.IsCancellationRequested) { stopped = true; break; }
                 catch (Exception ex)
@@ -165,23 +222,19 @@ public partial class MainWindow
                         break;
                     }
                 }
-                ShowDrive();
             }
         }
         finally { EndTransfer(); }
         if (!pcOnly) await RefreshAfterTransfer(lib);
-        foreach (var result in completed)
-        {
-            var updated = items.FirstOrDefault(r => string.Equals(r.File.FullName, result.Path, StringComparison.OrdinalIgnoreCase));
-            if (updated != null)
-            {
-                updated.LastDigest = result.Digest;
-                if (updated.Remote != null) updated.Set(updated.Remote);
-            }
-        }
         ShowDialog(driveFault ? "Drive connection lost" : pcOnly ? "PC download report" : stopped ? "Updates stopped" : issues.Count > 0 ? "Update report" : "Update complete");
-        if (pcOnly) Say($"Verified {downloaded.Count} of {queue.Count} on this PC. No library files were changed.", "#1A4053", 15, true);
-        else Say($"Installed and verified {completed.Count} of {queue.Count} {(queue.Count == 1 ? "image" : "images")}.", "#1A4053", 15, true);
+        if (pcOnly) Say($"Saved {downloaded.Count} of {queue.Count} on this PC. No library files were changed.", "#1A4053", 15, true);
+        else Say($"Installed {completed.Count} of {queue.Count} {(queue.Count == 1 ? "image" : "images")}.", "#1A4053", 15, true);
+        if (downloaded.Count + completed.Count > 0)
+        {
+            var verification = options.VerifyDownload ? "Publisher checksum verified" : "Download verification skipped";
+            if (!pcOnly) verification += options.VerifyCopy ? "    ·    Drive copy verified" : "    ·    Drive verification skipped";
+            Say(verification, options.VerifyDownload && (pcOnly || options.VerifyCopy) ? "#087963" : "#8B510C", 13);
+        }
         if (completed.Count > 0)
             Say(string.Join("\n", completed.Select(i => Path.GetFileName(i.Path))), "#087963", 13);
         foreach (var issue in issues) Say(issue, "#A44135", 13);
@@ -190,7 +243,7 @@ public partial class MainWindow
         else if (stopped) Say("The queue has stopped. Completed items were kept.");
         if (Directory.Exists(lib.DownloadFolder) && (pcOnly || stopped || issues.Count > 0))
         {
-            Say("When you retry, DiscShelf checks and reuses matching PC downloads. It removes each cached copy after installation.", "#52677C", 13);
+            Say("DiscShelf can reuse these downloads and removes each PC copy after installation. Turn on Verify download to check cached files.", "#52677C", 13);
             Link("Open PC downloads  ↗", () => Process.Start(new ProcessStartInfo("explorer.exe", "\"" + lib.DownloadFolder + "\"") { UseShellExecute = true }));
         }
         ActionButton("Done", () => { }, "Primary");

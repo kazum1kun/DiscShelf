@@ -1,4 +1,4 @@
-# DiscShelf 1.1
+# DiscShelf 1.2
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -7,7 +7,7 @@ DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.e
 1. DiscShelf looks for the volume labeled **iodd**, preferring K:. Use **Change folder** to select a different local drive or directory for this session. The next launch will look for iodd again.
 2. On opening a library, DiscShelf reads the filenames and checks supported releases over HTTPS. It sends requests for release information to publishers and mirrors. It does not upload your inventory. You can stop checking and still manage the local files.
 3. Click a row for its full path and available actions. Use **Ctrl+F** to search, or select a folder on the left. **F5** rescans the library after you copy files in Explorer. **Check for updates** refreshes release metadata for the whole library.
-4. Select **Update** for one image or use the green update button to review a batch from the current view. Deselect anything you want to keep. The download and free-space estimates use server headers when available. The queue processes one image at a time.
+4. Select **Update** for one image or use the green update button to review a batch from the current view. Deselect anything you want to keep. The download and free-space estimates use server headers when available. The queue processes one image at a time. Each successful install updates the row, drive space, and counts immediately. Finished items leave the **Updates** view and appear in **All images**.
 5. **Add image** copies a local file into a library folder. You can also drag one file onto the window. **Replace from file** copies an image of the same format and keeps the source file. The selected filename becomes the new name on the drive.
 
 The scan skips the top-level backup folder, hidden and system entries, folders starting with a dot or dollar sign, and file-system links. Keep standard publisher filenames for automatic matching. Unrecognized images remain available for local operations.
@@ -27,21 +27,31 @@ The scan skips the top-level backup folder, hidden and system entries, folders s
 
 ## Updating and undoing changes
 
-**Download to PC only** fetches the selection into **%LOCALAPPDATA%\DiscShelf\Downloads**. Each verified ISO gets a folder based on the publisher checksum. This option leaves your image drive untouched. You can open the downloads folder from the completion screen. Plan enough free PC space for the entire selection when using this option.
+**Download to PC only** saves each ISO under **%LOCALAPPDATA%\DiscShelf\Downloads** in a folder named using the publisher checksum. The row shows **On PC** as each download finishes. The drive version stays unchanged. You can open the downloads folder from the completion screen. Plan enough free PC space for the entire selection.
 
-**Update drive** downloads and verifies on the PC first, then copies and checks the image on the destination. Allow space on the PC for at least one ISO. If the previous transfer stopped, DiscShelf checks any matching copy on the PC before reusing it. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
+**Update drive** downloads on the PC first, then copies to the destination. Allow space on the PC for at least one ISO. DiscShelf reuses matching downloads from earlier transfers. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
 
-The drive transfer limit defaults to 12 MiB/s for both writing and checking local data. You can choose 6, 12, 24 or 48 MiB/s for this session. A lower limit reduces sustained drive activity. It cannot correct a failing USB link or device.
+### Transfer controls
+
+Choose settings in the update, add or replace dialog. Starting a transfer remembers them until you close the app. Each launch starts at 12 MiB/s with both verification options enabled.
+
+- **Drive speed limit** applies to drive reads and writes. Choose 6, 12, 24 or 48 MiB/s, or **Unlimited** to remove the app's speed cap. Network downloads are always uncapped.
+- **Verify download** checks the PC file against the publisher's SHA-256 or SHA-512 checksum, including when reusing a cached file. Turn it off to skip download hashing and the full PC read-back.
+- **Verify drive copy** reads the staged file back from the drive and compares it with the source. Turn it off to skip the extra full drive read. An optional checksum you enter for a local file is always checked. Leave the field blank if you don't want to compare against an expected value.
+- **Pause** stops after the current I/O operation and holds the queue. **Resume** continues the active job. A pause keeps the files open. Leave the drive connected and the app running. A server can close an idle download connection during a long pause. If that happens, retry the image.
+- **Cancel** works while paused. It stops before the next installation. An installation already committing its final file moves finishes safely. Completed images stay installed.
+
+Skipping checks can let damaged files go unnoticed. With both checks off, DiscShelf still checks the image format, known lengths, available space, destination and drive identity. For an unstable connection, keep the previous copy in Trash and leave both checks on. You can compare a saved image with the published checksum from its details later.
 
 If a drive disappears or remounts, the queue stops. Check the cable, port and power, then reconnect and choose **Rescan drive**. Check the current and previous files in the library and Trash before retrying. Try a single small image first and leave **Keep previous image in Trash** checked. Stop writes if the problem returns. See [iODD troubleshooting](https://help.iodd.kr/troubleshooting/error-messages) for connection and power guidance.
 
-A download needs a matching SHA-256 or SHA-512 checksum. DiscShelf stages the image on the same volume, checks the format, flushes the file and reads it back before replacement. It checks for filename collisions and changes to the selected file or volume. The checksum comes from the publisher or distribution mirror over HTTPS. DiscShelf does not verify PGP signatures. You can independently check signatures before using **Replace from file**.
+Automatic release matching still requires a listed checksum from the publisher or distribution mirror over HTTPS. DiscShelf stages and flushes the image on the same volume before replacement. It checks for filename collisions and changes to the selected file or volume. DiscShelf does not verify PGP signatures. You can independently check signatures before using **Replace from file**.
 
-Individual updates and local replacements default to keeping the previous file. For batches, the previous image is permanently removed after verification unless you check **Keep previous images in Trash**. Kept copies take space. Leave enough free space for the entire next download.
+Individual updates and local replacements default to keeping the previous file. In a batch, the previous image is permanently removed after installation unless you check **Keep previous images in Trash**. Kept copies take space. Leave enough free space for the entire next download.
 
 **Delete** moves the selected image into DiscShelf’s Trash. The file stays in a `.DiscShelf` subfolder beside the original, with a unique name and a `.removed` suffix. Choose **Restore** to put it back. If another file already has that name, move the current file aside first. **Empty trash** and **Delete permanently** require confirmation and cannot be undone through the app.
 
-Cancel stops a transfer before the next commit. Completed images stay installed. Leave the drive connected until operations finish. Incomplete transfers left after an interruption appear in Trash on the next scan. Close other DiscShelf instances before removing unfinished transfers. Disconnect any mounted image from the iodd before replacing or deleting it.
+Leave the drive connected until operations finish. Incomplete transfers left after an interruption appear in Trash on the next scan. Close other DiscShelf instances before removing unfinished transfers. Disconnect any mounted image from the iodd before replacing or deleting it.
 
 ## Release coverage
 
@@ -56,9 +66,10 @@ From the extracted source folder on Windows with the .NET 10 SDK, run the follow
 ```powershell
 dotnet publish .\src\DiscShelf.csproj -c Release -o .\publish
 dotnet run --project .\tests\Checks.csproj -c Release
+dotnet run --project .\ui-tests\UiChecks.csproj -c Release
 ```
 
-Default tests run offline on disposable files under `work`. An optional live test downloads one small Alpine Virtual ISO, verifies it, tests replacement and restoration, and removes the test images.
+Default tests run offline on disposable files under `work`. The WPF tests run off-screen with a simulated server. An optional live test downloads one small Alpine Virtual ISO, verifies it, tests replacement and restoration, and removes the test images.
 
 ```powershell
 dotnet run --project .\tests\Checks.csproj -c Release -- --live-test

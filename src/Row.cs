@@ -15,6 +15,13 @@ public sealed class Row : INotifyPropertyChanged
     public string Local => Catalog.Pretty(Product, File.Version);
     public string Title => File.Partial ? "Unfinished transfer" : Product.Title;
     public string Detail { get; }
+    public string ListDetail => cached != null && cached == Remote ? "On PC   ·   " + Detail : Detail;
+    Release? cached;
+    public void MarkDownloaded(Release release)
+    {
+        cached = release;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ListDetail)));
+    }
     public string Size => Library.Format(File.Length);
     public string Latest => File.Trashed ? File.Folder : Remote == null ? "—" : Product.Id.StartsWith("baz") && Remote.Size != null ? Library.Format(Remote.Size.Value) : Catalog.Pretty(Product, Remote.Version);
     public string LatestInk => State == Mode.Update ? "#315FC7" : Remote == null && !File.Trashed ? "#8796A8" : "#415572";
