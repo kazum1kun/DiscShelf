@@ -47,15 +47,15 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.6.2<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.7.0<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
 <p>Connect the drive and open <strong>DiscShelf.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives.</p>
 <p>DiscShelf opens in <strong>Explore</strong> and checks the supported images in your library in the background. Follow progress at the bottom of the window or select <strong>Stop checking</strong>. The <strong>Updates</strong> count changes as results arrive. Review the list before starting any transfers.</p>
 <div class="panel">
 <h2>Find a new distro</h2>
-<p>Explore has <a href="#catalog">108 projects</a>. All offer direct downloads. Browse <strong>263 ISOs</strong> and <strong>6 fixed VHD choices</strong> for 64-bit PCs. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
-<p><strong>New to Explore</strong> shows 29 recent additions. Choose <strong>Now direct</strong> for eight projects that recently gained in-app downloads. <strong>Popular</strong> shows 25 projects based on <a href="https://distrowatch.com/dwres.php?resource=popularity">DistroWatch page views</a> over the three months to 30 December 2026. This snapshot measures reader interest. DiscShelf checks current releases separately.</p>
+<p>Explore has <a href="#catalog">109 projects</a>. All offer direct downloads. Browse <strong>264 ISOs</strong> and <strong>7 fixed VHD choices</strong> for 64-bit PCs. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
+<p><strong>New to Explore</strong> shows 30 recent additions. Choose <strong>Now direct</strong> for eight projects that recently gained in-app downloads. <strong>Popular</strong> shows 25 projects based on <a href="https://distrowatch.com/dwres.php?resource=popularity">DistroWatch page views</a> over the three months to 30 December 2026. This snapshot measures reader interest. DiscShelf checks current releases separately.</p>
 <p>Use <strong>Not on drive</strong> to see direct downloads for projects with no editions already present. The cards show how many editions you have. Browsing the catalog works offline. Expand <strong>Download details</strong> to see release files, checksums and the publisher’s website.</p>
 <img src="explore.png" alt="The eight projects in Now direct, including SteamOS, FydeOS and GNOME OS">
 <p>Open a card to check the release and verification options. Choose the edition and destination folder. <strong>Download to PC only</strong> saves the file for later. <strong>Add to drive</strong> uses a cached download when available and copies the file into your library.</p>
@@ -213,7 +213,7 @@ a{color:#086b99}
 <dt><a href="https://www.gentoo.org/downloads/">Gentoo</a><small>Desktop</small></dt>
 <dd>Build a source-based system from a live desktop or minimal installer.<span>LiveGUI &#183; amd64 &nbsp; / &nbsp; Minimal installer</span></dd>
 </dl></details>
-<details><summary>Independent<small>15 projects · 31 ISOs</small></summary><dl>
+<details><summary>Independent<small>16 projects · 32 ISOs · 1 fixed VHD</small></summary><dl>
 <dt><a href="https://aerynos.com/download/">aerynOS</a><small>Desktop</small></dt>
 <dd>Try the GNOME live session. The alpha installer cannot dual boot.<span>Alpha &#183; GNOME</span></dd>
 <dt><a href="https://alpinelinux.org/downloads/">Alpine Linux</a><small>Lightweight</small></dt>
@@ -230,6 +230,8 @@ a{color:#086b99}
 <dd>KDE’s own Plasma system. Testing builds require individual review.<span>Testing &#183; Plasma</span></dd>
 <dt><a href="https://www.mageia.org/en/">Mageia</a><small>Desktop</small></dt>
 <dd>A community desktop with a choice of live images or a classic installer.<span>Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; Xfce &nbsp; / &nbsp; Classic installer</span></dd>
+<dt><a href="https://www.memtest86.com/download.htm">MemTest86</a><small>Recovery</small></dt>
+<dd>Check RAM for memory errors with PassMark’s bootable diagnostic tool.<span>Free &#183; UEFI ISO &nbsp; / &nbsp; Free &#183; Fixed VHD</span></dd>
 <dt><a href="https://nixos.org/download/">NixOS</a><small>Desktop</small></dt>
 <dd>Define a system in one configuration and reproduce it on another PC.<span>Graphical &#183; x86_64 &nbsp; / &nbsp; Minimal &#183; x86_64</span></dd>
 <dt><a href="https://ftp.fau.de/pclinuxos/iso/">PCLinuxOS</a><small>Desktop</small></dt>
@@ -342,7 +344,7 @@ a{color:#086b99}
 </div>
 <div class="panel">
 <h2>Add MemTest86 Free</h2>
-<p>Click <strong>MemTest86</strong>, choose a format and folder, then select <strong>Check release</strong>. The default format follows the volume label. You can always change it.</p>
+<p>Open <strong>Explore → Recovery → MemTest86</strong>. Choose a format and folder, then select <strong>Check release</strong>. The default follows the drive label. To preselect a format, search for <strong>MemTest86 ISO</strong> or <strong>MemTest86 VHD</strong>.</p>
 <img src="memtest.png" alt="Choosing the fixed VHD for an iODD and the Utilities folder">
 <p><strong>Fixed VHD</strong> converts <a href="https://www.memtest86.com/download.htm">PassMark’s USB image</a> on this PC. Choose <strong>Add to drive</strong> and mount the VHD on the iODD as a removable USB disk. Boot it in UEFI mode. DiscShelf only copies an image file and never formats the drive.</p>
 <p>On an iODD-labeled drive, DiscShelf checks that the file occupies one continuous stretch of space. If it cannot confirm this, your earlier image stays in place. Open the PC downloads folder and try <a href="https://help.iodd.kr/product-reference-wiki/vhd-tool-plus-plus">iODD VHD Tool++</a> to upload the file, or choose the ISO.</p>
@@ -362,7 +364,7 @@ a{color:#086b99}
 </article>
 <article>
 <h2>Add and find images</h2>
-<p>Select <strong>Add image</strong> or drop a disk image onto the window. Supported formats include ISO, VHD, VHDX, IMG and the named FydeOS, SteamOS and Unraid archives. Pick its destination folder. Open <strong>File details and optional checksum</strong> to see the full path or paste a trusted SHA-256 or SHA-512 checksum.</p>
+<p>Select <strong>Add local image</strong> or drop a disk image onto the window. Supported formats include ISO, VHD, VHDX, IMG and the named FydeOS, SteamOS and Unraid archives. Pick its destination folder. Open <strong>File details and optional checksum</strong> to see the full path or paste a trusted SHA-256 or SHA-512 checksum.</p>
 <p>Keep publisher filenames for automatic matching. Logos are built into the app and work offline. Unrecognized files get a generic badge. Press <strong>Ctrl+F</strong> to search and <strong>F5</strong> to rescan after making changes in Explorer.</p>
 </article>
 <article>
@@ -379,7 +381,9 @@ a{color:#086b99}
 <p><strong>Verify download</strong> checks the PC file against the publisher’s checksum. PassMark provides no separate checksum for these packages, so DiscShelf checks the ZIP entry’s CRC and compares the PC file with the image it generated. Clear the option to skip the full verification and PC read-back for those downloads. Windows updates always use the indexed SHA-256. Downloads with limited verification retain the checks described above.</p>
 <p><strong>Verify drive copy</strong> reads the entire saved image back and compares it to the source. Clear it to skip that extra drive read. This option also appears when adding or replacing a local image. A checksum you enter manually is always checked.</p>
 <p>Skipping checks can leave corruption undetected. DiscShelf still checks the image format, known lengths, available space and drive identity. If you are unsure, keep both checks enabled and keep the previous file in Trash.</p>
-<h2>Pause or resume a transfer</h2>
+<h2>Track a transfer</h2>
+<p><strong>ETA</strong> estimates how long the current step will take at its average speed. Each download, extraction, copy and verification has its own estimate. It stays hidden while paused or when the size or speed is unknown.</p>
+<img src="eta.png" alt="Example download showing 1 minute and 26 seconds remaining in the current step">
 <p>Press <strong>Pause</strong> on the progress bar to hold the current operation and the queue. The current I/O operation finishes first. Leave the app open and the drive connected. Choose <strong>Resume</strong> to continue or <strong>Cancel</strong> to stop. Completed installations stay in the library.</p>
 <img src="bar.png" alt="Paused example transfer with Resume and Cancel controls">
 <p>For a long break, a download server may close the connection. Retry the image if that happens. Completed PC downloads can be reused.</p>
@@ -390,6 +394,10 @@ a{color:#086b99}
 <h2>When the drive disconnects</h2>
 <p>Choose <strong>Download to PC only</strong> to save images without writing to your iodd. Existing rows show <strong>On PC</strong> when the download finishes. The files stay in <strong>%LOCALAPPDATA%\DiscShelf\Downloads</strong>. Click <strong>Open PC downloads</strong> in the report to see them. A later update reuses matching downloads and removes the PC copies after installation.</p>
 <p>After a disconnect, the queue stops. Check the cable, power and USB port, then reconnect and click <strong>Rescan drive</strong>. Start with one small image and keep the old copy in Trash. You can choose a 6 or 12 MiB/s limit in the transfer dialog. If it disconnects again, stop writes and check the hardware before retrying.</p>
+<details class="panel"><summary>About DiscShelf</summary>
+<p>Select the <strong>ⓘ</strong> beside DiscShelf in the sidebar for the installed version, author, project links and acknowledgements. Expand <strong>Credits and licenses</strong> to read the included licenses offline.</p>
+<img src="about.png" width="500" alt="About DiscShelf with version, author, links and credits">
+</details>
 <footer>The Windows x64 build uses the .NET 10 Desktop Runtime. The source archive contains a full guide, build instructions, tests and artwork credits.</footer>
 </main></body>
 </html>

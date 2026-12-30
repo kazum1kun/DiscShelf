@@ -33,6 +33,7 @@ public sealed record Release(string Version, string Name, string Url, string Has
 
 public static class Web
 {
+    internal static string AppVersion => typeof(Web).Assembly.GetName().Version!.ToString(3);
     internal const int DownloadConnections = 4;
     public static readonly HttpClient Http = Client();
     static HttpClient Client()
@@ -47,7 +48,7 @@ public static class Web
             MaxAutomaticRedirections = 8
         })
         { Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = 5_000_000 };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.6.2 (Windows; ISO library manager)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"DiscShelf/{AppVersion} (Windows; ISO library manager)");
         return client;
     }
 

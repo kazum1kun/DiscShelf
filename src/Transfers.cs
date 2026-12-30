@@ -8,6 +8,30 @@ public partial class MainWindow
 {
     Meter? latestMeter;
     int progressId;
+    static string Estimate(Meter? meter)
+    {
+        if (meter is not { Total: long total, Bytes: > 0, Rate: > 0 } || meter.Bytes >= total ||
+            !double.IsFinite(meter.Rate)) return "";
+        double seconds = Math.Ceiling((total - meter.Bytes) / meter.Rate);
+        if (seconds >= TimeSpan.MaxValue.TotalSeconds) return "";
+        var remaining = TimeSpan.FromSeconds(seconds);
+        return remaining switch
+        {
+            { Days: > 0 } => $"ETA {remaining.Days}d {remaining.Hours:00}h",
+            { Hours: > 0 } => $"ETA {remaining.Hours}h {remaining.Minutes:00}m",
+            { Minutes: > 0 } => $"ETA {remaining.Minutes}m {remaining.Seconds:00}s",
+            _ => $"ETA {remaining.Seconds}s"
+        };
+    }
+
+    void SetEta(string text)
+    {
+        Eta.Text = text;
+        Eta.Visibility = Visible(text.Length > 0);
+        System.Windows.Automation.AutomationProperties.SetName(Eta,
+            text.Length == 0 ? "" : "Estimated time left in this step " + text[4..]);
+    }
+
     void PauseClick(object sender, RoutedEventArgs e)
     {
         if (transfer == null || transfer.IsCancellationRequested || library == null) return;
@@ -23,6 +47,7 @@ public partial class MainWindow
         PauseIcon.Text = paused ? "\uE768" : "\uE769";
         PauseTransfer.ToolTip = paused ? "Continue this transfer and the queue" : "Pause after the current I/O operation";
         var m = latestMeter;
+        SetEta(paused ? "" : Estimate(m));
         Bar.IsIndeterminate = !paused && m?.Total == null;
         Bar.Value = m?.Total is > 0 ? 100d * m.Bytes / m.Total.Value : 0;
         string position = m == null ? "Preparing…" : Library.Format(m.Bytes) +
@@ -34,6 +59,7 @@ public partial class MainWindow
     void StopClick(object sender, RoutedEventArgs e)
     {
         transfer?.Cancel();
+        SetEta("");
         Stop.IsEnabled = PauseTransfer.IsEnabled = false;
         Rate.Text = "Finishing the current step safely…";
     }
@@ -51,6 +77,7 @@ public partial class MainWindow
     {
         library?.Pause.Resume();
         transfer?.Dispose(); transfer = null;
+        SetEta("");
         ProgressCard.Visibility = Visibility.Collapsed;
         Controls(); ShowDrive(); Refresh(); Ready();
     }

@@ -10,7 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="SharpZipLib" Version="1.4.2" />
-    <EmbeddedResource Include="../SharpZipLib-LICENSE.txt" LogicalName="DiscShelf.SharpZipLib-LICENSE.txt" />
     <Compile Include="../src/*.cs" Exclude="../src/App.xaml.cs"/>
     <Compile Include="../tests/MemTestFixture.cs" Link="MemTestFixture.cs"/>
     <Compile Include="../tests/DiskFixture.cs" Link="DiskFixture.cs"/>

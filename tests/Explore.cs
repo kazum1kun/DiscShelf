@@ -9,8 +9,14 @@ partial class Tests
         var ids=entries.SelectMany(e=>e.Editions).Select(p=>p.Id).ToArray();
         Assert(ids.Distinct().Count()==ids.Length && ids.All(id=>Catalog.Known.Single(p=>p.Id==id).Check),
             "Explore lists each supported edition once");
-        Assert(!ids.Any(id=>id is "macrium" or "mem" or "w11"),
-            "Local and dedicated installers stay outside Explore");
+        Assert(!ids.Any(id=>id is "macrium" or "w11"),
+            "Local and Windows installers stay outside Explore");
+        var memory = entries.Single(e=>e.Title=="MemTest86");
+        Assert(memory.Match("PassMark ISO")?.Id=="mem" && memory.Match("MemTest86 VHD")?.Id=="mem-vhd" &&
+            memory.Match("RAM")!=null && memory.Category=="Recovery" && !memory.IsEditionSearch("MemTest86 Free") &&
+            ExploreCatalog.Browse("ISO images").Single(e=>e.MemTest).Editions.Single().Id=="mem" &&
+            ExploreCatalog.Browse("Fixed VHDs").Single(e=>e.MemTest).Editions.Single().Id=="mem-vhd",
+            "Find both MemTest86 formats under their own Explore filters");
         await ExerciseDistroFeeds(root,ids);
         await ExercisePublisherDownloads(root);
         await ExerciseDiskImages(root);
@@ -148,7 +154,7 @@ partial class Tests
         }));
         await Fails(()=>mismatch.Discover(Of("mageia")),"Do not bypass a mismatched filename using a mirror");
         Assert(ExploreCatalog.Entries.All(e=>e.Editions.Length>0) && ExploreCatalog.Browse("Now direct").Count()==8 &&
-            ExploreCatalog.Browse("Fixed VHDs").SelectMany(e=>e.Editions).Count()==6,
+            ExploreCatalog.Browse("Fixed VHDs").SelectMany(e=>e.Editions).Count()==7,
             "All projects have direct downloads and fixed VHDs have their own filter");
         Assert(ExploreCatalog.Browse("Popular").Select(e=>e.Title).Distinct().Count()==25 &&
             ExploreCatalog.Browse("New to Explore").Any(e=>e.Title=="RakuOS"),"Popular and new collections resolve to distinct projects");
@@ -203,7 +209,8 @@ partial class Tests
                 var update=await feeds.Check(product,release.TargetName);
                 if (update.Name!=release.Name || update.TargetName!=release.TargetName || update.Hash!=release.Hash || update.Review!=release.Review)
                     throw new Exception("Update check did not resolve to the selected edition.");
-                if(checkLinks)
+                // Discover already downloaded and inspected the complete PassMark ZIP.
+                if(checkLinks && release.Package==null)
                 {
                     using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);
                     deadline.CancelAfter(TimeSpan.FromSeconds(45));

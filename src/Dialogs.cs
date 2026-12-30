@@ -613,7 +613,7 @@ public partial class MainWindow
     {
         if (Working || library == null) return;
         string pattern = row == null ? "*.iso;*.vhd;*.vhdx;*.img;FydeOS_for_PC_*.bin.zip;steamdeck-*repair-*.img.bz2;unraid-installer-*.img.zip" : "*" + Path.GetExtension(row.File.Name);
-        var dialog = new OpenFileDialog { Title = row == null ? "Add disk image" : "Choose a replacement image", Filter = "Disk images|" + pattern, Multiselect = false };
+        var dialog = new OpenFileDialog { Title = row == null ? "Add local image" : "Choose a replacement image", Filter = "Disk images|" + pattern, Multiselect = false };
         if (dialog.ShowDialog(this) == true) ReviewFile(row, dialog.FileName);
     }
     void OnDrag(object sender, DragEventArgs e)
@@ -635,7 +635,7 @@ public partial class MainWindow
         var info = new FileInfo(path);
         if (!info.Exists) { Alert("Cannot read image", "Choose a local file."); return; }
         bool convertible=row==null && DiskImage.IsSource(info.Name);
-        ShowDialog(convertible ? "Add a disk archive" : row == null ? "Add image" : "Replace from file", 565);
+        ShowDialog(convertible ? "Add a local disk archive" : row == null ? "Add local image" : "Replace from file", 565);
         if (row != null) Field("Current file", row.File.FullName);
         Say((row == null ? "" : "Replace with   ") + info.Name + "    ·    " + Library.Format(info.Length), "Ink", 14, true);
         CheckBox? convert=convertible ? Option("Extract and create a fixed VHD for iODD",true) : null;

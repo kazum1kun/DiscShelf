@@ -13,10 +13,15 @@
                         <RowDefinition Height="87"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal" Margin="7,0,0,0">
+                    <DockPanel Margin="7,0,0,0" VerticalAlignment="Center">
                         <Image Source="DiscShelf.ico" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <Button x:Name="About" DockPanel.Dock="Right" Style="{StaticResource Plain}" Click="AboutClick"
+                                ToolTip="About DiscShelf" AutomationProperties.Name="About DiscShelf" Foreground="#AABED6"
+                                Width="30" Height="30" Padding="0">
+                            <TextBlock Text="&#xE946;" Style="{StaticResource Glyph}" FontSize="15"/>
+                        </Button>
                         <TextBlock Text="DiscShelf" FontSize="22" FontWeight="SemiBold" Margin="9,0,0,2" Foreground="White"/>
-                    </StackPanel>
+                    </DockPanel>
                     <StackPanel Grid.Row="1" Margin="0,10,0,0">
                         <TextBlock Style="{StaticResource SideLabel}" Text="LIBRARY"/>
                         <StackPanel x:Name="Nav"/>
@@ -81,10 +86,8 @@
                 </Grid.RowDefinitions>
                 <DockPanel x:Name="LibraryHeading" LastChildFill="True">
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                        <Button x:Name="MemTestButton" Click="MemTestClick" Height="39" Margin="0,0,10,0"
-                                Content="MemTest86" ToolTip="Get MemTest86 Free as a fixed VHD or bootable ISO"/>
-                        <Button x:Name="Add" Click="AddClick" Height="39" Margin="0,0,10,0">
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Add image"/></StackPanel>
+                        <Button x:Name="Add" Click="AddClick" Height="39" Margin="0,0,10,0" AutomationProperties.Name="Add local image">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Add local image"/></StackPanel>
                         </Button>
                         <Button x:Name="Check" Click="CheckClick" Style="{StaticResource Primary}" Height="39" MinWidth="166">
                             <StackPanel Orientation="Horizontal"><TextBlock x:Name="CheckIcon" Text="&#xE72C;" Style="{StaticResource Glyph}" FontSize="15" Margin="0,0,9,0"/><TextBlock x:Name="CheckLabel" Text="Check for updates"/></StackPanel>
@@ -294,7 +297,12 @@
                         <StackPanel>
                             <TextBlock x:Name="Job" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding RelativeSource={RelativeSource Self},Path=Text}"/>
                             <ProgressBar x:Name="Bar" Height="5" Margin="0,9,0,6" Foreground="{DynamicResource Teal}" Background="{DynamicResource Track}" BorderThickness="0"/>
-                            <TextBlock x:Name="Rate" Style="{StaticResource Small}"/>
+                            <DockPanel>
+                                <TextBlock x:Name="Eta" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource Teal}" Margin="12,0,0,0"
+                                           ToolTip="Estimated time left in this step at the average speed so far"/>
+                                <TextBlock x:Name="Rate" Style="{StaticResource Small}"/>
+                            </DockPanel>
                         </StackPanel>
                     </DockPanel>
                 </Border>

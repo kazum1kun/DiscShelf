@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <Version>1.7.0</Version>
+    <Authors>Xuanli Lin</Authors>
+    <Company>$(Authors)</Company>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Checks'">
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Simple-Icons-LICENSE.md" LogicalName="DiscShelf.Simple-Icons-LICENSE.md" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)SharpZipLib-LICENSE.txt" LogicalName="DiscShelf.SharpZipLib-LICENSE.txt" />
+  </ItemGroup>
+</Project>

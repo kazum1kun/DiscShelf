@@ -48,6 +48,15 @@ partial class Tests
             iso.Available && disk.Available && iso.Hash=="" && disk.Hash=="" && iso.Size > iso.DownloadSize,
             "Independent MemTest86 versions and expanded sizes without invented publisher checksums");
         Assert(ReferenceEquals(disk, await feeds.MemTest(true)) && source.Packages==2, "One ZIP per format per check");
+        var exploreIso = await feeds.Discover(Catalog.Identify(iso.Name));
+        var exploreVhd = await feeds.Discover(Catalog.Identify(disk.Name));
+        Assert(ExploreCatalog.CanAdd(exploreIso) && ExploreCatalog.CanAdd(exploreVhd) && source.Packages==2 &&
+            !ExploreCatalog.CanAdd(exploreIso with { ExploreId="mem-vhd" }) &&
+            !ExploreCatalog.CanAdd(exploreVhd with { Package=null }) &&
+            !ExploreCatalog.CanAdd(exploreVhd with { Package=iso.Package }) &&
+            !ExploreCatalog.CanAdd(exploreVhd with { AsVhd=true }) &&
+            !ExploreCatalog.CanAdd(exploreIso with { Url="https://example.com/fake.zip" }),
+            "Explore accepts only the inspected MemTest86 package for the chosen format");
         Assert(Catalog.Identify("memtest86-usb.vhd").Id=="mem-vhd" && Catalog.Identify("memtest86-iso.iso").Id=="mem" &&
             Catalog.Identify("memtest86+-7.20.iso").Id=="other", "Recognize unversioned PassMark images without matching Memtest86+");
         string dir = Directory.CreateDirectory(Path.Combine(path, "MemTest")).FullName;

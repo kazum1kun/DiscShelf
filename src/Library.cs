@@ -422,17 +422,9 @@ public sealed partial class Library
         double nextChunk = 0;
         long count = 0, last = 0, checkedAt = 0;
         progress.Report(new(stage, 0, total, 0));
-        async ValueTask CheckPause()
-        {
-            ct.ThrowIfCancellationRequested();
-            if (!Pause.Paused) return;
-            timer.Stop();
-            await Pause.WaitAsync(ct);
-            timer.Start();
-        }
         while (true)
         {
-            await CheckPause();
+            await Pause.WaitAsync(ct, timer);
             if (limit > 0)
             {
                 // Never catch up with a burst after a slow device request.
@@ -446,7 +438,7 @@ public sealed partial class Library
             try { n = await input.ReadAsync(buffer.AsMemory(), timeout.Token); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new IOException("Transfer stalled. Try again or use a local file."); }
             finally { timeout.CancelAfter(Timeout.InfiniteTimeSpan); }
-            await CheckPause();
+            await Pause.WaitAsync(ct, timer);
             if (n == 0) break;
             if (limit > 0) nextChunk += 1000d * n / (limit * 1024d * 1024d);
             count += n;

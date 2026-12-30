@@ -110,7 +110,8 @@ public partial class MainWindow : Window
     {
         bool online = library != null;
         ExploreCards.IsEnabled = !Working;
-        Add.IsEnabled = MemTestButton.IsEnabled = online && !Working;
+        Add.IsEnabled = online && !Working;
+        About.IsEnabled = !Working;
         Browse.IsEnabled = Rescan.IsEnabled = !Working;
         Open.IsEnabled = online;
         Check.IsEnabled = online && !Working;
@@ -329,7 +330,7 @@ public partial class MainWindow : Window
         FilterName.Text = filter;
         Filter.Visibility = Visible(!trash);
         RemoteSort.Content = trash ? "Original folder" : "Latest";
-        Add.Visibility = MemTestButton.Visibility = Visible(!trash);
+        Add.Visibility = Visible(!trash);
         string q = Search.Text.Trim();
         var matches = items.Where(i => InView(i, view) && (filter == "All statuses" || filter == i.Status) &&
             (q.Length == 0 || $"{i.Title} {i.Detail} {i.File.Name} {i.File.Folder} {i.Local} {i.Latest}".Contains(q, StringComparison.CurrentCultureIgnoreCase))).ToList();
@@ -379,7 +380,7 @@ public partial class MainWindow : Window
             trash ? ("Trash is empty", "Deleted images will appear here until you restore or permanently remove them.", "") :
             view == "updates" || view == "review" ? (checks == null ? "Nothing here right now" : "Checking releases…",
                 checks == null ? "View all images for manual replacements and publisher links." : "Results will appear as publishers respond.", "All images") :
-            ("No disk images found", "Add a disk image, browse Explore or choose a different folder.", "Add image");
+            ("No disk images found", "Add a local image, browse Explore or choose a different folder.", "Add local image");
         EmptyAction.Visibility = Visible(EmptyAction.Content.ToString() != "");
     }
     static readonly IComparer<string> VersionOrder = Comparer<string>.Create(Catalog.Compare);

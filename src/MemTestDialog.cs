@@ -1,13 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Automation;
 
 namespace DiscShelf;
 
 public partial class MainWindow
 {
-    void MemTestClick(object sender, RoutedEventArgs e) => ChooseMemTest();
-
     void MemTestNotice(Release release)
     {
         bool vhd = release.Package!.Vhd;
@@ -18,29 +15,28 @@ public partial class MainWindow
 
     void ChooseMemTest(string? directory = null, bool? vhd = null)
     {
-        if (Working || library == null || inventory == null) return;
+        if (Working) return;
         ShowDialog("Get MemTest86 Free", 570);
-        Say("Adds one image file without formatting the drive.");
-        ComboBox Picker(string label, string[] options, int index)
+        if (library == null || inventory == null)
         {
-            Say(label, "Muted", 12, true);
-            var picker = new ComboBox
-            {
-                ItemsSource = options, SelectedIndex = index, FontSize = 14, Padding = new Thickness(9, 7, 9, 7),
-                Margin = new Thickness(0, -2, 0, 12)
-            };
-            AutomationProperties.SetName(picker, label);
-            Body.Children.Add(picker);
-            return picker;
+            Say("Choose a library folder to download or install MemTest86.");
+            Link("Visit PassMark  ↗", () => OpenWeb(MemTestPackage.UsbPage));
+            CancelButton();
+            ActionButton("Choose folder…", () => BrowseClick(this, new RoutedEventArgs()), "Primary");
+            return;
         }
-        var format = Picker("Image format", ["Fixed VHD  ·  iODD virtual USB", "UEFI ISO  ·  Other drives and ISO boot menus"],
+        Say("Adds one image file without formatting the drive.");
+        var format = ExplorePicker("Image format", ["Fixed VHD  ·  iODD virtual USB", "UEFI ISO  ·  Other drives and ISO boot menus"],
             (vhd ?? MemTestPackage.PreferVhd(library.Label)) ? 0 : 1);
         var info = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Margin = new Thickness(0, 0, 0, 14) };
         Body.Children.Add(info);
         var folders = inventory.Folders.Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        var installed = items.Where(r => !r.File.Trashed && r.Product.Id is "mem" or "mem-vhd").ToList();
         directory ??= folders.FirstOrDefault(d => view == "d:" + Path.GetFileName(d)) ??
-            items.FirstOrDefault(r => !r.File.Trashed && r.Product.Id is "mem" or "mem-vhd")?.File.DirectoryName ?? library.Root;
-        var target = Picker("Destination folder", folders, Math.Max(0, Array.IndexOf(folders, directory)));
+            installed.FirstOrDefault(r => r.Product.Id == (format.SelectedIndex == 0 ? "mem-vhd" : "mem"))?.File.DirectoryName ??
+            installed.FirstOrDefault()?.File.DirectoryName ??
+            folders.FirstOrDefault(d => Path.GetFileName(d).Equals("Utilities", StringComparison.OrdinalIgnoreCase)) ?? library.Root;
+        var target = ExplorePicker("Destination folder", folders, Array.IndexOf(folders, directory));
         void Explain()
         {
             bool fixedDisk = format.SelectedIndex == 0;
@@ -68,11 +64,12 @@ public partial class MainWindow
         CancelButton();
         try
         {
-            var release = await Task.Run(() => new Feeds(operation.Token, client: lib.Client).MemTest(vhd), operation.Token);
+            var product = Catalog.Known.Single(p => p.Id == (vhd ? "mem-vhd" : "mem"));
+            var release = await Task.Run(() => new Feeds(operation.Token, client: lib.Client).Discover(product), operation.Token);
             if (operation.IsCancellationRequested || library != lib) return;
             previewSizes = null;
-            var matches = items.Where(r => !r.File.Trashed &&
-                r.Product.Id == (vhd ? "mem-vhd" : "mem") &&
+            explored[product.Id] = release;
+            var matches = items.Where(r => !r.File.Trashed && r.Product == product &&
                 string.Equals(r.File.DirectoryName, folder, StringComparison.OrdinalIgnoreCase)).ToList();
             if (matches.Count > 1)
             {
@@ -87,21 +84,30 @@ public partial class MainWindow
                 if (old.CanInstall) { ReviewUpdates([old]); return; }
             }
             ShowDialog("MemTest86 Free  ·  " + (vhd ? "Fixed VHD" : "UEFI ISO"), 580);
-            Field("Image", release.Name);
-            Field("Destination", folder);
-            Say($"{Library.Format(release.DownloadSize!.Value)} ZIP    ·    {Library.Format(release.Size!.Value)} image", "Ink", 14, true);
+            Say($"{Catalog.Pretty(product,release.Version)}   ·   {Library.Format(release.DownloadSize!.Value)} ZIP   ·   {Library.Format(release.Size!.Value)} image", "Ink", 14, true);
+            Say("Destination   " + folder, "ValueInk", 13);
             MemTestNotice(release);
+            var details = More("Download details");
+            Field("Image", release.Name, details);
+            Link("PassMark download page  ↗", () => OpenWeb(product.Site), details);
+            bool cached = File.Exists(lib.PcFile(release));
+            if (cached)
+            {
+                Say("Saved on this PC. Ready to reuse.", "GoodInk", 13);
+                Link("Open PC downloads  ↗", () => OpenDownloads(lib.DownloadFolder));
+            }
             if (old != null)
                 Say(old.State == Mode.Ahead ? "This folder already contains a newer build." : "This build is already in the selected folder.", "GoodInk", 13, true);
-            var settings = TransferSettings(true, true);
+            var settings = old != null && cached ? null : TransferSettings(true, true);
             void StartJob(bool pcOnly)
             {
-                settings();
+                settings?.Invoke();
                 _ = Install([(old, release)], true, pcOnly, folder);
             }
             ActionButton("Back", () => ChooseMemTest(folder, vhd));
-            ActionButton("Download to PC only", () => StartJob(true), old == null ? "" : "Primary");
+            if (!cached) ActionButton("Download to PC only", () => StartJob(true));
             if (old == null) ActionButton("Add to drive", () => StartJob(false), "Primary");
+            else ActionButton("Show in library", () => ShowInLibrary(old), "Primary");
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested) { }
         catch (Exception ex)

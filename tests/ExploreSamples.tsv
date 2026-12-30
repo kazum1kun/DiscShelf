@@ -148,6 +148,8 @@ minios-flux-minimum	minios-trixie-flux-minimum-amd64-6.0.5.iso
 minios-xfce-standard	minios-trixie-xfce-standard-amd64-6.0.5.iso
 minios-xfce-toolbox	minios-trixie-xfce-toolbox-amd64-6.0.5.iso
 minios-xfce-ultra	minios-trixie-xfce-ultra-amd64-6.0.5.iso
+mem	memtest86-12.0.1008.iso
+mem-vhd	memtest86-12.0.1010.vhd
 mint	linuxmint-27-cinnamon-64bit.iso
 mintmate	linuxmint-27-mate-64bit.iso
 mintxfce	linuxmint-27-xfce-64bit.iso

@@ -130,7 +130,7 @@ internal static class DiskImage
         {
             while(true)
             {
-                await pause.WaitAsync(ct);
+                await pause.WaitAsync(ct, watch);
                 int n=disk.Read(chunk,0,chunk.Length);
                 if(n==0) break;
                 if(written+n>(expected ?? MaxBytes) || written+n>MaxBytes)
@@ -151,7 +151,7 @@ internal static class DiskImage
                     checkSpace(n+FixedVhd.FooterSize);
                     nextSpaceCheck=written+16L*1024*1024;
                 }
-                await pause.WaitAsync(ct);
+                await pause.WaitAsync(ct, watch);
                 crc?.Update(new ArraySegment<byte>(chunk,0,n));
                 sha.AppendData(chunk,0,n);
                 await output.WriteAsync(chunk.AsMemory(0,n),ct);
@@ -191,7 +191,7 @@ internal static class DiskImage
             {
                 while(archive.Position<archive.Length)
                 {
-                    await pause.WaitAsync(ct);
+                    await pause.WaitAsync(ct, watch);
                     long before=archive.Position;
                     if(archive.ReadByte()!='B' || archive.ReadByte()!='Z' || archive.ReadByte()!='h' || archive.ReadByte() is < '1' or > '9')
                         throw new InvalidDataException("Invalid SteamOS bzip2 stream.");
@@ -206,7 +206,7 @@ internal static class DiskImage
         }
         if(!ValidSize(written) || written<required || (expected!=null && written!=expected))
             throw new InvalidDataException("The extracted disk has missing or incomplete sectors.");
-        await pause.WaitAsync(ct);
+        await pause.WaitAsync(ct, watch);
         byte[] footer=FixedVhd.Footer(written,stamp,sha.GetCurrentHash());
         await output.WriteAsync(footer,ct);
         sha.AppendData(footer);

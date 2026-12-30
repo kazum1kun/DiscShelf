@@ -1,4 +1,4 @@
-# DiscShelf 1.6.2
+# DiscShelf 1.7.0
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -10,12 +10,12 @@ DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the origina
 
 DiscShelf opens in **Explore**. While you browse, the app checks supported images already in your library. Watch the progress at the bottom of the window or select **Stop checking**. The **Updates** count changes as results arrive. Select **Updates** to review and start transfers.
 
-1. Browse **108 projects**. All offer direct downloads. Choose from **263 ISOs and 6 fixed VHD choices** for 64-bit PCs. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see direct downloads for projects missing from your library.
-2. Open a card to check the release, file format and verification options. Switch editions from the drop-down. Each project opens the first missing edition unless the search matches a particular one. Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track its branch on later updates.
+1. Browse **109 projects**. All offer direct downloads. Choose from **264 ISOs and 7 fixed VHD choices** for 64-bit PCs. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see direct downloads for projects missing from your library.
+2. Open a card to check the release, file format and verification options. Switch editions from the drop-down. Most projects open the first missing edition unless the search matches a particular one. MemTest86 suggests a format for your drive. Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track its branch on later updates.
 3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the file without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
-4. Open **All images** to see each check result. If you already have an edition, **Show in library** locates it for updates. Windows, MemTest86 and products that need manual downloads keep their existing workflows.
+4. Open **All images** to see each check result. If you already have an edition, **Show in library** locates it for updates. Find MemTest86 under **Recovery**. Existing Windows images and manual replacements remain in the library.
 
-**New to Explore** groups the 29 recent additions, including all eight projects in **Now direct**. **Popular** is a snapshot of 25 projects from [DistroWatch’s three-month page hit table](https://distrowatch.com/dwres.php?resource=popularity) captured on 30 December 2026. Page views measure reader interest. The openSUSE entry opens Tumbleweed. Collections ship with DiscShelf. No browsing data goes to the ranking site.
+**New to Explore** groups the 30 recent additions, including all eight projects in **Now direct**. **Popular** is a snapshot of 25 projects from [DistroWatch’s three-month page hit table](https://distrowatch.com/dwres.php?resource=popularity) captured on 30 December 2026. Page views measure reader interest. The openSUSE entry opens Tumbleweed. Collections ship with DiscShelf. No browsing data goes to the ranking site.
 
 **Now direct** collects the eight projects that previously opened a website. Filter by **ISO images** or **Fixed VHDs** to choose a format. DiscShelf never flashes a disk.
 
@@ -51,7 +51,9 @@ The converter reads the single matching [FydeOS BIN](https://fydeos.io/download/
 
 Updates preserve the existing format, including previously saved archives. FydeOS VHDs can join **Update all**. Review SteamOS individually to accept its terms. The optional full tests `--fyde-vhd-live`, `--unraid-vhd-live` and `--unraid-online-live` download the selected archive and verify a converted VHD in a disposable PC library.
 
-## Appearance
+## About and appearance
+
+Select the **ⓘ** beside DiscShelf in the sidebar to see the installed version, author, project repository and author’s GitHub profile. Open **Credits and licenses** to read the included licenses offline.
 
 Choose **Auto**, **Light** or **Dark** below **Trash** in the sidebar. **Auto** is the default and follows the Windows app theme, including changes while DiscShelf is running. The other two options keep the selected appearance regardless of the Windows setting. You can switch during a transfer without changing its progress or pause state.
 
@@ -63,7 +65,7 @@ DiscShelf saves your theme choice on this PC in `%LOCALAPPDATA%\DiscShelf\appear
 2. DiscShelf checks supported library images in the background after scanning. It requests release information from publishers and mirrors over HTTPS. It does not upload your inventory. The Explore catalog is stored locally. Opening an edition checks its download separately.
 3. Click a row for available actions. Expand **File and source details** for the full path, release files and checksums. Use **Ctrl+F** to search, or select a folder on the left. **F5** rescans the library after you copy files in Explorer. **Check for updates** refreshes release metadata for the whole library.
 4. Select **Update** for one image or use the green update button to review a batch from the current view. Deselect anything you want to keep. The download and free-space estimates use server headers when available. The queue processes one image at a time. Each successful install updates the row, drive space, and counts immediately. Finished items leave the **Updates** view and appear in **All images**.
-5. **Add image** copies a local file into a library folder. You can also drag one file onto the window. **Replace from file** copies an image of the same format and keeps the source file. The selected filename becomes the new name on the drive.
+5. **Add local image** copies a local file into a library folder. You can also drag one file onto the window. **Replace from file** copies an image of the same format and keeps the source file. The selected filename becomes the new name on the drive.
 
 The scan skips the top-level backup folder, hidden and system entries, folders starting with a dot or dollar sign, and file-system links. Keep standard publisher filenames for automatic matching. Unrecognized images remain available for local operations.
 
@@ -102,10 +104,10 @@ Windows updates always verify size and SHA-256 before writing to the library, in
 
 ## MemTest86 Free
 
-1. Click **MemTest86** above the image list. Choose a format and a destination folder, then **Check release**. The drive label sets the initial choice. You can change it before downloading.
+1. Open **Explore → Recovery → MemTest86**. Choose the format and folder, then select **Check release**. The drive label sets the default format. You can also use the **ISO images** or **Fixed VHDs** filter, or search for **MemTest86 VHD** or **MemTest86 ISO** to preselect a format.
 2. For an iODD Mini, choose **Fixed VHD**. DiscShelf reads the disk image from [PassMark’s USB download](https://www.memtest86.com/download.htm) and adds a fixed VHD footer on the PC. Select **Add to drive**, then mount the file on the [iODD Mini](https://help.iodd.kr/product-reference-wiki/iodd-mini) as a removable virtual USB disk and boot in UEFI mode. DiscShelf never runs ImageUSB or formats a physical drive.
 3. For a regular USB drive or an ISO library, choose **UEFI ISO**. DiscShelf extracts the latest ISO from [PassMark’s CD/DVD page](https://www.memtest86.com/tech_booting-cd-dvd.html). PassMark offers it without support. A plain USB stick needs a compatible boot menu to start an ISO. Copying the file alone will not make the stick bootable.
-4. Choose **Download to PC only** to keep either image on the PC. **Check for updates** tracks the two formats independently. An existing ISO stays an ISO. Use **MemTest86** to add the VHD alongside it. Unmount the image before replacing it. Save any reports you need from inside the old VHD first.
+4. Choose **Download to PC only** to keep either image on the PC. **Check for updates** tracks the two formats independently. An existing ISO stays an ISO. Use the MemTest86 card to add the VHD alongside it. For a newer build of an installed format, the card opens the update review. Unmount the image before replacing it. Save any reports you need from inside the old VHD first.
 
 ![MemTest86 format and folder picker](docs/memtest.png)
 
@@ -145,6 +147,7 @@ Reports show how many images finished, any skipped checks and what to do if a tr
 Choose settings in the update, add or replace dialog. Starting a transfer remembers them until you close the app. Each launch starts at **Unlimited** with both verification options enabled.
 
 - **Drive speed** applies to drive reads and writes. Choose 6, 12, 24 or 48 MiB/s, or **Unlimited** to remove the app's speed cap. Network downloads are always uncapped.
+- **ETA** estimates the time left in the current step from the remaining bytes and the average transfer speed. It resets when the next download, extraction, copy or verification begins. It stays hidden while paused or when the size or speed is unknown.
 - **Direct image downloads** use up to four simultaneous HTTP connections for files of at least 32 MiB. DiscShelf uses the built-in .NET HTTP client. The server must provide a length, byte ranges and a strong ETag identifying the file. If the additional requests cannot confirm matching ranges, DiscShelf keeps the original single connection. Pause and cancel apply to the entire download. The speed shown is the combined average for the current step.
 - **Verify download** checks the PC file against the publisher's SHA-256 or SHA-512 checksum, including when reusing a cached file. For MemTest86, DiscShelf checks the ZIP entry’s CRC and compares the PC file to a SHA-256 hash calculated during extraction or conversion. These checks detect corruption. PassMark provides no separate image checksum on these pages. Turn this setting off to skip optional download checks. Downloads requiring review for limited verification keep their local checks.
 - **Verify drive copy** reads the staged file back from the drive and compares it with the source. Turn it off to skip the extra full drive read. An optional checksum you enter for a local file is always checked. Leave the field blank if you don't want to compare against an expected value.

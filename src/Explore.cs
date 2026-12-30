@@ -9,7 +9,7 @@ internal sealed class ExploreCard
 {
     public ExploreEntry Entry { get; }
     public string EditionText { get; }
-    public string Action => Entry.Editions.Length == 1 ? "View details" : "View editions";
+    public string Action => Entry.MemTest ? "Choose format" : Entry.Editions.Length == 1 ? "View details" : "View editions";
     public string Arrow => "\uE72A";
     public string Status { get; }
     public Visibility Badge => Status == "" ? Visibility.Collapsed : Visibility.Visible;
@@ -22,7 +22,7 @@ internal sealed class ExploreCard
     public ExploreCard(ExploreEntry entry, int owned, bool cached, Product? selection)
     {
         Entry = entry;
-        EditionText = selection!=null ? ExploreEntry.Label(selection) : entry.Editions.Length + " editions";
+        EditionText = selection!=null ? ExploreEntry.Label(selection) : entry.MemTest ? "Free · UEFI ISO or fixed VHD" : entry.Editions.Length + " editions";
         Status = owned == 0 ? (cached ? "Saved on PC" : "") :
             entry.Editions.Length == 1 ? "On drive" : $"{owned} of {entry.Editions.Length} on drive";
         var logo = BrandIcon.Find(entry.Icon);
@@ -30,7 +30,7 @@ internal sealed class ExploreCard
         var color = Palette.Logo((Color)ColorConverter.ConvertFromString("#" + (logo?.Color ?? "456584")));
         Brand = new SolidColorBrush(color);
         Tint = new SolidColorBrush(Palette.Dark && entry.Icon is "bunsen" or "aurora" or "zimaos" or "kdelinux"
-            or "pikaos" or "biglinux" or "q4os" or "gnomeos" or "fydeos"
+            or "pikaos" or "biglinux" or "q4os" or "gnomeos" or "fydeos" or "memtest86"
             ? Color.FromRgb(222,233,244) : Color.FromArgb((byte)(Palette.Dark ? 35 : 24),color.R,color.G,color.B));
     }
 }
@@ -95,17 +95,17 @@ public partial class MainWindow
             var selection=entry.Editions.Length==1 || entry.IsEditionSearch(ExploreSearch.Text) ? match : null;
             cards.Add(new(entry,onDrive,cached,selection));
         }
-        int archives=cards.Where(c=>c.Entry.Archive).Sum(c=>c.Entry.Editions.Length);
-        int isos=cards.Sum(c=>c.Entry.Editions.Length)-archives;
+        int vhds=cards.Sum(c=>c.Entry.Editions.Count(ExploreEntry.FixedVhd));
+        int isos=cards.Sum(c=>c.Entry.Editions.Length)-vhds;
         ExploreCount.Text=$"{cards.Count} {(cards.Count==1 ? "project" : "projects")}" +
             (isos==0 ? "" : $"   ·   {isos} {(isos==1 ? "ISO" : "ISOs")}") +
-            (archives==0 ? "" : $"   ·   {archives} {(archives==1 ? "fixed VHD" : "fixed VHDs")}");
+            (vhds==0 ? "" : $"   ·   {vhds} {(vhds==1 ? "fixed VHD" : "fixed VHDs")}");
         ExploreContext.Text=collection switch
         {
             "Popular"=>ExploreCatalog.PopularSource,
             "New to Explore"=>"Recent additions to the catalog. Choose a project to check the latest release.",
             "Now direct"=>"These eight projects now download in DiscShelf. Review any verification limits before saving.",
-            "Fixed VHDs"=>"DiscShelf creates a virtual USB disk on your PC. Choose Original archive to skip conversion.",
+            "Fixed VHDs"=>"DiscShelf creates a fixed VHD on your PC for use as a virtual USB disk on iODD.",
             _=>""
         };
         ExploreContext.Visibility=Visible(ExploreContext.Text.Length>0);
@@ -125,10 +125,25 @@ public partial class MainWindow
     {
         if (Working || sender is not Button { DataContext: ExploreCard card }) return;
         var entry=card.Entry;
+        if (entry.MemTest)
+        {
+            var selected = entry.Editions.Length == 1 ? entry.Editions[0] :
+                entry.IsEditionSearch(ExploreSearch.Text) ? entry.Match(ExploreSearch.Text) : null;
+            ChooseMemTest(vhd: selected == null ? null : ExploreEntry.FixedVhd(selected));
+            return;
+        }
         var match=!entry.IsEditionSearch(ExploreSearch.Text) ?
             entry.Editions.FirstOrDefault(p=>!items.Any(i=>!i.File.Trashed && i.Product.Id==p.Id)) :
             entry.Match(ExploreSearch.Text);
         _ = ExploreDetails(entry,match ?? entry.Editions[0]);
+    }
+
+    void ShowInLibrary(Row row)
+    {
+        view="all";
+        ResetFilters();
+        Search.Text=row.File.Name;
+        Refresh(true);
     }
 
     ComboBox ExplorePicker(string title, string[] labels, int selected)
@@ -196,7 +211,7 @@ public partial class MainWindow
         Body.Children.Add(loading);
         CancelButton();
         if (existing!=null)
-            ActionButton("Show in library",()=>{ view="all"; ResetFilters(); Search.Text=existing.File.Name; Refresh(true); });
+            ActionButton("Show in library",()=>ShowInLibrary(existing));
         using var operation = new CancellationTokenSource();
         previewSizes=operation;
         var ct=operation.Token;

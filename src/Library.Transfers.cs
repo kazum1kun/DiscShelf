@@ -15,12 +15,16 @@ public sealed class TransferPause
 
     public void Resume() => Interlocked.Exchange(ref resume, null)?.TrySetResult();
 
-    public async ValueTask WaitAsync(CancellationToken ct)
+    // Exclude time spent at the pause gate from the step's speed and ETA.
+    // Parallel range workers manage their shared stopwatch under a lock.
+    public async ValueTask WaitAsync(CancellationToken ct, System.Diagnostics.Stopwatch? activeTime = null)
     {
         ct.ThrowIfCancellationRequested();
         while (Volatile.Read(ref resume) is { } gate)
         {
+            activeTime?.Stop();
             await gate.Task.WaitAsync(ct).ConfigureAwait(false);
+            activeTime?.Start();
             ct.ThrowIfCancellationRequested();
         }
     }

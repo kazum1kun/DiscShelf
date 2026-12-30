@@ -9,8 +9,20 @@ internal sealed class ExploreEntry(string category, string family, string prefer
     public string Summary { get; } = summary;
     public bool NewToExplore { get; } = Added;
     public bool NewlyDirect { get; } = NowDirect;
-    public Product[] Editions { get; } = Group(preferred);
+    public Product[] Editions { get; private init; } = Group(preferred);
     public bool Archive => Editions[0].Archive;
+    public bool MemTest => Editions[0].Id is "mem" or "mem-vhd";
+    public static bool FixedVhd(Product product) => product.Archive || product.Id == "mem-vhd";
+
+    // A single project can offer both an ISO and a fixed VHD. Keep the card,
+    // search, cache badge and drive ownership scoped to the selected format.
+    public ExploreEntry? ForFormat(bool vhd)
+    {
+        var choices = Editions.Where(p => FixedVhd(p) == vhd).ToArray();
+        if (choices.Length == 0) return null;
+        if (choices.Length == Editions.Length) return this;
+        return new ExploreEntry(Category, Family, choices[0].Id, Summary, NewToExplore, NewlyDirect) { Editions = choices };
+    }
     static Product[] Group(string id)
     {
         var first = Catalog.Known.Single(p => p.Id == id);
@@ -31,7 +43,8 @@ internal sealed class ExploreEntry(string category, string family, string prefer
     public bool IsEditionSearch(string text) =>
         text.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries).Any(term=>
             !Title.Contains(term,StringComparison.OrdinalIgnoreCase) &&
-            Editions.Any(p=>Label(p).Contains(term,StringComparison.OrdinalIgnoreCase)));
+            Editions.Any(p=>Label(p).Contains(term,StringComparison.OrdinalIgnoreCase)) &&
+            (!MemTest || Editions.Any(p=>!Label(p).Contains(term,StringComparison.OrdinalIgnoreCase))));
     public static string Label(Product p) => p.Id is "ubuntu" or "ubserver" ? "LTS · " + p.Edition : p.Edition;
 }
 
@@ -113,6 +126,7 @@ internal static class ExploreCatalog
         new("Security", "Ubuntu", "back", "An Ubuntu-based desktop with security assessment tools."),
         new("Security", "Debian", "parrot-home", "Choose a daily desktop or a dedicated security environment."),
         new("Security", "Other systems", "qubes", "Separate work, personal apps and untrusted files into virtual machines."),
+        new("Recovery", "Independent", "mem", "Check RAM for memory errors with PassMark’s bootable diagnostic tool.", Added:true),
         new("Recovery", "Arch", "rescue", "Boot into a toolkit for filesystem repair and data recovery."),
         new("Recovery", "Debian", "gp", "Inspect, resize and move disk partitions from a live desktop."),
         new("Recovery", "Debian", "grml", "A full or compact live toolkit for system administration."),
@@ -158,13 +172,15 @@ internal static class ExploreCatalog
         "NixOS","BigLinux","Q4OS","antiX","Void Linux","PCLinuxOS","MiniOS"
     ];
     public static readonly string[] Collections = ["All projects","New to Explore","Popular","Now direct","ISO images","Fixed VHDs"];
+    static readonly ExploreEntry[] IsoEntries = Entries.Select(e=>e.ForFormat(false)).OfType<ExploreEntry>().ToArray();
+    static readonly ExploreEntry[] VhdEntries = Entries.Select(e=>e.ForFormat(true)).OfType<ExploreEntry>().ToArray();
     public static IEnumerable<ExploreEntry> Browse(string? collection) => collection switch
     {
         "New to Explore" => Entries.Where(e=>e.NewToExplore),
         "Popular" => PopularTitles.Select(t=>Entries.Single(e=>e.Title==t)),
         "Now direct" => Entries.Where(e=>e.NewlyDirect),
-        "ISO images" => Entries.Where(e=>!e.Archive),
-        "Fixed VHDs" => Entries.Where(e=>e.Archive),
+        "ISO images" => IsoEntries,
+        "Fixed VHDs" => VhdEntries,
         _ => Entries
     };
 
@@ -175,5 +191,7 @@ internal static class ExploreCatalog
     public static bool CanAdd(Release release) => release.ExploreId is { } id &&
         Products.TryGetValue(id, out var product) && product.Matcher.IsMatch(release.Name) &&
         product.VersionOf(release.Name) == release.Version && release.Available &&
-        release.Windows == null && release.Package == null && release.ValidImage;
+        release.Windows == null && (id is "mem" or "mem-vhd"
+            ? release.Package is { } package && !release.AsVhd && package.Vhd == (id == "mem-vhd") && package.Matches(release)
+            : release.Package == null && release.ValidImage);
 }

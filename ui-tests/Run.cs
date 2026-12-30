@@ -123,6 +123,14 @@ public partial class MainWindow
         string Report() => Summary()+" "+string.Join(" ", SectionContent().Children.OfType<TextBlock>().Select(t=>t.Text))
             +" "+string.Join(" ", Fields().Select(t=>t.Text));
         ComboBox FormatPicker() => Body.Children.OfType<ComboBox>().Single(c=>System.Windows.Automation.AutomationProperties.GetName(c)=="Save as");
+        ExploreCard[] Cards()=>ExploreCards.Items.Cast<ExploreCard>().ToArray();
+        void PickProject(string title)
+        {
+            ExploreCards.UpdateLayout();
+            var card=Cards().Single(c=>c.Entry.Title==title);
+            var presenter=(ContentPresenter)ExploreCards.ItemContainerGenerator.ContainerFromItem(card);
+            Click((Button)VisualTreeHelper.GetChild(presenter,0));
+        }
         async Task WindowsTheme(bool dark)
         {
             setWindowsDark(dark);
@@ -149,6 +157,26 @@ public partial class MainWindow
                 "First launch follows Windows without writing a setting");
             File.WriteAllText(appearanceFile, "invalid");
             Test(LoadAppearance(appearanceFile) == Appearance.Auto, "Invalid preference falls back to Auto");
+            Click(About);
+            var aboutHeader = Body.Children.OfType<DockPanel>().Single();
+            var aboutText = aboutHeader.Children.OfType<StackPanel>().Single().Children.OfType<TextBlock>().Select(t=>t.Text).ToArray();
+            Test(DialogTitle.Text=="About DiscShelf" && aboutHeader.Children.OfType<Image>().Single().Source!=null &&
+                aboutText.Contains("Version "+Web.AppVersion) && Web.AppVersion!="1.0.0" && aboutText.Contains("By Xuanli Lin") &&
+                Web.Http.DefaultRequestHeaders.UserAgent.ToString().Contains("DiscShelf/"+Web.AppVersion) &&
+                Summary().Contains("Acknowledgements"), "About uses the embedded app icon, current build, author and credits");
+            Test(Body.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().Count()==2 &&
+                Web.Https(ProjectUrl).Host=="kaze.moe" && Web.Https(AuthorUrl).Host=="github.com" && !Section().IsExpanded &&
+                Fields().Any(t=>t.Text.Contains("SharpZipLib Contributors")) && Fields().Any(t=>t.Text.Contains("CC0 1.0")),
+                "About includes project and GitHub links plus offline licenses without a connected drive");
+            await Capture("aboutLight170", Dialog);
+            Run("Close");
+            Test(Shade.Visibility==Visibility.Collapsed && Shell.IsEnabled, "Close About returns to the current view");
+            Test(Estimate(new("Copy", 50, 170, 2))=="ETA 1m 00s" && Estimate(new("Copy",1,3723,1))=="ETA 1h 02m" &&
+                Estimate(new("Copy",1,2,5))=="ETA 1s" && Estimate(new("Copy",1,90001,1))=="ETA 1d 01h",
+                "ETA rounds short steps up and formats seconds, minutes, hours and days");
+            Test(Estimate(null)=="" && Estimate(new("Download", 1,null,100))=="" && Estimate(new("Copy",0,100,0))=="" &&
+                Estimate(new("Copy",50,100,0))=="" && Estimate(new("Verify",100,100,50))=="" &&
+                Estimate(new("Verify",10,100,double.NaN))=="", "No ETA for unknown sizes, invalid speed or completed steps");
             if (screenshots)
             {
                 // Illustrative library for the guide. No files are opened, downloaded or written.
@@ -191,6 +219,24 @@ public partial class MainWindow
                 await Capture("light13");
                 DarkTheme.IsChecked=true;
                 await Capture("dark13");
+                Click(About);
+                await Capture("about170",Dialog);
+                Dismiss();
+                BeginTransfer();
+                var simulated = Progress("1 of 3    ·    archlinux-2026.12.01-x86_64.iso");
+                simulated.Report(new Meter("Downloading to PC",536870912,1610612736,12582912));
+                await Capture("eta170",ProgressCard);
+                Test(Eta.IsVisible && Eta.Text=="ETA 1m 26s" && Rate.Text.Contains("12 MiB/s"), "Transfer bar pairs speed with a step ETA");
+                Click(PauseTransfer);
+                Test(!Eta.IsVisible && Rate.Text.Contains("Paused"),"Pause hides the estimate");
+                Click(PauseTransfer);
+                Test(Eta.Text=="ETA 1m 26s", "Resuming restores the active-time estimate");
+                simulated.Report(new Meter("Copying",0,1610612736,0));
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Test(!Eta.IsVisible, "A new step clears the previous download estimate");
+                EndTransfer();
+                DriveName.Text="iodd (K:)"; Space.Text="148.2 of 232.9 GiB free";
+                Used.Width = Capacity.ActualWidth * .364;
                 Click(navigation["explore"].button);
                 await Capture("explore-dark");
                 ExploreCollection.SelectedItem="New to Explore";
@@ -208,11 +254,15 @@ public partial class MainWindow
                 LightTheme.IsChecked=true;
                 await Capture("explore-light");
                 DarkTheme.IsChecked=true;
-                Click(navigation["all"].button);
                 inventory = new Inventory([], [@"K:\Utilities"], 0);
-                ChooseMemTest(@"K:\Utilities", true);
+                Click(ExploreTabs.Children.OfType<Button>().Single(b=>(string)b.Content=="Recovery"));
+                await Capture("recovery170");
+                ExploreSearch.Text="MemTest86 VHD";
+                PickProject("MemTest86");
                 await Capture("memtest14");
                 Dismiss();
+                ExploreResetClick(this,new RoutedEventArgs());
+                Click(navigation["all"].button);
                 const string demoName = "en-us_windows_11_consumer_editions_version_26h2_updated_dec_2026_x64_dvd_9a9c5aa2.iso";
                 var winDemo = new Release("26H2.202612", demoName,
                     WindowsMirror.DownloadUrl("MVS_Dec_2026_26300.10251_x64_SVFSFX",demoName), new string('a',64), Size:9564626944)
@@ -462,12 +512,16 @@ public partial class MainWindow
                 "Invalid checksum reopens the field without starting a copy");
             checksum.Clear();
             Section().IsExpanded=false;
-            Test(OptionBox("Verify drive copy").IsChecked==false && (string)Speed().SelectedItem=="Unlimited","Copy settings also in the Add image dialog");
+            Test(DialogTitle.Text=="Add local image" && OptionBox("Verify drive copy").IsChecked==false &&
+                (string)Speed().SelectedItem=="Unlimited","Copy settings also in the Add local image dialog");
             Speed().SelectedItem="6 MiB/s";
             Run("Copy to library");
             await Until(()=>Working && Bar.Value>0 && Job.Text.StartsWith("Copying"));
+            Test(Eta.IsVisible && Eta.Text.StartsWith("ETA "), "Show ETA for an active local copy");
             Click(PauseTransfer);
+            Test(Eta.Visibility==Visibility.Collapsed, "Paused local copy clears the estimate");
             Click(Stop);
+            Test(Eta.Text=="", "Cancellation leaves no stale estimate");
             await Until(()=>!Working && Shade.Visibility==Visibility.Visible);
             Test(!File.Exists(Path.Combine(folder,"sample.img")) && !items.Any(r=>r.File.Partial) &&
                 !library.Pause.Paused && DialogTitle.Text=="Copy not completed","Cancel while paused cleans temporary copy");
@@ -480,7 +534,12 @@ public partial class MainWindow
             inventory = library.Scan();
             items = [];
             BuildNav(); ShowDrive(); Refresh(); Controls(); Ready();
-            Click(MemTestButton);
+            Test(EmptyAction.Content.ToString()=="Add local image","The empty library uses the same local import label");
+            Click(navigation["explore"].button);
+            ExploreSearch.Text="MemTest86";
+            Test(Cards().Single().Entry.MemTest && ExploreCount.Text.Contains("1 ISO") && ExploreCount.Text.Contains("1 fixed VHD")
+                && packages.Packages==0, "MemTest86 appears in Explore without fetching packages while browsing");
+            PickProject("MemTest86");
             var format=Body.Children.OfType<ComboBox>().First();
             Test(format.SelectedIndex==(MemTestPackage.PreferVhd(library.Label)?0:1),
                 "MemTest86 picker defaults to the appropriate drive format");
@@ -490,25 +549,50 @@ public partial class MainWindow
             await Until(()=>DialogTitle.Text.Contains("UEFI ISO"));
             await Capture("memIsoReview");
             Run("Add to drive");
-            await Until(()=>!Working && DialogTitle.Text=="Update complete");
+            await Until(()=>!Working && DialogTitle.Text=="Image added");
             Test(items.Single().File.Name=="memtest86-12.0.1008.iso" && !items[0].CanVerify &&
-                Report().Contains("ZIP CRC") && !Report().Contains("Publisher checksum"), "Install latest ISO and report local verification");
+                Report().Contains("ZIP CRC") && !Report().Contains("Publisher checksum") &&
+                view=="explore" && Cards().Single().Status=="1 of 2 on drive", "Install latest ISO in Explore and report local verification");
             Dismiss();
-            ChooseMemTest(memFolder, true);
+            ExploreCollection.SelectedItem="Fixed VHDs";
+            Toggle(ExploreMissing);
+            Test(Cards().Single().Status=="" && !ExploreCount.Text.Contains("ISO"), "ISO ownership does not hide a missing MemTest86 VHD");
+            PickProject("MemTest86");
+            Test(Body.Children.OfType<ComboBox>().First().SelectedIndex==0,"Fixed VHDs opens the USB image even on an ordinary drive");
             Run("Check release");
             await Until(()=>DialogTitle.Text.Contains("Fixed VHD"));
             Run("Download to PC only");
             await Until(()=>!Working && DialogTitle.Text=="PC download report");
-            Test(items.Count==1 && Directory.GetFiles(library.DownloadFolder, "*.vhd", SearchOption.AllDirectories).Length==1,
-                "PC-only creates a fixed VHD and preserves the drive");
+            Test(items.Count==1 && Cards().Single().Status=="Saved on PC" &&
+                Directory.GetFiles(library.DownloadFolder, "*.vhd", SearchOption.AllDirectories).Length==1,
+                "PC-only creates a fixed VHD, updates the Explore badge and preserves the drive");
             Dismiss();
-            ChooseMemTest(memFolder, true);
+            Toggle(ExploreMissing);
+            ExploreCollection.SelectedIndex=0;
+            ExploreSearch.Text="MemTest86 VHD";
+            PickProject("MemTest86");
+            Test(Body.Children.OfType<ComboBox>().First().SelectedIndex==0, "Search results retain the requested MemTest86 format");
             Run("Check release");
             await Until(()=>DialogTitle.Text.Contains("Fixed VHD"));
+            Test(Summary().Contains("Ready to reuse") && !Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download to PC only"),
+                "Reuse the saved VHD when adding to the drive");
             Run("Add to drive");
-            await Until(()=>!Working && DialogTitle.Text=="Update complete");
-            Test(items.Count==2 && items.All(i=>i.State==Mode.Current), "VHD and ISO appear together in the live library");
+            await Until(()=>!Working && DialogTitle.Text=="Image added");
+            Test(items.Count==2 && items.All(i=>i.State==Mode.Current) && Cards().Single().Status=="2 of 2 on drive",
+                "VHD and ISO appear together in the live library");
             Dismiss();
+            ExploreCollection.SelectedItem="ISO images";
+            ExploreSearch.Text="MemTest86";
+            PickProject("MemTest86");
+            Test(Body.Children.OfType<ComboBox>().First().SelectedIndex==1,"The ISO collection preselects the MemTest86 UEFI image");
+            Run("Check release");
+            await Until(()=>DialogTitle.Text.Contains("UEFI ISO"));
+            Test(!Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"),
+                "Installed MemTest86 offers its library row instead of another copy");
+            Run("Show in library");
+            Test(view=="all" && visible.Single().Product.Id=="mem", "Open the installed MemTest86 ISO from Explore");
+            ExploreResetClick(this,new RoutedEventArgs());
+            ResetFilters(); Refresh();
             var fixedRow = items.Single(i => i.Product.Id == "mem-vhd");
             Row CheckDisk(string name, long length)
             {
@@ -525,6 +609,17 @@ public partial class MainWindow
             packages.UsbBuild="1011";
             await CheckRows(items);
             Test(BulkRows().Count==1 && BulkRows().Single().Product.Id=="mem-vhd", "Automatic checks detect a newer USB build independently");
+            Click(navigation["explore"].button);
+            ExploreSearch.Text="MemTest86 VHD";
+            PickProject("MemTest86");
+            Run("Check release");
+            await Until(()=>DialogTitle.Text=="Review update");
+            Test(Summary().Contains("12.0 b1011") && Summary().Contains("12.0 b1010") &&
+                Body.Children.OfType<CheckBox>().Any(c=>c.IsChecked==true),
+                "Explore routes an existing older VHD to update review with its backup selected");
+            Dismiss();
+            ExploreResetClick(this,new RoutedEventArgs());
+            Click(navigation["all"].button);
             ReviewUpdates(BulkRows());
             await Capture("memUpdate");
             Run("Update drive");
@@ -776,20 +871,12 @@ public partial class MainWindow
             await Start(exploreRoot, choose:true, preserve:true, openExplore:true);
             Test(checks==null && exploreFake.Calls==0 && !ExploreStopCheck.IsVisible,
                 "An empty library starts Explore without publisher requests");
-            ExploreCard[] Cards()=>ExploreCards.Items.Cast<ExploreCard>().ToArray();
-            void PickProject(string title)
-            {
-                ExploreCards.UpdateLayout();
-                var card=Cards().Single(c=>c.Entry.Title==title);
-                var presenter=(ContentPresenter)ExploreCards.ItemContainerGenerator.ContainerFromItem(card);
-                Click((Button)VisualTreeHelper.GetChild(presenter,0));
-            }
-            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==108 &&
-                Cards().Sum(c=>c.Entry.Editions.Length)==269 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
+            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==109 &&
+                Cards().Sum(c=>c.Entry.Editions.Length)==271 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
                 "Explore groups editions by project and uses the embedded artwork");
             ExploreCollection.SelectedItem="New to Explore";
-            Test(Cards().Length==29 && Cards().All(c=>c.Entry.NewToExplore) &&
-                Cards().Any(c=>c.Entry.Title=="Omarchy"),"New to Explore lists the projects added in preview 3");
+            Test(Cards().Length==30 && Cards().All(c=>c.Entry.NewToExplore) &&
+                Cards().Any(c=>c.Entry.Title=="Omarchy"),"New to Explore lists the latest additions");
             ExploreCollection.SelectedItem="Popular";
             Test(Cards().Length==25 && Cards().First().Entry.Title=="CachyOS" &&
                 ExploreContext.Text.Contains("DistroWatch"),"Popular shows the dated page-hit collection");
@@ -800,10 +887,10 @@ public partial class MainWindow
             Test(Cards().Single().EditionText.StartsWith("Minimal"),"Find PikaOS Minimal by edition");
             ExploreSearch.Clear();
             ExploreCollection.SelectedItem="Fixed VHDs";
-            Test(Cards().Length==3 && Cards().All(c=>c.Entry.Archive) && Cards().Any(c=>c.Entry.Title=="Unraid Installer"),
+            Test(Cards().Length==4 && Cards().All(c=>c.Entry.Editions.All(ExploreEntry.FixedVhd)) && Cards().Any(c=>c.Entry.Title=="Unraid Installer"),
                 "Separate fixed VHD downloads from ISOs");
             ExploreCollection.SelectedItem="ISO images";
-            Test(Cards().Length==105 && Cards().Sum(c=>c.Entry.Editions.Length)==263,"Filter by ISO format");
+            Test(Cards().Length==106 && Cards().Sum(c=>c.Entry.Editions.Length)==264,"Filter by ISO format");
             ExploreCollection.SelectedIndex=0;
             Click(ExploreTabs.Children.OfType<Button>().Single(b=>(string)b.Content=="Gaming"));
             Test(Cards().All(c=>c.Entry.Category=="Gaming") && Cards().Length==7,"Browse Explore categories");
@@ -812,7 +899,7 @@ public partial class MainWindow
             ExploreSearch.Text="Alpine";
             Test(ExploreEmpty.IsVisible && Cards().Length==0,"Search works alongside categories");
             ExploreResetClick(this,new RoutedEventArgs());
-            Test(ExploreFamily.SelectedIndex==0 && ExploreCollection.SelectedIndex==0 && Cards().Length==108,"Clear filters resets family and collection");
+            Test(ExploreFamily.SelectedIndex==0 && ExploreCollection.SelectedIndex==0 && Cards().Length==109,"Clear filters resets family and collection");
             ExploreSearch.Text="Debian Live Xfce";
             Test(Cards().Single(c=>c.Entry.Title=="Debian").EditionText=="Live · Xfce","Show the matching desktop before opening a project");
             ExploreSearch.Text="Alpine Virtual";

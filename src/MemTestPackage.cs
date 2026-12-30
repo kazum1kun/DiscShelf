@@ -150,7 +150,7 @@ internal sealed class MemTestPackage
         progress.Report(new(step, 0, Length, 0));
         while (true)
         {
-            await gate.WaitAsync(ct);
+            await gate.WaitAsync(ct, watch);
             int n = await source.ReadAsync(buffer, ct);
             if (n == 0) break;
             bytes += n;
@@ -169,7 +169,7 @@ internal sealed class MemTestPackage
         }
         if (bytes != rawLength || (verify && ~crc != entry.Crc32))
             throw new InvalidDataException("The MemTest86 ZIP failed its length or CRC check.");
-        await gate.WaitAsync(ct);
+        await gate.WaitAsync(ct, watch);
         if (Vhd)
         {
             if (output != null) await output.WriteAsync(footer, ct);
