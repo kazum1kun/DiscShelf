@@ -52,6 +52,7 @@ public partial class MainWindow
         var work = Directory.CreateDirectory(Path.GetFullPath("work")).FullName;
         var root = Directory.CreateDirectory(Path.Combine(work, "ui-" + Guid.NewGuid().ToString("N"))).FullName;
         var folder = Directory.CreateDirectory(Path.Combine(root, "Drive")).FullName;
+        BrowserDownloads = Directory.CreateDirectory(Path.Combine(root, "WebDownloads")).FullName;
         static void Test(bool ok, string title)
         {
             if (!ok) throw new InvalidOperationException("FAIL " + title);
@@ -157,6 +158,31 @@ public partial class MainWindow
                 ChooseMemTest(@"K:\Utilities", true);
                 await Capture("memtest14");
                 Dismiss();
+                var winDemo = new Release("26H2.202612", "en-us_windows_11_consumer_editions_version_26h2_updated_dec_2026_x64_dvd_9a9c5aa2.iso",
+                    "", new string('a',64), Size:9564626944)
+                    { Windows=new("https://massgrave.dev/windows_11_links","https://zerofs.link/f/example/","https://files.rg-adguard.net/") };
+                var serverDemo = winDemo with { Version="2025.202612", Name="en-us_windows_server_2025_updated_dec_2026_x64_dvd_fb0e1986.iso", Size=8711145472 };
+                var sampleFeeds = new Feeds(CancellationToken.None);
+                items=[];
+                foreach (string name in new[]{
+                    "en_windows_7_ultimate_with_sp1_x64_dvd_u_677332.iso",
+                    "en_windows_8.1_with_update_x64_dvd_6051480.iso",
+                    "en_windows_vista_sp2_x64_dvd_342267.iso",
+                    "en_windows_xp_professional_with_service_pack_3_x86_cd_vl_x14-73974.iso",
+                    "en-us_windows_11_consumer_editions_version_25h2_updated_march_2026_x64_dvd_a1cf6c36.iso",
+                    "en-us_windows_11_consumer_editions_version_25h2_updated_nov_2025_x64_dvd_4ace2901.iso",
+                    "en-us_windows_server_2025_updated_march_2026_x64_dvd_8e06425a.iso"})
+                {
+                    var product=Catalog.Identify(name);
+                    var latest = product.Id switch { "w11"=>winDemo, "server"=>serverDemo, _=>await sampleFeeds.Check(product,name) };
+                    var sample = new Row(new DiskFile(Path.Combine(folder,"Windows",name),"Windows",name,
+                        product.Id switch { "w11"=>name.Contains("march")?8471603200:7826257920, "server"=>8271443968, _=>latest.Size!.Value },DateTime.UtcNow));
+                    sample.Set(latest); items.Add(sample);
+                }
+                view="d:Windows"; BuildNav(); Refresh(true);
+                await Capture("windows15");
+                ReviewWindows(items.Single(r=>r.File.Name.Contains("11_consumer") && r.File.Name.Contains("march")));
+                await Capture("winDownload15"); Dismiss(); view="all";
                 var originalHeight = Height;
                 Height = 1100;
                 items = [
@@ -353,6 +379,51 @@ public partial class MainWindow
             Test(items.Count(r=>r.File.Trashed)==1 && items.Any(r=>r.File.Name=="memtest86-12.0.1011.vhd" && r.State==Mode.Current)
                 && items.Any(r=>r.File.Name=="memtest86-12.0.1008.iso" && !r.File.Trashed),
                 "One-click VHD update preserves the ISO and saves the previous VHD");
+            Dismiss();
+            var winDir=Directory.CreateDirectory(Path.Combine(root,"WinTest")).FullName;
+            const string winOld="en-us_windows_11_consumer_editions_version_25h2_updated_march_2026_x64_dvd_a1cf6c36.iso";
+            const string winEarlier="en-us_windows_11_consumer_editions_version_25h2_updated_nov_2025_x64_dvd_4ace2901.iso";
+            File.WriteAllText(Path.Combine(winDir,winOld),"old");
+            File.WriteAllText(Path.Combine(winDir,winEarlier),"earlier");
+            using var winHttp = new HttpClient(new Fake(bytes));
+            library = new Library(winDir, () => "test-volume") { Client=winHttp, DownloadFolder=Path.Combine(root,"WindowsPC"), Options=new TransferOptions(0,false,true) };
+            transferOptions=library.Options;
+            inventory=library.Scan();
+            items=inventory.Images.Select(f=>new Row(f)).ToList();
+            var winNew = new Release("25H2.202612","en-us_windows_11_consumer_editions_version_25h2_updated_dec_2026_x64_dvd_bbbbbbbb.iso",
+                "",sha,Size:bytes.Length) { Windows=new("https://massgrave.dev/windows_11_links","https://zerofs.link/f/test/","https://files.rg-adguard.net/") };
+            foreach(var entry in items) entry.Set(winNew);
+            view="updates"; ResetFilters(); BuildNav(); Refresh(); Controls();
+            var selectedWindows=items.Single(i=>i.File.Name==winOld);
+            Test(visible.Count==2 && BulkRows().Count==0 && selectedWindows.Latest=="25H2 · Dec 26" &&
+                selectedWindows.Local=="25H2 · Mar 26", "Windows refreshes appear in Updates and require individual review");
+            ReviewUpdates([selectedWindows]);
+            var address=Body.Children.OfType<TextBox>().Single(x=>!x.IsReadOnly);
+            var update=Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Update drive");
+            Test(!update.IsEnabled && Summary().Contains("same ISO") && Summary().Contains("third-party"),
+                "Windows review warns about duplicate targets and waits for a file link");
+            File.WriteAllBytes(Path.Combine(BrowserDownloads,winNew.Name),bytes);
+            OnActivated(EventArgs.Empty);
+            Test(update.IsEnabled && !address.IsEnabled && Summary().Contains(winNew.Name),"Find the complete ISO in Downloads on return from the browser");
+            Run("Clear selection");
+            OnActivated(EventArgs.Empty);
+            Test(!update.IsEnabled && address.IsEnabled, "Clearing the detected ISO keeps manual link entry available");
+            address.Text=winNew.Windows.FilePage;
+            Test(!update.IsEnabled, "Do not accept a Windows landing page in the direct link field");
+            address.Text="https://downloads.example.com/file.iso?temporary=1";
+            Test(update.IsEnabled, "Accept an HTTPS file link for a checked Windows release");
+            Run("Download to PC only");
+            await Until(()=>!Working && DialogTitle.Text=="PC download report");
+            Test(selectedWindows.ListDetail.StartsWith("On PC") && selectedWindows.Remote!.Url=="" &&
+                Summary().Contains("indexed SHA-256"), "PC-only verifies Windows, then discards the temporary link");
+            Dismiss(); ReviewUpdates([selectedWindows]);
+            Test(!Body.Children.OfType<TextBox>().Any(t=>!t.IsReadOnly) && Summary().Contains("already in DiscShelf"),
+                "Reuse a cached Windows ISO without a new link");
+            Run("Update drive");
+            await Until(()=>!Working && DialogTitle.Text=="Update complete");
+            Test(items.Single(x=>x.File.Name==winEarlier).State==Mode.Present && items.Any(x=>x.File.Name==winOld && x.File.Trashed) &&
+                items.Single(x=>x.File.Name==winNew.Name).CanVerify && File.ReadAllText(Path.Combine(winDir,winEarlier))=="earlier",
+                "An update keeps the earlier duplicate intact and stops offering a redundant download");
             Dismiss();
             var restored = new MainWindow(appearanceFile, () => false);
             Test(restored.DarkTheme.IsChecked==true && Palette.Dark && restored.CanvasRoot.Background==Palette.Get("Canvas"),

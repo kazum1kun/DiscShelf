@@ -38,7 +38,7 @@ partial class Tests
         using var http = new HttpClient(source);
         using var timer = new CancellationTokenSource(TimeSpan.FromSeconds(35));
         var ct = timer.Token;
-        Feeds NewCheck() => new(ct, memClient: http);
+        Feeds NewCheck() => new(ct, client: http);
         var feeds = NewCheck();
         var iso = await feeds.Check(Catalog.Identify("memtest86-11.7.iso"), "memtest86-11.7.iso");
         var disk = await feeds.Check(Catalog.Identify("memtest86-12.0.1000.vhd"), "memtest86-12.0.1000.vhd");

@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace DiscShelf;
 
-public enum Mode { Pending, Update, Review, Different, Compare, Current, Site, Ahead, Manual, Error, Trashed, Partial }
+public enum Mode { Pending, Update, Review, Different, Compare, Current, Site, Ahead, Present, Manual, Error, Trashed, Partial }
 
 public sealed class Row : INotifyPropertyChanged
 {
@@ -30,15 +30,19 @@ public sealed class Row : INotifyPropertyChanged
     public string? Error { get; private set; }
     public string? LastDigest { get; set; }
     public bool IsUpdate => State is Mode.Update or Mode.Different || (State == Mode.Review && Remote?.Available == true);
-    public bool Bulk => State == Mode.Update && Remote is { Available: true, SingleOnly: false };
+    public bool Bulk => State == Mode.Update && Remote is { Available: true, SingleOnly: false, Windows: null };
+    public bool WindowsUpdate => Remote?.Windows != null && IsUpdate;
     public bool CanInstall => IsUpdate || State == Mode.Compare;
     public bool Review => State is Mode.Review or Mode.Compare or Mode.Error or Mode.Different;
-    public bool CanVerify => Remote is { Available: true, Package: null } && (Product.Id.StartsWith("baz") || File.Version == Remote.Version);
+    public bool CanVerify => Remote is { Available: true, Package: null } &&
+        (Remote.Windows != null ? File.Name.Equals(Remote.Name, StringComparison.OrdinalIgnoreCase) :
+            Product.Id.StartsWith("baz") || File.Version == Remote.Version);
     public string Status => State switch
     {
         Mode.Pending => "Checking",
         Mode.Update => "Update",
         Mode.Current => "Current",
+        Mode.Present => "On drive",
         Mode.Different => "Different",
         Mode.Review => "Review",
         Mode.Site => "Same release",
@@ -52,7 +56,11 @@ public sealed class Row : INotifyPropertyChanged
     public string Tip => State switch
     {
         Mode.Pending => "Contacting the publisher…",
+        Mode.Present => "The newer Windows ISO is already in this folder. This earlier copy was kept. You can move it to Trash if you no longer need it.",
         Mode.Update => "Review and update to " + Latest + ". " + Remote?.Note,
+        Mode.Current when Remote?.Windows != null => LastDigest == null
+            ? "Filename and size match the indexed Windows ISO. Compare SHA-256 to verify the actual file."
+            : "Verified against the indexed Windows ISO checksum.",
         Mode.Current when Remote?.Package != null => "The filename matches the latest MemTest86 Free build. PassMark provides no separate checksum for this image.",
         Mode.Current when LastDigest != null => "Verified against the published checksum.",
         Mode.Current => "The filename matches the latest version. Open details to verify the file.",
@@ -103,6 +111,12 @@ public sealed class Row : INotifyPropertyChanged
         else if (!Product.Check) State = Mode.Manual;
         else if (error != null) State = Mode.Error;
         else if (remote == null) State = Mode.Pending;
+        else if (remote.Windows != null && (!remote.Available || remote.Version == "")) State = Mode.Review;
+        else if (remote.Windows != null && File.Name.Equals(remote.Name, StringComparison.OrdinalIgnoreCase))
+            State = remote.Size != File.Length || LastDigest != null && LastDigest != remote.Hash ? Mode.Different : Mode.Current;
+        else if (remote.Windows != null && (File.Version == remote.Version ||
+            remote.Version.StartsWith(File.Version + ".", StringComparison.OrdinalIgnoreCase) && Product.Id is "w11" or "w10" or "server"))
+            State = Mode.Review;
         else if (remote.Package != null && File.Version == "") State = Mode.Review;
         else if (Product.Id.StartsWith("baz"))
         {
@@ -118,6 +132,16 @@ public sealed class Row : INotifyPropertyChanged
                 ? remote.Size != File.Length : LastDigest != null && LastDigest != remote.Hash)) State = Mode.Different;
         }
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+    }
+
+    public void MarkPresent(bool present)
+    {
+        if (present && State is Mode.Update or Mode.Review && Remote?.Windows != null)
+        {
+            State = Mode.Present;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+        }
+        else if (!present && State == Mode.Present) Set(Remote);
     }
 
     public Geometry? Symbol { get; }
@@ -144,9 +168,9 @@ public sealed class Row : INotifyPropertyChanged
         File = f;
         var p = f.Product;
         string detail = p.Edition;
-        if (p.Id == "vista") detail = "SP2 · " + (f.Name.Contains("x86") ? "x86" : "x64");
+        if (p.Icon == "windows") detail = WindowsMedia.Parse(p, f.Name).Detail;
         var date = Regex.Match(f.Name, @"updated_([a-z]+)_(\d{4})", RegexOptions.IgnoreCase);
-        if (date.Success) detail = detail.Split(" · ")[0] + " · " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(date.Groups[1].Value) + " " + date.Groups[2].Value;
+        if (date.Success && p.Icon != "windows") detail = detail.Split(" · ")[0] + " · " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(date.Groups[1].Value) + " " + date.Groups[2].Value;
         if (p.Id == "nob" && f.Name.Contains("-Official-")) detail = "Official · x86_64";
         if (p.Id == "ubuntu" && int.TryParse(f.Version.Split('.')[0], out int yr) && yr % 2 == 0 && f.Version.Contains(".04")) detail = "Desktop LTS · amd64";
         if (p.Id == "other" || f.Trashed) detail = f.Partial ? "Incomplete" : f.Trashed ? f.Name : f.Folder + "  ·  " + p.Edition;

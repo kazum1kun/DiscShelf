@@ -101,8 +101,8 @@ public partial class MainWindow
         bool equal = digest == release!.Hash;
         ShowDialog(equal ? "Checksum matches" : "Checksums differ");
         Field("Local " + release.Algorithm, digest!);
-        Field("Published " + release.Algorithm, release.Hash);
-        Say(equal ? "The local file matches the published image." : "The local copy differs from the publisher’s image. It may be older, modified or incomplete.");
+        Field((release.Windows == null ? "Published " : "Indexed ") + release.Algorithm, release.Hash);
+        Say(equal ? "The local file matches the reference image." : "The local copy differs from the reference. It may be older, modified or incomplete.");
         ActionButton("Close", () => { });
         if (!equal) ActionButton("Review update", () => ReviewUpdates([row]), "Primary");
     }
@@ -177,7 +177,8 @@ public partial class MainWindow
         ShowDrive();
     }
 
-    async Task Install(List<(Row? row, Release release)> queue, bool keep, bool pcOnly = false, string? newFolder = null)
+    async Task Install(List<(Row? row, Release release)> queue, bool keep, bool pcOnly = false, string? newFolder = null,
+        string? windowsLink = null, string? windowsFile = null)
     {
         if (Working || library == null || queue.Count == 0) return;
         var lib = library;
@@ -189,6 +190,7 @@ public partial class MainWindow
         bool driveFault = false;
         bool stopped = false;
         bool usedPackage = false, usedChecksum = false;
+        bool windows = queue.Count == 1 && queue[0].release.Windows != null;
         try
         {
             for (int ix = 0; ix < queue.Count; ix++)
@@ -202,6 +204,8 @@ public partial class MainWindow
                     // Keep known lengths for basic completeness checks even if hashes are skipped.
                     var download = release.Size == null && volumes.TryGetValue(release.Url, out var length)
                         ? release with { Size = length } : release;
+                    // Signed browser links can expire. Never retain them on the row or in settings.
+                    if (windows && windowsLink != null) download = release with { Url = windowsLink };
                     if (pcOnly)
                     {
                         downloaded.Add(await Task.Run(() => lib.DownloadToPc(download, progress, op.Token)));
@@ -212,7 +216,9 @@ public partial class MainWindow
                         continue;
                     }
                     string folder = row?.File.DirectoryName ?? newFolder ?? throw new InvalidOperationException("Choose a destination folder.");
-                    var installed = await Task.Run(() => lib.InstallRelease(folder, row?.File, download, keep, progress, op.Token));
+                    var installed = windows && windowsFile != null && row != null
+                        ? await Task.Run(() => lib.InstallWindowsFile(row.File, release, windowsFile, keep, progress, op.Token))
+                        : await Task.Run(() => lib.InstallRelease(folder, row?.File, download, keep, progress, op.Token));
                     completed.Add(installed);
                     usedPackage |= release.Package != null;
                     usedChecksum |= release.Package == null;
@@ -249,17 +255,18 @@ public partial class MainWindow
         else Say($"Installed {completed.Count} of {queue.Count} {(queue.Count == 1 ? "image" : "images")}.", "Ink", 15, true);
         if (downloaded.Count + completed.Count > 0)
         {
-            var verification = !options.VerifyDownload ? "Download verification skipped" :
+            var verification = windows ? "Windows ISO matched the indexed SHA-256" :
+                !options.VerifyDownload ? "Download verification skipped" :
                 usedPackage ? (usedChecksum ? "Other publisher checksums verified. " : "") + "MemTest86 ZIP CRC and PC image verified" :
                 "Publisher checksum verified";
             if (!pcOnly) verification += options.VerifyCopy ? "    ·    Drive copy verified" : "    ·    Drive verification skipped";
-            Say(verification, options.VerifyDownload && (pcOnly || options.VerifyCopy) ? "GoodInk" : "WarnInk", 13);
+            Say(verification, (windows || options.VerifyDownload) && (pcOnly || options.VerifyCopy) ? "GoodInk" : "WarnInk", 13);
         }
         if (completed.Count > 0)
             Say(string.Join("\n", completed.Select(i => Path.GetFileName(i.Path))), "GoodInk", 13);
         foreach (var issue in issues) Say(issue, "ErrorInk", 13);
         if (completed.Any(c => c.TrashPath != null)) Say("The previous copies are in Trash. Empty it to free space.");
-        if (usedPackage && pcOnly) Say(string.Join("\n", downloaded.Select(Path.GetFileName)), "GoodInk", 13);
+        if ((windows || usedPackage) && pcOnly) Say(string.Join("\n", downloaded.Select(Path.GetFileName)), "GoodInk", 13);
         if (driveFault) Say("Check the cable and USB port. Reconnect and rescan before retrying. The queue will not restart on its own.");
         else if (stopped) Say("The queue has stopped. Completed items were kept.");
         if (Directory.Exists(lib.DownloadFolder) && (pcOnly || stopped || issues.Count > 0))

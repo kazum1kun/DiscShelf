@@ -3,5 +3,7 @@ if (args.Length == 1 && args[0] == "--live-test")
     await Live.Run();
 else if (args.Length == 1 && args[0] == "--memtest-live")
     await Tests.MemTestLive();
+else if (args.Length == 1 && args[0] == "--windows-live")
+    await Tests.WindowsLive();
 else
     await Tests.Run();

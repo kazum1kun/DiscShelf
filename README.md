@@ -1,4 +1,4 @@
-# DiscShelf 1.4
+# DiscShelf 1.5
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -22,6 +22,26 @@ DiscShelf saves your theme choice on this PC in `%LOCALAPPDATA%\DiscShelf\appear
 
 The scan skips the top-level backup folder, hidden and system entries, folders starting with a dot or dollar sign, and file-system links. Keep standard publisher filenames for automatic matching. Unrecognized images remain available for local operations.
 
+## Windows installation media
+
+**Check for updates** compares both the feature version and the monthly ISO refresh where the filename provides one. For example, two Windows 11 25H2 images released in March and November have different dates. The local file’s modification date never determines which release is newer.
+
+![Sample Windows library showing different monthly updates](docs/windows.png)
+
+1. Select **Update** on the Windows row you want to replace. Windows updates are reviewed individually. Check the source and target filenames, language, edition and architecture.
+2. If DiscShelf offers a direct mirror, choose **Download to PC only** or **Update drive**. Otherwise open the listed download page in your browser. Complete any site check there. You can also obtain a direct HTTPS link from the listed service and paste it into DiscShelf. A link to an HTML page cannot serve as an ISO.
+3. If you download through a browser, return to the dialog once the download completes. DiscShelf looks for the exact filename and byte count in the local Windows Downloads folder. **Choose ISO…** works for other folders and renamed files. Browser downloads remain on your PC. DiscShelf discards temporary links after the job.
+4. Leave **Keep previous image in Trash** on to retain a rollback copy. If two older images in a folder point to the same new ISO, only the one you select is replaced. The other shows **On drive** after the new image is present.
+
+Windows updates always verify size and SHA-256 before writing to the library, including when **Verify download** is off for other products. The extra drive read-back follows **Verify drive copy**. **Current** indicates that filename and length match. To check actual bytes on an existing drive, open the row and select **Compare with the reference checksum**.
+
+### Coverage and sources
+
+- **XP, Vista, 7, 8 and 8.1** use an offline index of 35 English ISOs. The index distinguishes service packs, Windows 7 SP1 updated media, Windows 8.1 Update, N editions, and the listed XP volume media. Other editions may require local replacement. The archive status says nothing about current security support.
+- **Windows 10 and 11** follow matching Consumer or Business media. LTSC stays on its installed year and keeps IoT separate. Server stays on its current generation. 26H1 media is checked separately. An unknown month or conflicting media ID needs review. The Microsoft feature version is a fallback when exact catalog information is unavailable.
+- **Release data** comes from the [Massgrave installation media catalog](https://massgrave.dev/genuine-installation-media). DiscShelf looks up the public catalog filename in [files.rg-adguard.net](https://files.rg-adguard.net/search) and requires a unique record with matching filename, byte count and SHA-256. It sends no drive paths or custom filenames. The [archive data](src/WindowsArchive.tsv) was collected on December 30, 2026 and cross-checked against the [MVS dump](https://awuctl.github.io/mvs/). Columns identify the ISO, size, SHA-256, reference record, file page and optional direct mirror directory.
+- **Download sources** include [NTriver](https://ntriver.org/drive), the catalog’s file hosts, and the [Bob Pony archive](https://dl.bobpony.com/windows/) for selected exact filenames. These and the file index are third parties. Matching the index checks file identity and integrity. It does not establish Microsoft provenance. The Microsoft page remains available in image details. DiscShelf includes no Windows image, license key or activation tools.
+
 ## MemTest86 Free
 
 1. Click **MemTest86** above the image list. Choose a format and a destination folder, then **Check release**. The drive label sets the initial choice. You can change it before downloading.
@@ -39,8 +59,9 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 
 | Status | What you can do |
 | --- | --- |
-| Update | Review a newer matching release and its source. This image is eligible for a batch. |
-| Current | The filename matches the release. Open the row to compare checksums when a publisher checksum is available. |
+| Update | Review a newer matching release and its source. Windows images have individual download dialogs. |
+| On drive | The new Windows ISO is already in the folder. This earlier image was kept. |
+| Current | The filename matches the release. Open the row to compare checksums when a reference is available. |
 | Review | Check a possible edition transition or a release that needs a local replacement. |
 | Compare or Different | A stable filename can be reused. Compare the checksum or review a known difference in size or content. A difference alone does not establish which file is newer. |
 | Same release | The release identifier matches. The check may exclude monthly media refreshes. |
@@ -50,7 +71,7 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 
 ## Updating and undoing changes
 
-**Download to PC only** saves each image under **%LOCALAPPDATA%\DiscShelf\Downloads**. Its subfolder uses the publisher checksum or, for MemTest86, the ZIP’s SHA-256 hash. Existing rows show **On PC** as downloads finish. The drive stays unchanged. Open the downloads folder from the completion screen. Plan enough free PC space for the expanded images.
+**Download to PC only** saves each image under **%LOCALAPPDATA%\DiscShelf\Downloads**. Its subfolder uses the reference checksum or, for MemTest86, the ZIP’s SHA-256 hash. Existing rows show **On PC** as downloads finish. The drive stays unchanged. Open the downloads folder from the completion screen. Plan enough free PC space for the expanded images.
 
 **Update drive** downloads on the PC first, then copies to the destination. Allow space on the PC for at least one full image. DiscShelf reuses matching downloads from earlier transfers. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
 
@@ -80,7 +101,7 @@ Leave the drive connected until operations finish. Incomplete transfers left aft
 
 The catalog targets common x86-64 editions, including the original mix of desktops, server DVDs and utilities on the iodd. It keeps Ubuntu LTS media on LTS releases and follows the installed major branch for AlmaLinux and FreeBSD. Bazzite checks use the specific stable image variant. An older Nobara Official image requires individual review before switching to Desktop.
 
-Windows 10 and 11 consumer checks compare feature versions. Obtain the correct Windows language, edition and refresh through Microsoft, then replace from a local file. Older Windows releases, custom rescue images and some utilities are manual. The Unraid installer check shows the upstream version only. Keep using a VHD for the custom disk. Publisher URL or page changes may interrupt automatic checking. The app will show a check error when it cannot establish a match.
+Unrecognized Windows editions, custom rescue images and some utilities use local replacement. The Unraid installer check shows the upstream version only. Keep using a VHD for the custom disk. Publisher URL or page changes may interrupt automatic checking. The app will show a review or retry action when it cannot establish a match.
 
 ## Rebuilding
 
@@ -104,7 +125,13 @@ To test both current PassMark packages, use the optional live check below. It le
 dotnet run --project .\tests\Checks.csproj -c Release -- --memtest-live
 ```
 
-Product patterns live in `src/Catalog.cs`, release checks in `src/Feeds.cs` and file operations in `src/Library*.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
+The optional Windows test checks catalog matches and checksums for sample releases without downloading ISO files.
+
+```powershell
+dotnet run --project .\tests\Checks.csproj -c Release -- --windows-live
+```
+
+Product patterns live in `src/Catalog.cs`, release checks in `src/Feeds.cs` and file operations in `src/Library*.cs`. The Windows catalog and reference lookup live in `src/WindowsMedia.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
 
 ## Artwork
 

@@ -17,15 +17,13 @@ public sealed record Product(string Id, string Title, string Edition, string Pat
         if (Id.StartsWith("baz")) return "Stable";
         if (Id is "macrium") return v.Replace('_', '.');
         if (Id == "gentoo") return v[..8] + "." + v[9..15];
-        if (Id == "w11" || Id == "w10") return v.ToUpperInvariant();
+        if (Icon == "windows") return WindowsMedia.Parse(this, name).Version;
         return build.Length > 0 ? v + "-" + build : v;
     }
 }
 
 public static class Catalog
 {
-    private const string MS = "https://www.microsoft.com/en-us/software-download/";
-    private const string Subscriber = "https://my.visualstudio.com/Downloads";
     private const string PVE = "https://www.proxmox.com/en/downloads";
     private const string Fedora = "https://fedoraproject.org/";
     private const string Pop = "https://system76.com/download-pop/";
@@ -79,13 +77,7 @@ public static class Catalog
         new("mem","MemTest86","Free · UEFI ISO", @"memtest86(?:-iso)?(?:-v?(?<v>\d{1,4}(?:\.\d{1,6}){0,3}))?\.iso",MemTestPackage.IsoPage,"memtest86"),
         new("mem-vhd","MemTest86","Free · Fixed VHD", @"memtest86(?:-usb)?(?:-v?(?<v>\d{1,4}(?:\.\d{1,6}){0,3}))?\.vhd",MemTestPackage.UsbPage,"memtest86"),
         new("rescue","SystemRescue","Live · amd64", @"systemrescue-(?<v>[\d.]+)-amd64\.iso","https://www.system-rescue.org/Download/","systemrescue"),
-        new("w11","Windows 11","Consumer editions · x64", @"(?:en-us_windows_11_consumer_editions_version_|Win11_)(?<v>\d{2}h\d)(?:_.*)?\.iso",MS+"windows11","windows"),
-        new("w10","Windows 10","Consumer editions · x64", @"(?:en-us_windows_10_consumer_editions_version_|Win10_)(?<v>\d{2}h\d)(?:_.*)?\.iso",MS+"windows10ISO","windows"),
-        new("iot","Windows 10 IoT","Enterprise LTSC · x64",@".*windows_10_iot_enterprise_ltsc_(?<v>\d+).*\.iso",Subscriber,"windows",false),
-        new("server","Windows Server","Server · x64",@".*windows_server_(?<v>\d{4}).*\.iso",Subscriber,"windows",false),
-        new("w7","Windows 7","Ultimate · x64",@".*windows_7_ultimate_with_(?<v>sp\d).*\.iso",Subscriber,"windows",false),
-        new("vista","Windows Vista","DVD",@".*windows_vista_.*?(?<v>sp\d).*\.iso",Subscriber,"windows",false),
-        new("xp","Windows XP","Professional · x86",@".*windows_xp_professional_with_service_pack_(?<v>\d+).*\.iso",Subscriber,"windows",false)
+        ..WindowsMedia.Products
     ];
     public static Product Identify(string name) => Known.FirstOrDefault(p => p.Matcher.IsMatch(name)) ??
         new Product("other", Path.GetFileNameWithoutExtension(name), Path.GetExtension(name).TrimStart('.').ToUpperInvariant() + " image", @"[^\\]+", "", "", false);
@@ -106,12 +98,11 @@ public static class Catalog
 
     public static string Pretty(Product p, string v) => p.Id switch
     {
+        _ when p.Icon == "windows" => WindowsMedia.Display(v),
         "mem" or "mem-vhd" when v.Count(ch => ch == '.') == 2 => v[..v.LastIndexOf('.')] + " b" + v[(v.LastIndexOf('.') + 1)..],
         "gentoo" when v.Length >= 8 => v[..4] + "." + v[4..6] + "." + v[6..8],
         "tw" or "artix" or "void" when v.Length == 8 => v[..4] + "." + v[4..6] + "." + v[6..],
         "cach" when v.Length == 6 => "20" + v[..2] + "." + v[2..4] + "." + v[4..],
-        "xp" => "SP" + v,
-        "w7" or "vista" => v.ToUpperInvariant(),
         _ => v == "" ? "—" : v
     };
 }

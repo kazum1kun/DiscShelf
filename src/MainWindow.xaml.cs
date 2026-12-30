@@ -147,7 +147,7 @@ public partial class MainWindow : Window
         Controls();
         foreach (var row in rows) row.Set();
         Refresh();
-        var feeds = new Feeds(ct, memClient: library.Client);
+        var feeds = new Feeds(ct, client: library.Client);
         int done = 0;
         Note($"Checking releases    ·    0 of {rows.Length}");
         using var gate = new SemaphoreSlim(6);
@@ -208,7 +208,7 @@ public partial class MainWindow : Window
                 var total = d.TotalSize;
                 DriveName.Text = library.Display;
                 DriveName.ToolTip = library.Root;
-                Title = "DiscShelf 1.4   ·   " + library.Root;
+                Title = "DiscShelf 1.5   ·   " + library.Root;
                 DriveDot.Fill = Paint("#6CE2C5");
                 Space.Text = $"{free / 1073741824d:0.#} of {total / 1073741824d:0.#} GiB free";
                 Space.ToolTip = Library.Format(free) + " free of " + Library.Format(total);
@@ -262,7 +262,7 @@ public partial class MainWindow : Window
     {
         "trash" => r.File.Trashed,
         "all" => !r.File.Trashed,
-        "updates" => r.Bulk,
+        "updates" => r.Bulk || r.WindowsUpdate,
         "review" => r.Review,
         _ => !r.File.Trashed && key == "d:" + r.File.Folder
     };
@@ -274,6 +274,15 @@ public partial class MainWindow : Window
     void Refresh(bool top = false)
     {
         if (silent) return;
+        // Multiple monthly refreshes can resolve to one file in one folder.
+        // Re-evaluate after installs, deletions, restores and release checks.
+        var windows = items.Where(r => !r.File.Trashed && r.Product.Icon == "windows").ToList();
+        var existing = windows.Where(r => r.State == Mode.Current).Select(r => r.File.FullName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in windows)
+            row.MarkPresent(row.Remote is { Available: true, Windows: not null } target &&
+                !row.File.Name.Equals(target.Name, StringComparison.OrdinalIgnoreCase) &&
+                existing.Contains(Path.Combine(row.File.DirectoryName, target.Name)));
         bool trash = view == "trash";
         foreach (var (key, (b, t)) in navigation)
         {
@@ -385,9 +394,10 @@ public partial class MainWindow : Window
         }
         catch (Exception e) { Alert("Couldn’t open folder", e.Message); }
     }
-    void Site(Row r)
+    void Site(Row r) => OpenWeb(r.Product.Site);
+    void OpenWeb(string address)
     {
-        try { Process.Start(new ProcessStartInfo(Web.Https(r.Product.Site).AbsoluteUri) { UseShellExecute = true }); }
+        try { Process.Start(new ProcessStartInfo(Web.Https(address).AbsoluteUri) { UseShellExecute = true }); }
         catch (Exception e) { Alert("Couldn’t open browser", e.Message); }
     }
     static MenuItem MenuChoice(string text, Action act)

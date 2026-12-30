@@ -48,7 +48,9 @@ public sealed partial class Library
     async Task<(string Path, string? Hash)> PreparePc(Release r, IProgress<Meter> progress, CancellationToken ct)
     {
         await Pause.WaitAsync(ct);
-        bool verify = Options.VerifyDownload;
+        // A Windows mirror link is separate from the index that identifies the ISO.
+        // Check every such file, including cached copies, before touching the library.
+        bool verify = r.Windows != null || Options.VerifyDownload;
         var ready = PcFile(r);
         var folder = Path.GetDirectoryName(ready)!;
         var pc = new DriveInfo(Path.GetPathRoot(ready)!);
@@ -112,13 +114,23 @@ public sealed partial class Library
         }
 
         await Pause.WaitAsync(ct);
+        if (r.Windows != null && r.Url == "")
+            throw new IOException("The cached ISO is missing. Open the download page to get a fresh link.");
         using var request = new HttpRequestMessage(HttpMethod.Get, Web.Https(r.Url));
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(45));
         using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        if (r.Windows != null && response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Gone or HttpStatusCode.TooManyRequests)
+            throw new IOException("The Windows mirror declined this link. Open the download page for a fresh link or choose the ISO on your PC.");
         response.EnsureSuccessStatusCode();
         Web.Https(response.RequestMessage!.RequestUri!.AbsoluteUri);
         var length = response.Content.Headers.ContentLength;
+        if (r.Windows != null)
+        {
+            if (length != null && length != r.Size || response.Content.Headers.ContentType?.MediaType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true)
+                throw new InvalidDataException("The link did not return the expected Windows ISO. Paste the direct file link, or choose the ISO on your PC.");
+            length = r.Size;
+        }
         if (response.StatusCode != HttpStatusCode.OK || length is < 1_048_576 ||
             response.Content.Headers.ContentType?.MediaType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true)
             throw new InvalidDataException("The publisher did not return a full disk image.");
@@ -138,6 +150,8 @@ public sealed partial class Library
                 var (sent, bytes) = await Pump(source, output, length, verify ? algorithm : null, "Downloading to PC", progress, ct, pc);
                 if (bytes < 1_048_576 || length.HasValue && length != bytes)
                     throw new InvalidDataException("Incomplete download. No library image was changed.");
+                if (r.Windows != null && !Same(sent, r.Hash))
+                    throw new InvalidDataException("The Windows ISO failed the indexed SHA-256 check. No library image was changed.");
                 if (verify && !Same(sent, r.Hash))
                     throw new InvalidDataException("The download failed its published checksum. No library image was changed.");
                 output.Flush(true);
@@ -162,21 +176,52 @@ public sealed partial class Library
     public Task<Installed> Download(DiskFile old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct) =>
         InstallRelease(old.DirectoryName, old, r, keep, progress, ct);
 
+    static void CheckWindowsTarget(DiskFile old, Release release)
+    {
+        if (old.Product.Icon != "windows" || release.Windows == null || !release.Available ||
+            !WindowsMedia.Compatible(old.Product, old.Name, release.Name))
+            throw new InvalidDataException("The target does not match this Windows edition, language, architecture or release branch.");
+    }
+
+    // Keep the user's browser download intact. Hold the verified file open for
+    // the whole copy, even if the browser saved it under a different name.
+    internal async Task<Installed> InstallWindowsFile(DiskFile old, Release r, string source, bool keep,
+        IProgress<Meter> progress, CancellationToken ct)
+    {
+        CheckWindowsTarget(old, r);
+        var dest = Destination(old.DirectoryName, r.Name, old);
+        var info = new FileInfo(source);
+        if (!info.Exists || info.Length != r.Size || info.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
+            !Same(info.Extension, ".iso") || Same(info.FullName, dest) || Same(info.FullName, old.FullName))
+            throw new InvalidDataException("Choose the complete Windows ISO downloaded to your PC. Its size must match the reference.");
+        await using var input = OpenRead(info.FullName);
+        ValidateSignature(input, r.Name);
+        input.Position = 0;
+        var (hash, bytes) = await Pump(input, null, input.Length, HashAlgorithmName.SHA256, "Verifying Windows ISO", progress, ct,
+            new DriveInfo(Path.GetPathRoot(info.FullName)!));
+        if (bytes != r.Size || !Same(hash, r.Hash))
+            throw new InvalidDataException("The selected ISO does not match the expected Windows SHA-256. No library image was changed.");
+        input.Position = 0;
+        return await Stage(input, bytes, old.DirectoryName, r.Name, old, r.Hash, keep, progress, ct);
+    }
+
     internal async Task<Installed> InstallRelease(string folder, DiskFile? old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct)
     {
         await Pause.WaitAsync(ct);
         if (old == null ? r.Package == null : !old.Product.Matcher.IsMatch(r.Name) || old.Product.Id == "other")
             throw new InvalidDataException("This edition requires manual replacement.");
+        if (old?.Product.Icon == "windows" || r.Windows != null)
+            CheckWindowsTarget(old ?? throw new InvalidDataException("Select a Windows image."), r);
         Destination(folder, r.Name, old);
         var (file, digest) = await PreparePc(r, progress, ct);
         var saved = DiskFile.Read(file);
         await Pause.WaitAsync(ct);
         Guard(folder);
         saved.Check();
-        var expected = Options.VerifyDownload && Options.VerifyCopy ? digest : null;
+        var expected = r.Windows != null || Options.VerifyDownload && Options.VerifyCopy ? digest : null;
         var result = await Import(file, folder, old, expected, keep, progress, ct);
         // A drive read-back by itself only compares the copy with the PC file.
-        if (!Options.VerifyDownload || r.Package != null) result = result with { Digest = null };
+        if (!Options.VerifyDownload && r.Windows == null || r.Package != null) result = result with { Digest = null };
         // Retain the download on any failure, including loss of the drive after commit.
         if (result.Warning != null) return result;
         Guard(folder);

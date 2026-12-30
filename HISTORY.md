@@ -6,6 +6,7 @@ The signed tags from `v1.0.0` through `v1.3.1` each point to an imported source 
 
 | Tag | Build date | Changes |
 | --- | --- | --- |
+| `v1.5.0` | 2026-12-30 | Added Windows monthly refresh checks, 35 archived XP through 8.1 media records, verified direct and browser downloads, and duplicate handling. |
 | `v1.4.0` | 2026-12-30 | Added MemTest86 Free installs, fixed VHD conversion and layout checks for iODD, a UEFI ISO fallback, and independent build checks and updates for both formats. |
 | `v1.3.1` | 2026-12-30 | Added the missing logos and a coverage check for the catalog. |
 | `v1.3.0` | 2026-12-30 | Added light, dark and automatic appearance with a saved preference. |

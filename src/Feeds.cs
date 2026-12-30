@@ -7,7 +7,9 @@ namespace DiscShelf;
 public sealed record Release(string Version, string Name, string Url, string Hash, string Note = "", bool SingleOnly = false, long? Size = null)
 {
     internal MemTestPackage? Package { get; init; }
-    public bool Available => Url != "" && (Hash != "" || Package != null) && Name != "";
+    internal WindowsSource? Windows { get; init; }
+    public bool Available => Name != "" && (Windows != null ? Hash.Length == 64 && Size > 0 :
+        Url != "" && (Hash != "" || Package != null));
     public long? DownloadSize => Package?.ZipLength ?? Size;
     public string Algorithm => Hash.Length == 128 ? "SHA-512" : "SHA-256";
 }
@@ -27,7 +29,7 @@ public static class Web
             MaxAutomaticRedirections = 8
         })
         { Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = 5_000_000 };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.4 (Windows; ISO library manager)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscShelf/1.5 (Windows; ISO library manager)");
         return client;
     }
 
@@ -72,13 +74,14 @@ public static class Web
     }
 }
 
-// Cache only for the duration of one check. Versions and checksums always come from live sources.
-public sealed class Feeds(CancellationToken token, Func<string, CancellationToken, Task<string>>? fetch = null, HttpClient? memClient = null)
+// Live checks share responses only within one pass. The legacy Windows index is embedded.
+public sealed class Feeds(CancellationToken token, Func<string, CancellationToken, Task<string>>? fetch = null, HttpClient? client = null)
 {
     readonly ConcurrentDictionary<bool, Lazy<Task<Release>>> packages = new();
     internal Task<Release> MemTest(bool vhd) => packages.GetOrAdd(vhd,
-        format => new Lazy<Task<Release>>(() => MemTestPackage.Fetch(format, memClient ?? Web.Http, token))).Value;
+        format => new Lazy<Task<Release>>(() => MemTestPackage.Fetch(format, client ?? Web.Http, token))).Value;
     readonly ConcurrentDictionary<string, Lazy<Task<string>>> cache = new();
+    readonly ConcurrentDictionary<string, WindowsMedia> windows = new();
     Task<string> Get(string url) => cache.GetOrAdd(url, key => new Lazy<Task<string>>(
         () => (fetch ?? Web.Read)(key, token))).Value;
 
@@ -117,6 +120,8 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
 
     public async Task<Release> Check(Product p, string file)
     {
+        if (p.Icon == "windows")
+            return await windows.GetOrAdd(p.Id, _ => new WindowsMedia(client ?? Web.Http, Get, token)).Check(p, file);
         string id = p.Id;
         string v = p.VersionOf(file);
         string body, dir, name, url, hash, num;
@@ -325,10 +330,6 @@ public sealed class Feeds(CancellationToken token, Func<string, CancellationToke
                 dir = "releases/" + p.VersionOf(name) + "/";
                 hash = Sum(await Get("https://www.system-rescue.org/" + dir + name + ".sha256"), name);
                 return Found("https://fastly-cdn.system-rescue.org/" + dir + name, hash);
-            case "w11":
-            case "w10":
-                num = Find(await Get(p.Site), @"Windows (?:11|10)[^<>]{0,80}?Version\s+(\d{2}H\d)");
-                return new(num, "", "", "", "Compares the Windows feature version only. Use Microsoft to choose the language, edition and monthly refresh, then replace from a file.");
             default: throw new NotSupportedException("Choose a replacement file for this image.");
         }
     }

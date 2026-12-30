@@ -63,11 +63,11 @@ public partial class MainWindow
         field.SetResourceReference(Border.BackgroundProperty, "Panel");
         Body.Children.Add(field);
     }
-    Button ActionButton(string text, Action action, string style = "", bool close = true)
+    Button ActionButton(string text, Action? action, string style = "", bool close = true)
     {
         var b = new Button { Content = text, Margin = new Thickness(7, 4, 0, 0), MinHeight = 35 };
         if (style != "") b.Style = (Style)FindResource(style);
-        b.Click += (_, _) => { if (close) Dismiss(); action(); };
+        if (action != null) b.Click += (_, _) => { if (close) Dismiss(); action(); };
         Actions.Children.Add(b);
         return b;
     }
@@ -227,7 +227,15 @@ public partial class MainWindow
             if (remote.Available)
             {
                 Field("Release file", remote.Name);
-                if (remote.Package == null && (r.LastDigest != null || r.CanVerify)) Field("Published " + remote.Algorithm, remote.Hash);
+                if (remote.Windows != null) Field("Indexed SHA-256", remote.Hash);
+                else if (remote.Package == null && (r.LastDigest != null || r.CanVerify)) Field("Published " + remote.Algorithm, remote.Hash);
+            }
+            if (remote.Windows is { } win)
+            {
+                Link("Massgrave media catalog  ↗", () => OpenWeb(win.CatalogPage));
+                if (win.Reference != "") Link("Check file details on files.rg-adguard.net  ↗", () => OpenWeb(win.Reference));
+                if (!remote.Available && win.FilePage != "") Link("Open the listed download page  ↗", () => OpenWeb(win.FilePage));
+                if (r.State == Mode.Current) Link("Download this Windows ISO to PC…", () => ReviewWindows(r));
             }
         }
         if (r.LastDigest != null) Field("Local " + (r.LastDigest.Length == 128 ? "SHA-512" : "SHA-256"), r.LastDigest);
@@ -236,7 +244,7 @@ public partial class MainWindow
             Link(r.Product.Id == "mem" ? "Get a fixed VHD for iODD…" : "Get the UEFI ISO instead…",
                 () => ChooseMemTest(r.File.DirectoryName, r.Product.Id == "mem"));
         Link("Show in Explorer  ↗", () => Explorer(r.File.FullName, true));
-        Link(r.CanVerify ? "Compare with the published checksum" : "Calculate local SHA-256", () => { Dismiss(); _ = Verify(r); });
+        Link(r.CanVerify ? "Compare with the reference checksum" : "Calculate local SHA-256", () => { Dismiss(); _ = Verify(r); });
         if (r.Product.Check && checks == null) Link("Recheck this image", () => { Dismiss(); _ = CheckRows([r]); });
         ActionButton("Delete…", () => ConfirmRemove([r]), "Plain").Tone("ErrorInk");
         ActionButton("Replace from file…", () => Pick(r), r.CanInstall ? "" : "Primary");
@@ -302,6 +310,8 @@ public partial class MainWindow
         if (Working || library == null || proposed.Count == 0) return;
         var rows = proposed.Where(r => r.CanInstall && r.Remote?.Available == true).ToList();
         if (rows.Count == 0) return;
+        if (rows.Count == 1 && rows[0].Remote!.Windows != null) { ReviewWindows(rows[0]); return; }
+        if (rows.Any(r => r.Remote!.Windows != null)) { Alert("Review Windows separately", "Open an individual Windows row to choose the download source."); return; }
         bool many = rows.Count > 1;
         ShowDialog(many ? "Choose updates" : "Review update", many ? 650 : 565);
         var selected = new List<(Row row, CheckBox pick)>();
@@ -480,7 +490,8 @@ public partial class MainWindow
             folder = (string)combo.SelectedItem;
             combo.SelectionChanged += (_, _) => folder = (string)combo.SelectedItem;
         }
-        else if (row.Product.Id != "other" && !row.Product.Matcher.IsMatch(info.Name))
+        else if (row.Product.Id != "other" && (!row.Product.Matcher.IsMatch(info.Name) ||
+            row.Product.Icon == "windows" && !WindowsMedia.Compatible(row.Product, row.File.Name, info.Name)))
             Say("The new filename does not match this edition. Confirm the hardware, language and format before proceeding.", "WarnInk", 13, true);
         Say("Expected SHA-256 or SHA-512 (optional)", "Muted", 12, true);
         var digest = new TextBox { FontSize = 13, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(7), MinHeight = 34, MaxHeight = 75, Margin = new Thickness(0, -2, 0, 10) };

@@ -157,6 +157,7 @@ partial class Tests
             await ExerciseDisconnect(path);
             await ExerciseTransfers(path);
             await ExerciseMemTest(path);
+            await ExerciseWindows(path);
             Console.WriteLine(pass + " tests passed");
         }
         finally

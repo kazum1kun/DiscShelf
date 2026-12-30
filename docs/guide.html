@@ -40,12 +40,22 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.4<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.5<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
-<p>Connect the drive and open <strong>DiscShelf-1.4.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives. DiscShelf reads image filenames and checks available releases. Nothing is written to the drive until you confirm.</p>
+<p>Connect the drive and open <strong>DiscShelf-1.5.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives. DiscShelf reads image filenames and checks available releases. Nothing is written to the drive until you confirm.</p>
 <p>Choose <strong>Dark</strong> or <strong>Light</strong> below Trash in the sidebar. The default, <strong>Auto</strong>, follows the Windows app theme. DiscShelf remembers your choice on this PC. Switching themes leaves transfers and search filters in place.</p>
 <figure><img src="library.png" alt="DiscShelf in dark mode with the theme selector just above the drive details"><figcaption>Sample library in dark mode. Your image list and available updates will depend on the connected drive and current releases.</figcaption></figure>
+<div class="panel">
+<h2>Update Windows installation media</h2>
+<p>Click <strong>Update</strong> on a Windows image. Check the edition, language, architecture and release month. Server and LTSC stay on their installed generation. Windows updates are reviewed individually.</p>
+<img src="windows.png" alt="Example library showing Windows 11 and Windows Server monthly refreshes">
+<p>DiscShelf compares 35 English XP through 8.1 images against an offline archive. For newer media it checks the <a href="https://massgrave.dev/genuine-installation-media">Massgrave catalog</a> and finds the matching size and SHA-256 in <a href="https://files.rg-adguard.net/search">files.rg-adguard.net</a>. The catalog, index and mirrors are third parties. The Microsoft link remains available in image details.</p>
+<p>If a direct mirror is available, choose <strong>Update drive</strong> or <strong>Download to PC only</strong>. Otherwise open the download page and complete the site’s browser check. Paste a direct HTTPS file link, or save the ISO in Downloads and return to DiscShelf. The app can select the expected file automatically. Use <strong>Choose ISO…</strong> for another folder or a renamed file.</p>
+<img src="win-download.png" alt="Windows update dialog with an individual ISO selection and alternative download links">
+<p>DiscShelf verifies the indexed file size and SHA-256 before writing the Windows image. If two older copies share an update, only the selected one changes. <strong>On drive</strong> means the newer ISO already exists beside the older copy. You can keep both.</p>
+<p><strong>Current</strong> means the Windows filename and size match. Open a row and choose <strong>Compare with the reference checksum</strong> to check the entire image.</p>
+</div>
 <div class="panel">
 <h2>Add MemTest86 Free</h2>
 <p>Click <strong>MemTest86</strong>, choose a format and folder, then select <strong>Check release</strong>. The default format follows the volume label. You can always change it.</p>
@@ -64,7 +74,7 @@ a{color:#086b99}
 <article>
 <h2>Review an edition or use a local file</h2>
 <p>Choose <strong>Needs review</strong> for edition changes, fixed filenames and releases that require your input. A different size or checksum means two builds differ. It cannot tell you which is newer.</p>
-<p>Click a row to open the publisher’s site. For Windows, custom rescue media or unrecognized images, obtain the matching file and select <strong>Replace from file</strong>. Windows consumer checks compare feature versions only.</p>
+<p>Click a row to open the publisher’s site. For custom rescue media or unrecognized editions, obtain the matching file and select <strong>Replace from file</strong>.</p>
 </article>
 <article>
 <h2>Add and find images</h2>
@@ -81,7 +91,7 @@ a{color:#086b99}
 <h2>Choose the transfer speed and checks</h2>
 <p>In the update dialog, choose a <strong>Drive speed limit</strong> or select <strong>Unlimited</strong> to use the available drive speed. Network downloads already run uncapped. The app remembers these settings for the current session. Each launch starts at 12 MiB/s with both checks on.</p>
 <img src="settings.png" width="515" alt="Unlimited drive speed with both verification options enabled">
-<p><strong>Verify download</strong> checks the PC file against the publisher’s checksum. PassMark provides no separate checksum for these packages, so DiscShelf checks the ZIP entry’s CRC and compares the PC file with the image it generated. Clear the option to skip the full verification and PC read-back.</p>
+<p><strong>Verify download</strong> checks the PC file against the publisher’s checksum. PassMark provides no separate checksum for these packages, so DiscShelf checks the ZIP entry’s CRC and compares the PC file with the image it generated. Clear the option to skip the full verification and PC read-back for those downloads. Windows updates always use the indexed SHA-256.</p>
 <p><strong>Verify drive copy</strong> reads the entire saved image back and compares it to the source. Clear it to skip that extra drive read. This option also appears when adding or replacing a local image. A checksum you enter manually is always checked.</p>
 <p>Skipping checks can leave corruption undetected. DiscShelf still checks the image format, known lengths, available space and drive identity. If you are unsure, keep both checks enabled and keep the previous file in Trash.</p>
 <h2>Pause or resume a transfer</h2>

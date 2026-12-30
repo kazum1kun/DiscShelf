@@ -64,7 +64,7 @@ public partial class MainWindow
         CancelButton();
         try
         {
-            var release = await Task.Run(() => new Feeds(operation.Token, memClient: lib.Client).MemTest(vhd), operation.Token);
+            var release = await Task.Run(() => new Feeds(operation.Token, client: lib.Client).MemTest(vhd), operation.Token);
             if (operation.IsCancellationRequested || library != lib) return;
             previewSizes = null;
             var matches = items.Where(r => !r.File.Trashed &&
