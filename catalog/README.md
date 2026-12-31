@@ -1,6 +1,6 @@
 # DiscShelf distro catalog
 
-DiscShelf 1.13 reads both the complete schema 2 catalog and schema 1 files from DiscShelf 1.12. The same definitions drive Explore, local matching, release discovery and updates.
+DiscShelf 1.14 reads both the complete schema 2 catalog and schema 1 files from DiscShelf 1.12. The same definitions drive Explore, local matching, release discovery and updates.
 
 ## Try the example
 
@@ -13,7 +13,7 @@ A local import is a snapshot. Edit the source and import it again to test change
 
 ## Edit the full catalog
 
-[**catalog.json**](catalog.json) is the working copy of the file embedded in DiscShelf 1.13. Every executable includes it. A separate JSON file is only needed to edit, import or publish a revision. Keep `schema` at 2 and increase the positive integer `revision` before publishing a change. App versions and catalog revisions are independent.
+[**catalog.json**](catalog.json) is the working copy of the file embedded in DiscShelf 1.14. Every executable includes it. A separate JSON file is only needed to edit, import or publish a revision. Keep `schema` at 2 and increase the positive integer `revision` before publishing a change. App versions and catalog revisions are independent.
 
 | Section | What it controls |
 | --- | --- |

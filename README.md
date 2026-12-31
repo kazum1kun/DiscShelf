@@ -1,4 +1,4 @@
-# DiscShelf 1.13.0
+# DiscShelf 1.14.0
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 

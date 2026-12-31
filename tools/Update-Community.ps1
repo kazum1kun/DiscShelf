@@ -15,7 +15,7 @@ if ($FromFolder) {
     $popularity = Get-Content -LiteralPath (Join-Path $FromFolder 'popularity.html') -Raw
     $reviews = Get-Content -LiteralPath (Join-Path $FromFolder 'ratings.html') -Raw
 } else {
-    $options = @{ UserAgent = 'DiscShelf/1.13 (catalog maintenance)'; TimeoutSec = 35 }
+    $options = @{ UserAgent = 'DiscShelf/1.14 (catalog maintenance)'; TimeoutSec = 35 }
     $popularity = (Invoke-WebRequest @options -Uri 'https://distrowatch.com/dwres.php?resource=popularity').Content
     Start-Sleep -Seconds 16
     $reviews = (Invoke-WebRequest @options -Uri 'https://distrowatch.com/dwres.php?resource=ranking&sort=votes').Content
