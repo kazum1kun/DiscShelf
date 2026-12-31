@@ -233,16 +233,20 @@
                     </StackPanel>
                     <ScrollViewer Grid.Row="2" x:Name="ExploreScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-6,0,-6,0" PanningMode="VerticalOnly">
                         <ItemsControl x:Name="ExploreCards" VerticalAlignment="Top">
+                            <ItemsControl.Resources>
+                                <PathGeometry x:Key="RankBars" Figures="M0,10 H4 V14 H0 Z M6,8 H10 V14 H6 Z M12,6 H16 V14 H12 Z M18,3 H22 V14 H18 Z M24,0 H28 V14 H24 Z"/>
+                            </ItemsControl.Resources>
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Button Height="178" Margin="6,6" Padding="17,15" Background="{DynamicResource Surface}"
+                                    <Button Height="196" Margin="6,6" Padding="17,15" Background="{DynamicResource Surface}"
                                             BorderBrush="{DynamicResource Line}" FontWeight="Normal" HorizontalContentAlignment="Stretch"
-                                            VerticalContentAlignment="Stretch" Click="ExploreCardClick" AutomationProperties.Name="{Binding Entry.Title}">
+                                            VerticalContentAlignment="Stretch" Click="ExploreCardClick" AutomationProperties.Name="{Binding Entry.Title}"
+                                            AutomationProperties.HelpText="{Binding Stats.Description}">
                                         <Grid>
-                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                             <DockPanel>
                                                 <Border Width="44" Height="44" CornerRadius="11" Background="{Binding Tint}" Margin="0,0,12,0">
                                                     <Grid>
@@ -256,8 +260,23 @@
                                                 </StackPanel>
                                             </DockPanel>
                                             <TextBlock Grid.Row="1" Text="{Binding Entry.Summary}" TextWrapping="Wrap" Foreground="{DynamicResource ValueInk}"
-                                                       FontSize="13" LineHeight="18" VerticalAlignment="Top" Margin="0,12,0,3"/>
-                                            <DockPanel Grid.Row="2" LastChildFill="False">
+                                                       FontSize="13" LineHeight="18" VerticalAlignment="Top" Margin="0,9,0,1"/>
+                                            <DockPanel Grid.Row="2" LastChildFill="False" Margin="0,3,0,9" Background="Transparent"
+                                                       ToolTip="{Binding Stats.Description}" ToolTipService.ShowDuration="20000">
+                                                <Grid Width="28" Height="14" VerticalAlignment="Center" Margin="0,0,7,1">
+                                                    <Path Data="{StaticResource RankBars}" Fill="{DynamicResource Edge}"/>
+                                                    <Path Data="{StaticResource RankBars}" Fill="{DynamicResource Teal}">
+                                                        <Path.Clip><RectangleGeometry Rect="{Binding BarClip}"/></Path.Clip>
+                                                    </Path>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Stats.RankLabel}" FontSize="12" Foreground="{DynamicResource ValueInk}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding RatingStar}" FontFamily="Segoe UI Symbol" FontSize="14" Foreground="{DynamicResource WarnInk}" Margin="0,0,5,1"/>
+                                                    <TextBlock Text="{Binding Stats.Score}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource ValueInk}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Stats.Count}" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <DockPanel Grid.Row="3" LastChildFill="False" MinHeight="22">
                                                 <Border Background="{DynamicResource GoodBg}" CornerRadius="5" Padding="7,3" Visibility="{Binding Badge}">
                                                     <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource GoodInk}"/>
                                                 </Border>

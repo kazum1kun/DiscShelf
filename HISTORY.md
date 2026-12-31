@@ -6,6 +6,7 @@ The signed tags from `v1.0.0` through `v1.3.1` each point to an imported source 
 
 | Tag | Build date | Changes |
 | --- | --- | --- |
+| `v1.11.0` | 2026-12-31 | Added DistroWatch popularity bars, project ranks, average reader scores and rating counts to Explore. The Popular collection uses the same offline snapshot. |
 | `v1.10.0` | 2026-12-31 | Automatically date new Bazzite, Aurora, Bluefin, RakuOS and Peppermint OS copies. Preview the saved filename and keep multiple builds detectable in one folder. |
 | `v1.9.0` | 2026-12-31 | Edit existing ISO and fixed VHD matches in place. Label or pin individual copies, add a newer release alongside an older one and avoid duplicate updates to the same filename. |
 | `v1.8.0` | 2026-12-30 | Preview ISO matches before copying. Choose a distro and edition from Explore, keep the original filename and review updates individually when the installed version is unknown. |

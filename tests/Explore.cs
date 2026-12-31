@@ -6,6 +6,34 @@ partial class Tests
     static async Task ExerciseExplore(string root)
     {
         var entries=ExploreCatalog.Entries;
+        var measured=entries.Where(e=>e.Stats.Id!="").ToArray();
+        Assert(measured.Length>=100 && Community.Titles.ToHashSet().SetEquals(measured.Select(e=>e.Title)) &&
+            measured.All(e=>Regex.IsMatch(e.Stats.Id,@"^[a-z0-9-]+$") && e.Stats.Description.Contains(Community.Date) &&
+                e.Stats.Page=="https://distrowatch.com/"+e.Stats.Id && e.Stats.Reviews.EndsWith("distro="+e.Stats.Id)),
+            "Community project IDs, sources and dated snapshot titles match the catalog");
+        Assert(measured.Select(e=>e.Stats).All(s=>
+            (s.Rank==null && s.HitsPerDay==null || s.Rank>0 && s.HitsPerDay>=0) &&
+            (s.Rating==null && s.Ratings==null || s.Rating is >=1 and <=10 && s.Ratings>0) &&
+            (s.Rank!=null || s.Rating!=null)),
+            "Ranks and scores have matching counts and independent coverage");
+        var popular=ExploreCatalog.Browse("Popular").Select(e=>e.Stats).ToArray();
+        Assert(popular.Length==25 && popular.Select(s=>s.Id).Distinct().Count()==25 &&
+            popular.SequenceEqual(measured.Select(e=>e.Stats).Where(s=>s.Rank!=null).Distinct().OrderBy(s=>s.Rank).Take(25)) &&
+            popular.Zip(popular.Skip(1)).All(p=>p.First.HitsPerDay>=p.Second.HitsPerDay),
+            "Popular uses the same three-month ranks as the cards and features shared projects once");
+        var shared=Community.For("Fedora");
+        Assert(shared==Community.For("Fedora Server") && shared!=Community.For("Bazzite") &&
+            Community.For("openSUSE Leap")==Community.For("openSUSE Tumbleweed") &&
+            Community.For("Ubuntu")!=Community.For("Kubuntu") &&
+            ExploreCatalog.Browse("Fixed VHDs").All(e=>e.Stats==Community.For(e.Title)),
+            "Share the project across editions and formats without assigning parent scores to derivatives");
+        var none=Community.For("No such distribution");
+        var scoreOnly=none with {Id="test",FeaturedTitle="Test",Rating=8.9m,Ratings=1};
+        var rankOnly=none with {Id="test",FeaturedTitle="Test",Rank=15,HitsPerDay=50};
+        Assert(none.Bars==0 && none.Count=="" && none.Score=="No ratings" && none.RankLabel=="Unranked" &&
+            scoreOnly.Bars==0 && scoreOnly.Description.EndsWith("1 reader rating") && rankOnly.Score=="No ratings" && rankOnly.Count=="" &&
+            new[]{1,10,11,25,26,50,51,100,101,350}.Select(n=>(rankOnly with {Rank=n}).Bars).SequenceEqual([5,5,4,4,3,3,2,2,1,1]),
+            "Show five popularity bands without inventing a score or rank when data is missing");
         var ids=entries.SelectMany(e=>e.Editions).Select(p=>p.Id).ToArray();
         Assert(ids.Distinct().Count()==ids.Length && ids.All(id=>Catalog.Known.Single(p=>p.Id==id).Check),
             "Explore lists each supported edition once");

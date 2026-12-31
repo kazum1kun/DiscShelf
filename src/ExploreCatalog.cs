@@ -29,6 +29,7 @@ internal sealed class ExploreEntry(string category, string family, string prefer
         return [first, .. Catalog.Known.Where(p => p.Title == first.Title && p.Id != first.Id)];
     }
     public string Title => Editions[0].Title;
+    public ProjectStats Stats => Community.For(Title);
     public string Icon => Editions[0].Icon;
     string Searchable => Title+" "+Category+" "+Family+" "+Summary;
     public Product? Match(string text)
@@ -163,21 +164,16 @@ internal static class ExploreCatalog
         new("Desktop", "Independent", "slack", "A traditional Linux system with a full 64-bit installation DVD.", Added:true, NowDirect:true)
     ];
 
-    // Editorial snapshot. No requests to the ranking site at runtime.
-    public const string PopularSource = "DistroWatch page hits over three months, captured 30 Dec 2026";
-    static readonly string[] PopularTitles =
-    [
-        "CachyOS","Linux Mint","MX Linux","Fedora","Omarchy","Debian","Pop!_OS","Zorin OS","Ubuntu","Bazzite",
-        "AnduinOS","Arch Linux","Manjaro","openSUSE Tumbleweed","EndeavourOS","Artix Linux","pearOS","PikaOS",
-        "NixOS","BigLinux","Q4OS","antiX","Void Linux","PCLinuxOS","MiniOS"
-    ];
+    public static string PopularSource => $"DistroWatch  ·  Three-month page hit rank and reader ratings  ·  {Community.Date}";
+    static readonly ExploreEntry[] Popular = Entries.Where(e => e.Stats.Rank != null && e.Title == e.Stats.FeaturedTitle)
+        .OrderBy(e => e.Stats.Rank).Take(25).ToArray();
     public static readonly string[] Collections = ["All projects","New to Explore","Popular","Now direct","ISO images","Fixed VHDs"];
     static readonly ExploreEntry[] IsoEntries = Entries.Select(e=>e.ForFormat(false)).OfType<ExploreEntry>().ToArray();
     static readonly ExploreEntry[] VhdEntries = Entries.Select(e=>e.ForFormat(true)).OfType<ExploreEntry>().ToArray();
     public static IEnumerable<ExploreEntry> Browse(string? collection) => collection switch
     {
         "New to Explore" => Entries.Where(e=>e.NewToExplore),
-        "Popular" => PopularTitles.Select(t=>Entries.Single(e=>e.Title==t)),
+        "Popular" => Popular,
         "Now direct" => Entries.Where(e=>e.NewlyDirect),
         "ISO images" => IsoEntries,
         "Fixed VHDs" => VhdEntries,

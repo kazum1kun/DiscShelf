@@ -239,6 +239,10 @@ public partial class MainWindow
                 Used.Width = Capacity.ActualWidth * .364;
                 Click(navigation["explore"].button);
                 await Capture("explore-dark");
+                var previousWidth=Width;
+                Width=1080;
+                await Capture("explore-compact");
+                Width=previousWidth;
                 ExploreCollection.SelectedItem="New to Explore";
                 await Capture("explore-new");
                 ExploreCollection.SelectedItem="Now direct";
@@ -1115,12 +1119,31 @@ public partial class MainWindow
             Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==109 &&
                 Cards().Sum(c=>c.Entry.Editions.Length)==271 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
                 "Explore groups editions by project and uses the embedded artwork");
+            ExploreCards.UpdateLayout();
+            var measuredCard=Cards().Single(c=>c.Entry.Title=="Linux Mint");
+            var holder=(ContentPresenter)ExploreCards.ItemContainerGenerator.ContainerFromItem(measuredCard);
+            var projectButton=(Button)VisualTreeHelper.GetChild(holder,0);
+            var statsRow=((Grid)projectButton.Content).Children.OfType<DockPanel>().Single(p=>Grid.GetRow(p)==2);
+            var bars=statsRow.Children.OfType<Grid>().Single().Children.OfType<System.Windows.Shapes.Path>().Last();
+            var labels=statsRow.Children.OfType<StackPanel>().Single().Children.OfType<TextBlock>().Select(t=>t.Text);
+            Test(measuredCard.Stats.Rank>0 && measuredCard.Stats.Ratings>0 && measuredCard.Stats.Rating>0 &&
+                statsRow.Children.OfType<TextBlock>().Single().Text==measuredCard.Stats.RankLabel &&
+                labels.SequenceEqual(["★",measuredCard.Stats.Score,measuredCard.Stats.Count]) &&
+                ((RectangleGeometry)bars.Clip).Rect.Width==6*measuredCard.Stats.Bars &&
+                statsRow.ToolTip.ToString()==measuredCard.Stats.Description &&
+                System.Windows.Automation.AutomationProperties.GetHelpText(projectButton)==measuredCard.Stats.Description,
+                "Explore binds rank, popularity bars, rating, votes and the accessible source to one project");
+            var noStats=Cards().Single(c=>c.Entry.Title=="MemTest86");
+            Test(noStats.RatingStar=="☆" && noStats.BarClip.Width==0 && noStats.Stats.Score=="No ratings" &&
+                noStats.Stats.RankLabel=="Unranked" && noStats.Stats.Description.Contains("No matching"),
+                "Unlisted utilities have explicit missing values instead of zero stars");
             ExploreCollection.SelectedItem="New to Explore";
             Test(Cards().Length==30 && Cards().All(c=>c.Entry.NewToExplore) &&
                 Cards().Any(c=>c.Entry.Title=="Omarchy"),"New to Explore lists the latest additions");
             ExploreCollection.SelectedItem="Popular";
             Test(Cards().Length==25 && Cards().First().Entry.Title=="CachyOS" &&
-                ExploreContext.Text.Contains("DistroWatch"),"Popular shows the dated page-hit collection");
+                ExploreContext.Text.Contains("DistroWatch") && ExploreContext.Text.Contains(Community.Date) &&
+                Cards().First().Stats.Rank==1,"Popular shows the dated page-hit collection");
             ExploreCollection.SelectedItem="Now direct";
             Test(Cards().Length==8 && Cards().Sum(c=>c.Entry.Editions.Length)==19 &&
                 Cards().All(c=>c.Entry.Editions.Length>0),"All eight former website cards have direct downloads");
@@ -1163,6 +1186,9 @@ public partial class MainWindow
             Test(!Summary().Contains("Edition mismatch") && (string)Body.Children.OfType<ComboBox>().Last().SelectedItem==linuxFolder &&
                 Fields().Any(t=>t.Text==virtualIso.Name),
                 "Switching editions cancels stale lookups and defaults to Linux");
+            Test(!Section().IsExpanded && Report().Contains(Community.For("Alpine Linux").Description) &&
+                SectionContent().Children.OfType<Button>().Any(b=>b.Content.ToString()!.Contains("DistroWatch")),
+                "Download details include the project's DistroWatch source without adding another prompt");
             await Capture("explore-review");
             Run("Download to PC only");
             await Until(()=>!Working && DialogTitle.Text=="PC download report");

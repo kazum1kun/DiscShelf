@@ -1,10 +1,10 @@
-# DiscShelf 1.10.0
+# DiscShelf 1.11.0
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
 [Build and test](#rebuilding) · [Release history](HISTORY.md) · [Quick guide](docs/guide.html)
 
-![The Now direct collection with a sample library in dark mode](docs/explore.png)
+![Explore cards showing project popularity and reader ratings in dark mode](docs/explore.png)
 
 ## Explore
 
@@ -15,7 +15,17 @@ DiscShelf opens in **Explore**. While you browse, the app checks supported image
 3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the file without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
 4. Open **All images** to see each check result. If you already have an edition, **Show in library** locates it for updates. Find MemTest86 under **Recovery**. Existing Windows images and manual replacements remain in the library.
 
-**New to Explore** groups the 30 recent additions, including all eight projects in **Now direct**. **Popular** is a snapshot of 25 projects from [DistroWatch’s three-month page hit table](https://distrowatch.com/dwres.php?resource=popularity) captured on 30 December 2026. Page views measure reader interest. The openSUSE entry opens Tumbleweed. Collections ship with DiscShelf. No browsing data goes to the ranking site.
+**New to Explore** groups the 30 recent additions, including all eight projects in **Now direct**. **Popular** shows the 25 highest-ranked projects in the catalog, with one card per DistroWatch project.
+
+### Read the Explore cards
+
+- **Popularity** shows a project’s [DistroWatch rank by average daily page hits over three months](https://distrowatch.com/dwres.php?resource=popularity). This measures reader interest. Five bars mean the top 10, four mean ranks 11–25, three mean 26–50, two mean 51–100 and one means 101 or lower.
+- **★** shows the [average reader rating](https://distrowatch.com/dwres.php?resource=ranking&sort=votes) out of 10. The count in parentheses tells you how many ratings contributed. **Unranked** and **No ratings** indicate missing data.
+- Hover over the numbers for the project, page hits, rating count and snapshot date. Open **Download details** for the DistroWatch link. Editions such as Fedora Server share their project’s figures. Distributions with their own listings, such as Kubuntu, have separate scores.
+
+The 31 December 2026 snapshot ships with DiscShelf and works offline. Browsing Explore sends no requests to DistroWatch. Release checks still use the publishers’ download sites.
+
+### Downloads
 
 **Now direct** collects the eight projects that previously opened a website. Filter by **ISO images** or **Fixed VHDs** to choose a format. DiscShelf never flashes a disk.
 
@@ -204,6 +214,10 @@ Leave the drive connected until operations finish. Incomplete transfers left aft
 The catalog targets common x86-64 editions, including the original mix of desktops, server DVDs and utilities on the iodd. It keeps Ubuntu LTS media on LTS releases and follows the installed major branch for AlmaLinux and FreeBSD. Bazzite checks use the specific stable image variant. An older Nobara Official image requires individual review before switching to Desktop.
 
 Unrecognized Windows editions, custom rescue images and some utilities use local replacement. Publisher URL or page changes may interrupt automatic checking. The app will show a review or retry action when it cannot establish a match.
+
+## Refresh the Explore statistics
+
+For a new release, run `pwsh ./tools/Update-Community.ps1` from the repository root. It reads the two public DistroWatch tables with a delay between requests. To reuse local copies, add `-FromFolder <directory> -Captured yyyy-MM-dd` and supply `popularity.html` and `ratings.html`. Review the changes to [Community.tsv](src/Community.tsv) and run the tests. The last column lists matching Explore titles separated by `|`. The first title represents that project in Popular.
 
 ## Rebuilding
 

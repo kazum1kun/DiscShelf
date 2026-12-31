@@ -54,16 +54,18 @@ internal sealed class MemTestFixture : HttpMessageHandler
         using var ms = new MemoryStream();
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
         {
+            // The cache key covers the whole ZIP, including ignored entries.
+            var timestamp = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
             for (int i = 0; i < (Duplicate ? 2 : 1); i++)
             {
                 var entry = zip.CreateEntry(usb ? "memtest86-usb.img" : "memtest86-iso.iso");
-                entry.LastWriteTime = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+                entry.LastWriteTime = timestamp;
                 using var output = entry.Open();
                 var image = Image(usb, usb ? UsbBuild : IsoBuild);
                 if (NoBoot) image[40000] = 0;
                 output.Write(image);
             }
-            zip.CreateEntry("../ignored.exe");
+            zip.CreateEntry("../ignored.exe").LastWriteTime = timestamp;
         }
         var data = ms.ToArray();
         if (Corrupt) data[data.AsSpan().IndexOf("PK\u0001\u0002"u8) + 16] ^= 1;

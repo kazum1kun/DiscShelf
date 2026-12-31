@@ -11,6 +11,9 @@ internal sealed class ExploreCard
     public string EditionText { get; }
     public string Action => Entry.MemTest ? "Choose format" : Entry.Editions.Length == 1 ? "View details" : "View editions";
     public string Arrow => "\uE72A";
+    public ProjectStats Stats => Entry.Stats;
+    public Rect BarClip => new(0, 0, Stats.Bars * 6, 14);
+    public string RatingStar => Stats.Rating == null ? "☆" : "★";
     public string Status { get; }
     public Visibility Badge => Status == "" ? Visibility.Collapsed : Visibility.Visible;
     public Visibility CategoryVisibility => Status == "" ? Visibility.Visible : Visibility.Collapsed;
@@ -240,6 +243,11 @@ public partial class MainWindow
             if (existing!=null) Field("On drive", string.Join("\n", copies.Select(i=>i.File.FullName)), details);
             ReleaseFields(release, details);
             Publisher(details);
+            if (entry.Stats.Id != "")
+            {
+                Say(entry.Stats.Description, "ValueInk", 13, inPanel: details);
+                Link("View on DistroWatch  ↗", () => OpenWeb(entry.Stats.Rating == null ? entry.Stats.Page : entry.Stats.Reviews), details);
+            }
             if (entry.Archive) ArchiveNotice(release);
             var cached=File.Exists(lib.PcFile(release));
             if(cached) Say("Saved on this PC. Ready to reuse.","GoodInk",13);
