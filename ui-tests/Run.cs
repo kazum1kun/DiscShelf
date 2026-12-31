@@ -609,8 +609,45 @@ public partial class MainWindow
                     "Assign a distro and edition to an unrecognized ISO");
                 await Capture("selected180", Dialog);
                 Run("Cancel");
+                EditImage(new Row(new DiskFile(Path.Combine(testFolder,"recovery.vhd"), "Linux","recovery.vhd",bytes.Length,DateTime.UtcNow)));
+                match = Preview();
+                Click(match.Change);
+                var disks = new HashSet<string>();
+                foreach (var project in ExploreCatalog.Browse("Fixed VHDs"))
+                {
+                    match.Distro.SelectedItem = project.Title;
+                    foreach (var edition in project.Editions)
+                    {
+                        match.Edition.SelectedItem = ExploreEntry.Label(edition);
+                        if (match.Choice == edition && match.Ready) disks.Add(edition.Id);
+                    }
+                }
+                Test(disks.Count == 7 && disks.Contains("mem-vhd") && !disks.Contains("mem") && !match.Distro.Items.Contains("Ubuntu"),
+                    "Existing VHDs offer all seven compatible editions without any ISO-only projects");
+                Run("Cancel");
                 Test(!Directory.EnumerateFileSystemEntries(testFolder).Any(), "Canceling preview writes no metadata");
                 inventory = library.Scan();
+                var labelledFile = Path.Combine(root, "local-rescue.iso");
+                File.WriteAllBytes(labelledFile, bytes);
+                ReviewFile(null, labelledFile);
+                var advanced = SectionContent().Children.OfType<StackPanel>().Single();
+                Test(!Section().IsExpanded && advanced.Children.OfType<CheckBox>().Single().IsChecked == false,
+                    "Local pin and version label stay opt-in under file details");
+                Section().IsExpanded = true;
+                advanced.Children.OfType<TextBox>().Single().Text = "Lab 2026";
+                Toggle(advanced.Children.OfType<CheckBox>().Single());
+                Section().IsExpanded = false;
+                Test(Section().Header.ToString()!.Contains("Pinned"),"Show the selected pin even when file details are closed");
+                Run("Copy to library");
+                await Until(()=>!Working && items.Count == 1);
+                Test(items.Single().Pinned && items.Single().Local == "Lab 2026", "Pin a local image at import time");
+                TogglePin(items.Single());
+                await Until(()=>!Working && !items.Single().Pinned);
+                Test(items.Single().Local=="Lab 2026", "Quick unpin preserves the version label");
+                testFolder = Directory.CreateDirectory(Path.Combine(root, "Match and pin")).FullName;
+                library = new Library(testFolder, () => "match-test") { Client=publisher, DownloadFolder=Path.Combine(root, "MatchPC") };
+                inventory = library.Scan();
+                items = [];
                 ReviewFile(null, unnamedIso);
                 match = Preview();
                 Click(match.Change);
@@ -636,6 +673,99 @@ public partial class MainWindow
                 manual.Set(arch with { Hash = new string('a', 64) });
                 Test(manual.State == Mode.Different && !manual.Bulk && manual.Local == "Unknown", "A different release never proves a manual ISO is older");
                 DarkTheme.IsChecked = true;
+                TextBox LabelBox() => Body.Children.OfType<TextBox>().Single();
+                CheckBox PinBox() => Body.Children.OfType<CheckBox>().Single(c => (string)c.Content == "Pin this version");
+                Details(added);
+                Click(Body.Children.OfType<WrapPanel>().SelectMany(p => p.Children.OfType<Button>()).Single(b=>(string)b.Content=="Edit image…"));
+                match = Preview();
+                Test(match.Choice?.Id == "mem" && match.Ready && (string)match.Distro.SelectedItem == "MemTest86",
+                    "Edit image reopens the saved match in place");
+                match.Distro.SelectedItem = "Linux Mint";
+                Test(!Actions.Children.OfType<Button>().Last().IsEnabled, "Saving an edit needs the new edition");
+                match.Edition.SelectedItem = "Xfce · 64-bit";
+                LabelBox().Text = "22.2";
+                Toggle(PinBox());
+                await Capture("edit190", Dialog);
+                Run("Cancel");
+                Test(library.Scan().Images.Single().Settings == added.File.Settings, "Canceling an edit keeps the existing match");
+                EditImage(added);
+                LabelBox().Text = "11.7";
+                Toggle(PinBox());
+                Run("Save changes");
+                await Until(()=>!Working && checks == null && items.Single().Pinned);
+                var pinned = items.Single();
+                Test(pinned.Status == "Pinned" && pinned.Local == "11.7" && pinned.File.Modified == added.File.Modified &&
+                    !pinned.CanInstall && pinned.CanAddVersion && !pinned.Review && BulkRows().Count == 0 &&
+                    !InView(pinned,"updates") && !InView(pinned,"review"), "Pin keeps a chosen version visible without offering replacement");
+                Details(pinned);
+                Test(!Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Replace from file…"),
+                    "Pinned image details protect against local replacement");
+                Run("Add alongside…");
+                Test(DialogTitle.Text == "Add another version" && Summary().Contains("stay on the drive") &&
+                    !Body.Children.OfType<CheckBox>().Any(), "Adding another version never offers to delete the old one");
+                Run("Add alongside");
+                await Until(()=>!Working && checks == null && DialogTitle.Text=="Image added");
+                Test(items.Count == 2 && items.Single(r=>r.Pinned).Local=="11.7" && items.All(r=>!r.File.Trashed) &&
+                    items.Single(r=>!r.Pinned).State==Mode.Current && File.ReadAllBytes(added.File.FullName).SequenceEqual(bytes),
+                    "Install another version from a pinned row without copying or moving the old ISO");
+                Dismiss();
+                pinned = items.Single(r=>r.Pinned);
+                EditImage(pinned);
+                match = Preview();
+                Test(match.Choice?.Id == "mem" && PinBox().IsChecked == true && LabelBox().Text == "11.7",
+                    "Reopen pinned edition and version settings");
+                Click(match.Change);
+                LabelBox().Clear();
+                Toggle(PinBox());
+                Run("Save changes");
+                await Until(()=>!Working && checks == null && items.Any(i=>i.Product.Id=="other"));
+                var unmatched = items.Single(i=>i.Product.Id=="other");
+                Test(!unmatched.Pinned && unmatched.File.VersionLabel == "" && !unmatched.File.ManualMatch,
+                    "Reset to the filename and remove a pin without reimporting");
+                EditImage(unmatched);
+                match = Preview();
+                Click(match.Change);
+                match.Distro.SelectedItem = "MemTest86";
+                Run("Save changes");
+                await Until(()=>!Working && checks == null && items.All(i=>i.Product.Id=="mem"));
+                Test(items.Single(i=>i.File.ManualMatch).State==Mode.Present && BulkRows().Count==0,
+                    "Changing an existing match refreshes the library and detects the newer copy");
+                ShowInLibrary(items[0]);
+                Test(visible.Count == 2 && visible.All(r=>r.Product.Id=="mem"), "Show in library groups all copies of the same edition");
+                Row Version(string version, bool pin=false)
+                {
+                    string name = $"archlinux-{version}-x86_64.iso";
+                    var image = new DiskFile(Path.Combine(testFolder,name),"Linux",name,bytes.Length,DateTime.UtcNow)
+                        { Settings=new(Pinned:pin) };
+                    var result = new Row(image);
+                    result.Set(arch);
+                    return result;
+                }
+                var first = Version("2024.01.01");
+                var second = Version("2025.01.01");
+                var pinnedArch = Version("2026.01.01",true);
+                items = [first,second,pinnedArch];
+                view = "all";
+                ResetFilters(); Refresh();
+                Test(BulkRows().Single()==second && pinnedArch.State==Mode.Update && !pinnedArch.Bulk && !pinnedArch.CanInstall,
+                    "Queue the newest unpinned Linux copy for a shared target");
+                items.Reverse();
+                Refresh();
+                Test(BulkRows().Single()==second, "Choosing the version to update is independent of list order");
+                items.Add(Version(arch.Version,true));
+                Refresh();
+                Test(BulkRows().Count==0 && first.State==Mode.Present && second.State==Mode.Present,
+                    "An installed release, including a pinned one, suppresses repeat installs");
+                items.RemoveAt(items.Count-1);
+                Refresh();
+                Test(BulkRows().Single()==second, "Removing the latest version makes the remaining update available again");
+                inventory = library.Scan();
+                ReviewUpdates([second]);
+                Click(Body.Children.OfType<Button>().Single(b=>(string)b.Content=="Keep both versions…"));
+                Test(DialogTitle.Text=="Add another version" && Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add alongside"),
+                    "Switch a normal update to adding a second version");
+                await Capture("alongside190",Dialog);
+                Run("Cancel");
             }
             var packages = new MemTestFixture();
             using var packageClient = new HttpClient(packages);
@@ -1051,7 +1181,11 @@ public partial class MainWindow
             Dismiss(); PickProject("Alpine Linux");
             await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Show in library") &&
                 Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download to PC only"));
-            Test(!Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"),"An existing edition opens its library entry instead of adding a duplicate");
+            var alongside = Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Add alongside");
+            Test(!alongside.IsEnabled && Summary().Contains("Choose another folder"),
+                "Explore blocks a second copy of the same file at an occupied destination");
+            Body.Children.OfType<ComboBox>().Last().SelectedItem = exploreRoot;
+            Test(alongside.IsEnabled, "Explore permits a separate folder for identical filenames");
             Run("Show in library");
             Test(view=="all" && visible.Single().File.Name==virtualIso.Name,"Show the installed image in the library");
             Click(navigation["explore"].button);

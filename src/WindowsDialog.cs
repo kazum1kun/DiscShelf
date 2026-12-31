@@ -153,7 +153,7 @@ public partial class MainWindow
         r.File.DirectoryName.Equals(row.File.DirectoryName, StringComparison.OrdinalIgnoreCase) &&
         r.Remote?.Name.Equals(release.Name, StringComparison.OrdinalIgnoreCase) == true);
 
-    void ReviewWindows(Row row)
+    void ReviewWindows(Row row, bool alongside = false)
     {
         if (Working || library == null || row.Remote is not { Windows: { } source, Available: true } release) return;
         var lib = library;
@@ -165,9 +165,12 @@ public partial class MainWindow
             (File.Exists(destination) || Directory.Exists(destination));
         bool shared = SharesWindowsTarget(row, release);
 
-        ShowDialog(current ? "Download " + row.Title : "Update " + row.Title, 635);
+        ShowDialog(current ? "Download " + row.Title : alongside ? "Add another version" : "Update " + row.Title, 635);
         Say(row.Detail + "    ·    " + (current ? row.Latest : row.Local + "  →  " + row.Latest) +
             "    ·    " + Library.Format(release.Size!.Value), "ValueInk", 14, true);
+        ComboBox? target = alongside ? VersionFolder(row) : null;
+        if (!alongside && row.CanAddVersion) Link("Keep both versions…", () => ReviewWindows(row, true));
+        if (alongside) conflict = false;
         if (conflict) Say("This ISO already exists. You can still download to your PC.", "WarnInk", 13, true);
         else if (shared && !current) Say("Other copies of the same ISO will be kept.", "WarnInk", 13, true);
         var details=More("Files and checksum");
@@ -188,7 +191,7 @@ public partial class MainWindow
             Margin = new Thickness(0,0,0,6), Visibility = Visibility.Collapsed }.Tone("ValueInk");
         Body.Children.Add(selectedFile);
         Say("Uses third-party sources. DiscShelf always checks the size and indexed SHA-256.", "Muted", 13);
-        bool canWrite = !current && !conflict && row.CanInstall;
+        bool canWrite = !current && !conflict && (alongside ? row.CanAddVersion : row.CanInstall);
         if (canWrite)
         {
             try { lib.CheckSpace(release.Size.Value); }
@@ -196,31 +199,38 @@ public partial class MainWindow
             { Say(ex.Message + " You can still download to this PC.", "WarnInk", 13); canWrite = false; }
         }
         var settings = canWrite ? TransferSettings(false) : null;
-        var keep = canWrite ? KeepBackup() : null;
+        var keep = canWrite && !alongside ? KeepBackup() : null;
+        var conflictHint = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Visibility=Visibility.Collapsed }.Tone("WarnInk");
+        Body.Children.Add(conflictHint);
         void StartJob(bool pcOnly)
         {
             if (row.Remote != release || library != lib) { Alert("Release changed", "Reopen the image to review its current release."); return; }
             if (!pcOnly) settings?.Invoke();
             var urls=file==null && link?.Url is { } url ? new Dictionary<Row,string> { [row]=url } : null;
-            _ = Install([(row, release)], keep?.IsChecked != false, pcOnly, windowsLinks:urls, windowsFile:file);
+            _ = Install([(row, release)], keep?.IsChecked != false, pcOnly, target?.SelectedItem as string,
+                windowsLinks:urls, windowsFile:file, alongside:alongside);
         }
         CancelButton();
         var browse = ActionButton("Choose ISO…", null);
         browse.Visibility = canWrite ? Visibility.Visible : Visibility.Collapsed;
         var pc = ActionButton("Download to PC only", () => StartJob(true), canWrite ? "" : "Primary");
-        var apply = ActionButton("Update drive", () => StartJob(false), "Primary");
+        var apply = ActionButton(alongside ? "Add alongside" : "Update drive", () => StartJob(false), "Primary");
         apply.Visibility = canWrite ? Visibility.Visible : Visibility.Collapsed;
         void RefreshSource()
         {
             bool ready = cached || link?.Ready==true;
             pc.IsEnabled = ready && file == null;
-            apply.IsEnabled = canWrite && (ready || file != null);
+            var problem = target == null ? null : VersionConflict(target, release);
+            conflictHint.Text = problem ?? "";
+            conflictHint.Visibility = Visible(problem != null);
+            apply.IsEnabled = canWrite && problem == null && (ready || file != null);
             selectedFile.Text = file == null ? "" : "Selected ISO on this PC   ·   " + file;
             selectedFile.Visibility = file == null ? Visibility.Collapsed : Visibility.Visible;
             browse.Content = file == null ? "Choose ISO…" : "Clear selection";
             if (link!=null) link.Visibility = Visible(file==null);
         }
         if (link!=null) link.Changed += RefreshSource;
+        if (target!=null) target.SelectionChanged += (_,_) => RefreshSource();
         bool ignoreDownloads = false;
         browse.Click += (_, _) =>
         {

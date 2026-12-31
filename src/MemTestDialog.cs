@@ -71,17 +71,15 @@ public partial class MainWindow
             explored[product.Id] = release;
             var matches = items.Where(r => !r.File.Trashed && r.Product == product &&
                 string.Equals(r.File.DirectoryName, folder, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (matches.Count > 1)
-            {
-                Alert("Multiple MemTest86 images", "Select the individual image you want to update in the library, or choose a different folder.");
-                return;
-            }
-            var old = matches.SingleOrDefault();
+            foreach (var item in matches) item.Set(release);
+            // Never pick an arbitrary older installer to replace when the
+            // folder holds several builds. Offer a separate copy instead.
+            var old = matches.FirstOrDefault(i => i.File.Name.Equals(release.Name, StringComparison.OrdinalIgnoreCase))
+                ?? matches.FirstOrDefault(i => i.State == Mode.Current) ?? matches.FirstOrDefault();
             if (old != null)
             {
-                old.Set(release);
                 Refresh();
-                if (old.CanInstall) { ReviewUpdates([old]); return; }
+                if (old.CanAddVersion) { ReviewUpdates([old], old.Pinned || matches.Count > 1); return; }
             }
             ShowDialog("MemTest86 Free  ·  " + (vhd ? "Fixed VHD" : "UEFI ISO"), 580);
             Say($"{Catalog.Pretty(product,release.Version)}   ·   {Library.Format(release.DownloadSize!.Value)} ZIP   ·   {Library.Format(release.Size!.Value)} image", "Ink", 14, true);

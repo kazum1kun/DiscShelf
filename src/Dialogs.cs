@@ -98,10 +98,10 @@ public partial class MainWindow
         b.Tone("Teal");
         b.Click += (_, _) => action(); (inPanel ?? Body).Children.Add(b); return b;
     }
-    CheckBox Option(string text, bool initial)
+    CheckBox Option(string text, bool initial, Panel? panel = null)
     {
         var c = new CheckBox { Content = text, IsChecked = initial, Margin = new Thickness(0, 6, 0, 5), FontSize = 13, VerticalContentAlignment = VerticalAlignment.Center };
-        Body.Children.Add(c); return c;
+        (panel ?? Body).Children.Add(c); return c;
     }
     CheckBox KeepBackup()
     {
@@ -238,7 +238,8 @@ public partial class MainWindow
         e.Handled = true;
         if (Working) return;
         var r = (Row)((Button)sender).DataContext;
-        if (r.State == Mode.Update) ReviewUpdates([r]);
+        if (r.Pinned) Details(r);
+        else if (r.State == Mode.Update) ReviewUpdates([r]);
         else if (r.State == Mode.Trashed) Restore(r);
         else if (r.State == Mode.Partial) ConfirmRemove([r]);
         else if (r.State == Mode.Error && checks == null) _ = CheckRows([r]);
@@ -262,11 +263,14 @@ public partial class MainWindow
         AddOption("Image details", () => Details(r));
         if (!r.File.Trashed)
         {
+            AddOption("Edit image…", () => EditImage(r));
+            AddOption(r.Pinned ? "Unpin version" : "Pin version", () => TogglePin(r));
             if (DiskImage.IsSource(r.File.Name)) AddOption("Convert to fixed VHD…",()=>ReviewFile(null,r.File.FullName));
             if (r.CanInstall) AddOption("Update…", () => ReviewUpdates([r]));
+            if (r.CanAddVersion) AddOption("Add alongside…", () => ReviewUpdates([r], true));
             if (r.Product.Check && checks == null) AddOption("Check for updates", () => _ = CheckRows([r]));
             if (r.Product.Site != "") AddOption("Publisher’s site", () => Site(r));
-            AddOption("Replace from file…", () => Pick(r));
+            if (!r.Pinned) AddOption("Replace from file…", () => Pick(r));
             AddOption(r.CanVerify ? "Verify checksum" : "Calculate SHA-256", () => _ = Verify(r));
             AddOption("Show in Explorer", () => Explorer(r.File.FullName, true));
         }
@@ -300,9 +304,11 @@ public partial class MainWindow
             return;
         }
         Say(r.File.Name, "Ink", 14, true);
-        if (r.Remote != null) Say("On drive   " + r.Local + "      ·      Latest   " + r.Latest, r.InkKey, 14, true);
+        if (r.Remote != null || r.File.VersionLabel != "") Say("On drive   " + r.Local +
+            (r.Remote == null ? "" : "      ·      Latest   " + r.Latest), r.InkKey, 14, true);
         string note = r.State switch
         {
+            _ when r.Pinned => r.Tip,
             Mode.Manual => "",
             Mode.Update when r.Remote is { Windows: not null, Url: "" } => r.Tip,
             Mode.Update => r.Remote is { SingleOnly: true } single ? single.Note : "",
@@ -313,6 +319,15 @@ public partial class MainWindow
         else Say(note, r.Review || r.Remote?.SingleOnly == true ? "WarnInk" : "ValueInk", 13);
         var details = More("File and source details");
         Field("Location", r.File.FullName, details);
+        if (r.Product.Id != "other")
+        {
+            var siblings = items.Where(i => i != r && !i.File.Trashed && i.Product.Id == r.Product.Id &&
+                (i.Product.Icon != "windows" || i.Detail == r.Detail)).ToArray();
+            if (siblings.Length > 0) Say("Other copies on this drive", "Muted", 12, true, details);
+            foreach (var other in siblings)
+                Link((other.Pinned ? "Pinned   ·   " : "") + other.Local + "   ·   " + other.File.Name,
+                    () => Details(other), details).ToolTip = other.File.FullName;
+        }
         if (r.Remote is { } remote)
         {
             if (remote.Available) ReleaseFields(remote, details);
@@ -334,12 +349,15 @@ public partial class MainWindow
                 () => ChooseMemTest(r.File.DirectoryName, r.Product.Id == "mem"));
         var tools = new WrapPanel();
         Body.Children.Add(tools);
+        Link("Edit image…", () => EditImage(r), tools);
         Link("Show in Explorer  ↗", () => Explorer(r.File.FullName, true), tools);
         Link(r.CanVerify ? "Verify checksum" : "Calculate SHA-256", () => { Dismiss(); _ = Verify(r); }, tools);
         if (r.Product.Check && checks == null) Link("Recheck", () => { Dismiss(); _ = CheckRows([r]); }, tools);
         ActionButton("Delete…", () => ConfirmRemove([r]), "Plain").Tone("ErrorInk");
-        ActionButton("Replace from file…", () => Pick(r), r.CanInstall ? "" : "Primary");
+        if (r.Pinned) ActionButton("Unpin version", () => TogglePin(r));
+        else ActionButton("Replace from file…", () => Pick(r), r.CanInstall ? "" : "Primary");
         if (r.CanInstall) ActionButton("Review update", () => ReviewUpdates([r]), "Primary");
+        else if (r.CanAddVersion) ActionButton("Add alongside…", () => ReviewUpdates([r], true), "Primary");
     }
 
     void ConfirmRemove(List<Row> rows)
@@ -396,15 +414,19 @@ public partial class MainWindow
         else ReviewUpdates(BulkRows());
     }
 
-    void ReviewUpdates(List<Row> proposed)
+    void ReviewUpdates(List<Row> proposed, bool alongside = false)
     {
         if (Working || library == null || proposed.Count == 0) return;
-        var rows = proposed.Where(r => r.CanInstall && r.Remote?.Available == true && (proposed.Count == 1 || r.Bulk)).ToList();
+        if (proposed.Count == 1 && proposed[0].Pinned) alongside = true;
+        if (alongside && proposed.Count != 1) return;
+        var rows = proposed.Where(r => alongside ? r.CanAddVersion :
+            r.CanInstall && r.Remote?.Available == true && (proposed.Count == 1 || r.Bulk)).ToList();
         if (rows.Count == 0) return;
-        if (rows.Count == 1 && rows[0].Remote!.Windows != null) { ReviewWindows(rows[0]); return; }
+        if (rows.Count == 1 && rows[0].Remote!.Windows != null) { ReviewWindows(rows[0], alongside); return; }
         bool many = rows.Count > 1;
         bool windows = rows.Any(r => r.Remote!.Windows != null);
-        ShowDialog(many ? "Choose updates" : "Review update", many ? 650 : 565);
+        ShowDialog(many ? "Choose updates" : alongside ? "Add another version" : "Review update", many ? 650 : 565);
+        ComboBox? target = null;
         CheckBox? confirm=null;
         var reviewed=rows[0].Remote;
         var selected = new List<(Row row, CheckBox pick)>();
@@ -413,8 +435,11 @@ public partial class MainWindow
         {
             var r = rows[0]; var release = r.Remote!;
             Say(r.Title + "   ·   " + r.Detail, "Ink", 15, true);
-            Say(r.Local + "  →  " + r.Latest + "    ·    " + new Uri(release.Url).Host, "ValueInk", 14);
-            if (r.File.ManualMatch)
+            Say((alongside ? "Keep " + r.Local + "   ·   Add " + r.Latest : r.Local + "  →  " + r.Latest) +
+                "    ·    " + new Uri(release.Url).Host, "ValueInk", 14);
+            if (alongside) target = VersionFolder(r);
+            else Link("Keep both versions…", () => ReviewUpdates([r], true));
+            if (r.File.ManualMatch && !alongside)
                 Say("Check the edition before replacing " + r.File.Name + ". The installed version could be newer.", "WarnInk", 13);
             else if (r.Local == r.Latest || r.State is Mode.Different or Mode.Compare)
                 Say(r.File.Name, "Muted", 13);
@@ -512,8 +537,9 @@ public partial class MainWindow
         Body.Children.Add(summary);
         var applySettings = TransferSettings(confirm==null && rows.Any(r => r.Remote!.Windows == null),
             rows.Any(r => r.Remote?.Package != null), windows);
-        var keep = Option("Keep previous " + (many ? "images" : "image") + " in Trash", !many);
-        bool Protected(Row row) => row.Product.Feed=="unraid" && row.Remote!.AsVhd;
+        var keep = alongside ? new CheckBox { IsChecked = true } :
+            Option("Keep previous " + (many ? "images" : "image") + " in Trash", !many);
+        bool Protected(Row row) => !alongside && row.Product.Feed=="unraid" && row.Remote!.AsVhd;
         if (!many && Protected(rows[0])) keep.IsEnabled=false;
         var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0), FontSize = 13 }.Tone("WarnInk");
         Body.Children.Add(warning);
@@ -526,7 +552,8 @@ public partial class MainWindow
             var links=chosen.Where(row=>windowsSources.GetValueOrDefault(row)?.Url!=null)
                 .ToDictionary(row=>row,row=>windowsSources[row].Url!);
             _ = Install(chosen.Select(row => ((Row?)row,
-                row.Remote! with { Accepted=confirm?.IsChecked==true })).ToList(), keep.IsChecked == true, pc, windowsLinks:links);
+                row.Remote! with { Accepted=confirm?.IsChecked==true })).ToList(), keep.IsChecked == true, pc,
+                target?.SelectedItem as string, windowsLinks:links, alongside:alongside);
         }
         var pcOnly = ActionButton("Download to PC only", () => Run(true));
         pcOnly.ToolTip = "Save images in " + library.DownloadFolder + ". Only the download check applies. No changes to the drive.";
@@ -538,7 +565,7 @@ public partial class MainWindow
             int count = choices.Count;
             ok.IsEnabled = pcOnly.IsEnabled = count > 0 && (confirm==null || confirm.IsChecked==true) &&
                 choices.All(x=>windowsSources.GetValueOrDefault(x.row)?.Ready!=false);
-            ok.Content = many ? $"Update {count}" : "Update drive";
+            ok.Content = many ? $"Update {count}" : alongside ? "Add alongside" : "Update drive";
             long total = 0, extra = 0, required = 0;
             int known = 0;
             bool expandedUnknown=false;
@@ -565,6 +592,13 @@ public partial class MainWindow
                 ok.IsEnabled = false;
                 return;
             }
+            if (target != null && VersionConflict(target, reviewed!) is { } issue)
+            {
+                ok.IsEnabled = false;
+                warning.Text = issue;
+                warning.Visibility = Visibility.Visible;
+                return;
+            }
             int protectedDisks=choices.Count(x=>Protected(x.row));
             bool remove = count > protectedDisks && keep.IsChecked != true;
             warning.Text = protectedDisks > 0
@@ -576,6 +610,7 @@ public partial class MainWindow
         foreach (var (_, box) in selected) { box.Checked += (_, _) => Update(); box.Unchecked += (_, _) => Update(); }
         foreach(var picker in windowsSources.Values) picker.Changed+=Update;
         keep.Click += (_, _) => Update();
+        if (target != null) target.SelectionChanged += (_, _) => Update();
         if (confirm!=null) { confirm.Checked+=(_,_)=>Update(); confirm.Unchecked+=(_,_)=>Update(); }
         foreach (var r in rows) if (r.Remote?.Size is long bytes) volumes[r.Remote.Url] = bytes;
         Update();
@@ -640,7 +675,7 @@ public partial class MainWindow
         ShowDialog(convertible ? "Add a local disk archive" : row == null ? "Add local image" : "Replace from file", 565);
         if (row != null) Field("Current file", row.File.FullName);
         Say((row == null ? "" : "Replace with   ") + info.Name + "    ·    " + Library.Format(info.Length), "Ink", 14, true);
-        var match = info.Extension.Equals(".iso", StringComparison.OrdinalIgnoreCase) ? new ImportMatch(info) : null;
+        var match = ImportMatch.Supported(info.Name) ? new ImportMatch(info) : null;
         if (match != null) Body.Children.Add(match);
         CheckBox? convert=convertible ? Option("Extract and create a fixed VHD for iODD",true) : null;
         if (convertible) Say("Converts on this PC and keeps the archive.","Muted",13);
@@ -665,20 +700,34 @@ public partial class MainWindow
                 Margin = new Thickness(0,0,0,9) }.Tone("WarnInk");
             Body.Children.Add(editionWarning);
         }
-        var checks = More("File details and optional checksum", out var section);
+        var checks = More(convertible ? "File details and optional checksum" : "File details, version and checksum", out var section);
         Field("Source file", path, checks);
         string label = convertible ? "Original archive SHA-256 or SHA-512" : "Expected SHA-256 or SHA-512";
         Say(label, "Muted", 12, true, checks);
         var digest = new TextBox { FontSize = 13, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(7), MinHeight = 34, MaxHeight = 75, Margin = new Thickness(0, -2, 0, 10) };
         System.Windows.Automation.AutomationProperties.SetName(digest, label);
         checks.Children.Add(digest);
-        string originalLabel = (string)section.Header;
-        digest.TextChanged += (_, _) =>
+        TextBox? version = null;
+        CheckBox? pin = null;
+        if (!convertible)
         {
-            string title = string.IsNullOrWhiteSpace(digest.Text) ? originalLabel : "File details · Checksum will be verified";
+            var options = new StackPanel();
+            (version, pin) = VersionOptions(options, ImageSettings.Default);
+            checks.Children.Add(options);
+        }
+        string originalLabel = (string)section.Header;
+        void UpdateHeader()
+        {
+            string summary = (pin?.IsChecked == true ? " · Pinned" : "") +
+                (!string.IsNullOrWhiteSpace(version?.Text) ? " · Custom label" : "") +
+                (!string.IsNullOrWhiteSpace(digest.Text) ? " · Checksum will be verified" : "");
+            string title = summary == "" ? originalLabel : "File details" + summary;
             section.Header = title;
             System.Windows.Automation.AutomationProperties.SetName(section, title);
-        };
+        }
+        digest.TextChanged += (_, _) => UpdateHeader();
+        if (version != null) version.TextChanged += (_, _) => UpdateHeader();
+        if (pin != null) { pin.Checked += (_, _) => UpdateHeader(); pin.Unchecked += (_, _) => UpdateHeader(); }
         var suggested = row?.Remote is { Available: true } remote && remote.Name.Equals(info.Name, StringComparison.OrdinalIgnoreCase)
             ? remote.Hash : "";
         digest.Text = suggested;
@@ -707,7 +756,7 @@ public partial class MainWindow
                 bool save = keep?.IsChecked == true;
                 applySettings();
                 Dismiss();
-                _ = CopyLocal(row, path, folder, expected, save, create, match?.Choice);
+                _ = CopyLocal(row, path, folder, expected, save, create, new(match?.Choice, pin?.IsChecked == true, version?.Text ?? ""));
             }
             catch (Exception e) { warning.Text = e.Message; warning.Visibility = Visibility.Visible; }
         }, "Primary", false);

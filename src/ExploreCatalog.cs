@@ -189,6 +189,7 @@ internal static class ExploreCatalog
     static readonly Dictionary<string,Product> Products = Entries.SelectMany(e => e.Editions).ToDictionary(p => p.Id);
     internal static Product? IsoEdition(string id) =>
         Products.TryGetValue(id, out var product) && !ExploreEntry.FixedVhd(product) ? product : null;
+    internal static Product? ImageEdition(string id) => Products.GetValueOrDefault(id);
     public static bool Supports(Product product) => Products.GetValueOrDefault(product.Id) == product;
     public static bool CanAdd(Release release) => release.ExploreId is { } id &&
         Products.TryGetValue(id, out var product) && product.Matcher.IsMatch(release.Name) &&

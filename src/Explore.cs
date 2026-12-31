@@ -142,7 +142,8 @@ public partial class MainWindow
     {
         view="all";
         ResetFilters();
-        Search.Text=row.File.Name;
+        Search.Text=items.Any(i=>i!=row && !i.File.Trashed && i.Product.Id==row.Product.Id)
+            ? row.Title+" "+row.Product.Edition : row.File.Name;
         Refresh(true);
     }
 
@@ -170,7 +171,8 @@ public partial class MainWindow
         ComboBox? format=entry.Archive ? ExplorePicker("Save as",
             ["Fixed VHD · iODD virtual USB",product.Feed switch { "steamdeck"=>"Original archive · IMG.BZ2",
                 "unraid"=>"Original archive · IMG.ZIP", _=>"Original archive · BIN.ZIP" }],vhd ? 0 : 1) : null;
-        var existing=owned[product.Id].FirstOrDefault(i=>!entry.Archive || DiskImage.IsVhd(i.File.Name)==vhd);
+        var copies=owned[product.Id].Where(i=>!entry.Archive || DiskImage.IsVhd(i.File.Name)==vhd).ToArray();
+        var existing=copies.FirstOrDefault();
         if(entry.Archive && vhd && existing==null && owned[product.Id].FirstOrDefault(i=>DiskImage.IsSource(i.File.Name)) is { } saved)
             Link("Convert the archive on this drive instead…",()=>ReviewFile(null,saved.File.FullName));
         ComboBox? target=null;
@@ -178,14 +180,12 @@ public partial class MainWindow
         {
             var folders=inventory.Folders.Order(StringComparer.OrdinalIgnoreCase).ToArray();
             string defaultFolder=entry.Category=="Recovery" ? "Utilities" : "Linux";
-            folder ??= folders.FirstOrDefault(d=>Path.GetFileName(d).Equals(defaultFolder,StringComparison.OrdinalIgnoreCase)) ?? lib.Root;
-            if(existing==null)
-            {
-                target=ExplorePicker("Destination folder",folders,Array.IndexOf(folders,folder));
-                target.ToolTip=target.SelectedItem;
-                target.SelectionChanged+=(_,_)=>target.ToolTip=target.SelectedItem;
-            }
-            else Say("Already on the drive in " + existing.File.DirectoryName, "GoodInk", 13);
+            folder ??= existing?.File.DirectoryName ?? folders.FirstOrDefault(d=>Path.GetFileName(d).Equals(defaultFolder,StringComparison.OrdinalIgnoreCase)) ?? lib.Root;
+            if (existing != null) Say(copies.Length == 1 ? "On drive   ·   " + existing.Local +
+                (existing.Pinned ? "   ·   Pinned" : "") : $"{copies.Length} copies on drive", "GoodInk", 13);
+            target=ExplorePicker("Destination folder",folders,Array.IndexOf(folders,folder));
+            target.ToolTip=target.SelectedItem;
+            target.SelectionChanged+=(_,_)=>target.ToolTip=target.SelectedItem;
         }
         string? SelectedFolder()=>target?.SelectedItem as string ?? folder;
         if (picker != null) picker.SelectionChanged += (_,_) =>
@@ -236,7 +236,7 @@ public partial class MainWindow
             Say(build+"   ·   "+size+(release.AsVhd ? " download" : "")+"   ·   "+host,"Ink",14,true);
             var details=More("Download details");
             Say(entry.Summary, "ValueInk", 13, inPanel: details);
-            if (existing!=null) Field("On drive", existing.File.FullName, details);
+            if (existing!=null) Field("On drive", string.Join("\n", copies.Select(i=>i.File.FullName)), details);
             ReleaseFields(release, details);
             Publisher(details);
             if (entry.Archive) ArchiveNotice(release);
@@ -245,7 +245,6 @@ public partial class MainWindow
             else if(release.AsVhd && File.Exists(lib.PcFile(release with { AsVhd=false })))
                 Say("Converts the saved archive on this PC and keeps the original.","GoodInk",13);
             if (cached) Link("Open PC downloads  ↗",()=>OpenDownloads(lib.DownloadFolder), existing != null ? null : details);
-            if (existing!=null && cached) return;
             var confirm=release.Review is { } source ? ConfirmSource(release,source) : null;
             if (confirm==null && (release.SingleOnly || product.Feed=="unraid")) Say(release.Note,"WarnInk",13);
             var apply=TransferSettings(confirm==null);
@@ -259,13 +258,12 @@ public partial class MainWindow
                 apply();
                 _=Install([(null,release with { Accepted=confirm?.IsChecked==true })],true,pcOnly,SelectedFolder());
             }
-            var pc=cached ? null : ActionButton("Download to PC only",()=>StartDownload(true),existing!=null ? "Primary" : "");
-            var add=existing!=null ? null : ActionButton("Add to drive",()=>StartDownload(false),"Primary");
+            var pc=cached ? null : ActionButton("Download to PC only",()=>StartDownload(true));
+            var add=ActionButton(existing==null ? "Add to drive" : "Add alongside",()=>StartDownload(false),"Primary");
             void ValidateTarget()
             {
                 bool accepted=confirm==null || confirm.IsChecked==true;
                 if(pc!=null) pc.IsEnabled=accepted;
-                if(add==null) return;
                 add.IsEnabled=false;
                 try
                 {
@@ -276,7 +274,12 @@ public partial class MainWindow
                     add.IsEnabled=accepted;
                 }
                 catch(Exception e) when(e is IOException or UnauthorizedAccessException)
-                { notice.Text=e.Message; notice.Visibility=Visibility.Visible; }
+                {
+                    notice.Text=existing != null && SelectedFolder() is { } path &&
+                        copies.Any(i=>i.File.FullName.Equals(Path.Combine(path,release.TargetName), StringComparison.OrdinalIgnoreCase))
+                        ? "This filename is already here. Choose another folder to keep both copies." : e.Message;
+                    notice.Visibility=Visibility.Visible;
+                }
             }
             if (confirm!=null)
             {

@@ -161,6 +161,7 @@ partial class Tests
             await ExerciseWindows(path);
             await ExerciseExplore(path);
             await ExerciseMatches(path);
+            await ExerciseVersions(path);
             Console.WriteLine(pass + " tests passed");
         }
         finally

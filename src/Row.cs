@@ -9,9 +9,20 @@ public enum Mode { Pending, Update, Review, Different, Compare, Current, Site, A
 public sealed class Row : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
-    public DiskFile File { get; }
+    public DiskFile File { get; private set; }
+    internal Row Edited(DiskFile file)
+    {
+        // A pin or label does not invalidate a checksum or an in-flight lookup.
+        // A change of edition must start with a completely fresh release.
+        if (file.Product.Id != Product.Id || file.ManualMatch != File.ManualMatch) return new Row(file);
+        File = file;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+        return this;
+    }
     public Product Product => File.Product;
-    public string Local => File.ManualMatch ? State == Mode.Current ? Latest : "Unknown" :
+    public bool Pinned => File.Pinned && !File.Trashed;
+    public string Local => File.VersionLabel != "" ? File.VersionLabel :
+        File.ManualMatch ? State == Mode.Current ? Latest : "Unknown" :
         File.BazziteBuild?.ToString("yyyy-MM-dd") ?? Catalog.Pretty(Product, File.Version);
     public string Title => File.Partial ? "Unfinished transfer" : Product.Title;
     public string Detail { get; }
@@ -32,16 +43,17 @@ public sealed class Row : INotifyPropertyChanged
     public Mode State { get; private set; }
     public string? Error { get; private set; }
     public string? LastDigest { get; set; }
-    public bool IsUpdate => State is Mode.Update or Mode.Different || (State == Mode.Review && Remote?.Available == true);
+    public bool IsUpdate => !Pinned && (State is Mode.Update or Mode.Different || State == Mode.Review && Remote?.Available == true);
     // A Windows release can be available for manual import with no direct URL.
-    public bool Bulk => State == Mode.Update && Remote is { Available: true, SingleOnly: false, Url.Length: > 0 };
+    public bool Bulk => !Pinned && State == Mode.Update && Remote is { Available: true, SingleOnly: false, Url.Length: > 0 };
     public bool WindowsUpdate => Remote?.Windows != null && IsUpdate;
-    public bool CanInstall => IsUpdate || State == Mode.Compare;
-    public bool Review => State is Mode.Review or Mode.Compare or Mode.Error or Mode.Different;
+    public bool CanInstall => !Pinned && (IsUpdate || State == Mode.Compare);
+    public bool CanAddVersion => Remote?.Available == true && State is (Mode.Update or Mode.Different or Mode.Review or Mode.Compare);
+    public bool Review => !Pinned && State is (Mode.Review or Mode.Compare or Mode.Error or Mode.Different);
     public bool CanVerify => Remote is { Available: true, Package: null, Review: null, AsVhd:false } &&
         (Remote.Windows != null ? File.Name.Equals(Remote.Name, StringComparison.OrdinalIgnoreCase) :
             File.ManualMatch || Product.CompareContent || File.Version == Remote.Version);
-    public string Status => State switch
+    public string Status => Pinned ? "Pinned" : State switch
     {
         Mode.Pending => "Checking",
         Mode.Update => "Update",
@@ -58,10 +70,10 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Partial => "Discard",
         _ => "Manual"
     };
-    public string Tip => State switch
+    public string Tip => Pinned && State != Mode.Error ? "Pinned. DiscShelf checks for new releases but keeps this copy until you unpin it." : State switch
     {
         Mode.Pending => "Contacting the publisher…",
-        Mode.Present => "The newer Windows ISO is already in this folder. This earlier copy was kept. You can move it to Trash if you no longer need it.",
+        Mode.Present => "The latest image is already in this folder. This earlier copy was kept.",
         Mode.Update when Remote is { Windows: not null, Url: "" } =>
             "No direct mirror matched this ISO. Open the update separately to choose a file or a link.",
         Mode.Update => "Review and update to " + Latest + ". " + Remote?.Note,
@@ -74,7 +86,7 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Current when LastDigest != null => "Verified against the published checksum.",
         Mode.Current when Remote?.BazziteBuild!=null => "The embedded build date and size match. Compare SHA-256 to verify the whole ISO.",
         Mode.Current => "The filename matches the latest version. Open details to verify the file.",
-        Mode.Review when File.ManualMatch => "You chose this edition. The local version is unknown. Review the release before replacing this ISO.",
+        Mode.Review when File.ManualMatch => "You chose this edition. Review the release before replacing this image.",
         Mode.Different => "The file differs from the published image. Review before replacing.",
         Mode.Compare when Product.Bazzite => "Could not compare both ISO build dates. Compare the published SHA-256 before replacing this image.",
         Mode.Review or Mode.Site or Mode.Compare => Remote?.Note ?? "Check the publisher’s site.",
@@ -84,7 +96,7 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Partial => "Remove an unfinished transfer.",
         _ => "Choose a file to replace this image. " + (Product.Site != "" ? "Open the publisher’s site in image details." : "")
     };
-    public string InkKey => State switch
+    public string InkKey => Pinned ? "InfoInk" : State switch
     {
         Mode.Update or Mode.Trashed => "InfoInk",
         Mode.Current => "GoodInk",
@@ -93,7 +105,7 @@ public sealed class Row : INotifyPropertyChanged
         _ => "NeutralInk"
     };
     public SolidColorBrush Ink => Palette.Get(InkKey);
-    public SolidColorBrush Surface => Palette.Get(State switch
+    public SolidColorBrush Surface => Palette.Get(Pinned ? "InfoBg" : State switch
     {
         Mode.Update or Mode.Trashed => "InfoBg",
         Mode.Current => "GoodBg",
@@ -101,7 +113,7 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Error or Mode.Partial => "ErrorBg",
         _ => "NeutralBg"
     });
-    public string StatusGlyph => State switch
+    public string StatusGlyph => Pinned ? "\uE718" : State switch
     {
         Mode.Update => "\uE896",
         Mode.Current => "\uE73E",
@@ -161,7 +173,7 @@ public sealed class Row : INotifyPropertyChanged
 
     public void MarkPresent(bool present)
     {
-        if (present && State is Mode.Update or Mode.Review && Remote?.Windows != null)
+        if (present && CanAddVersion)
         {
             State = Mode.Present;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
@@ -211,7 +223,7 @@ public sealed class Row : INotifyPropertyChanged
         Symbol = logo?.Shape;
         Picture = logo?.Picture;
         if (logo == null)
-            Monogram = f.Partial ? "…" : p.Id == "other" ? "ISO" : Title[..1];
+            Monogram = f.Partial ? "…" : p.Id == "other" ? (DiskImage.IsVhd(f.Name) ? "VHD" : "ISO") : Title[..1];
         var brand = "#" + (p.Icon switch
         {
             "almalinux" => "303B56",

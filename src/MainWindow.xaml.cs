@@ -198,7 +198,8 @@ public partial class MainWindow : Window
             {
                 checks = null;
                 if (rows.Length > 1 || lastCheck == "") lastCheck = DateTime.Now.ToShortTimeString();
-                Controls(); Refresh(checksOnly: true); Ready();
+                // An edit can add a newly matched row during a background pass.
+                Controls(); Refresh(checksOnly: true); CheckPending();
             }
         }
     }
@@ -290,15 +291,14 @@ public partial class MainWindow : Window
     void Refresh(bool top = false, bool checksOnly = false)
     {
         if (silent) return;
-        // Multiple monthly refreshes can resolve to one file in one folder.
-        // Re-evaluate after installs, deletions, restores and release checks.
-        var windows = items.Where(r => !r.File.Trashed && r.Product.Icon == "windows").ToList();
-        var existing = windows.Where(r => r.State == Mode.Current).Select(r => r.File.FullName)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var row in windows)
-            row.MarkPresent(row.Remote is { Available: true, Windows: not null } target &&
-                !row.File.Name.Equals(target.Name, StringComparison.OrdinalIgnoreCase) &&
-                existing.Contains(Path.Combine(row.File.DirectoryName, target.Name)));
+        // Multiple versions can resolve to the same publisher file. Re-evaluate
+        // after installs, deletions, restores and release checks.
+        var existing = items.Where(r => r.State == Mode.Current)
+            .ToDictionary(r => r.File.FullName, StringComparer.OrdinalIgnoreCase);
+        foreach (var row in items)
+            row.MarkPresent(row.Remote is { Available: true } target &&
+                existing.TryGetValue(Path.Combine(row.File.DirectoryName, target.TargetName), out var current) &&
+                current != row && current.Product.Id == row.Product.Id);
         bool trash = view == "trash", explore = view=="explore";
         foreach (var (key, (b, t)) in navigation)
         {
@@ -333,7 +333,8 @@ public partial class MainWindow : Window
         Add.Visibility = Visible(!trash);
         string q = Search.Text.Trim();
         var matches = items.Where(i => InView(i, view) && (filter == "All statuses" || filter == i.Status) &&
-            (q.Length == 0 || $"{i.Title} {i.Detail} {i.File.Name} {i.File.Folder} {i.Local} {i.Latest}".Contains(q, StringComparison.CurrentCultureIgnoreCase))).ToList();
+            (q.Length == 0 || $"{i.Title} {i.Detail} {i.File.Name} {i.File.Folder} {i.Local} {i.Latest}".Contains(q, StringComparison.CurrentCultureIgnoreCase) ||
+                $"{i.Title} {i.Product.Edition}".Equals(q, StringComparison.CurrentCultureIgnoreCase))).ToList();
         matches.Sort((a, b) =>
         {
             int value = order switch
@@ -383,7 +384,8 @@ public partial class MainWindow : Window
             ("No disk images found", "Add a local image, browse Explore or choose a different folder.", "Add local image");
         EmptyAction.Visibility = Visible(EmptyAction.Content.ToString() != "");
     }
-    static readonly IComparer<string> VersionOrder = Comparer<string>.Create(Catalog.Compare);
+    static readonly IComparer<string> VersionOrder = Comparer<string>.Create((a,b) =>
+        a == b ? 0 : Catalog.Compare(a,b));
     List<Row> BulkRows()
     {
         var existing = items.Where(i => !i.File.Trashed).Select(i => i.File.FullName).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -391,11 +393,11 @@ public partial class MainWindow : Window
         foreach (var group in visible.Where(i => i.Bulk).GroupBy(
             i => Path.Combine(i.File.DirectoryName, i.Remote!.TargetName), StringComparer.OrdinalIgnoreCase))
         {
-            var first = group.First();
-            if (first.Remote!.Windows == null) { result.Add(first); continue; }
-            // Never replace an existing target, even if it failed its size check.
-            // Pick the newest visible source independently of the table's sort order.
-            if (!existing.Contains(group.Key))
+            // Fixed-name releases such as Bazzite can update their own file.
+            // Otherwise take the newest eligible version, independent of table sort.
+            var same = group.FirstOrDefault(i => i.File.FullName.Equals(group.Key, StringComparison.OrdinalIgnoreCase));
+            if (same != null) result.Add(same);
+            else if (!existing.Contains(group.Key))
                 result.Add(group.OrderByDescending(i => i.File.Version, VersionOrder)
                     .ThenBy(i => i.File.Name, StringComparer.OrdinalIgnoreCase).First());
         }

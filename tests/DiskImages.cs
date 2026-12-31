@@ -61,6 +61,25 @@ partial class Tests
             File.ReadAllText(cached+".sha256")==Hash(File.ReadAllBytes(cached)) && lib.Scan().Images.Count==0 &&
             !File.Exists(lib.PcFile(fyde with {AsVhd=false})),"PC-only conversion retains just the VHD and its local checksum");
         var backup=File.ReadAllBytes(cached);
+        {
+            var storage=Directory.CreateDirectory(Path.Combine(root,"EditVHD")).FullName;
+            var edits=new Library(storage,()=>"EditVHD");
+            var renamed=Path.Combine(storage,"recovery.vhd");
+            File.WriteAllBytes(renamed,backup);
+            var diskFile=edits.Scan().Images.Single();
+            var choice=new ImageSettings(ExploreCatalog.ImageEdition("fyde-iris"),true,"23.2");
+            edits.SaveSettings(diskFile,choice);
+            var fixedDisk=edits.Scan().Images.Single();
+            Assert(fixedDisk.Settings==choice && fixedDisk.Product.Id=="fyde-iris" && fixedDisk.Version=="" &&
+                fixedDisk.Modified==diskFile.Modified && File.ReadAllBytes(renamed).SequenceEqual(backup),
+                "Match and pin a fixed VHD without rewriting the disk");
+            await Fails(()=>{edits.SaveSettings(fixedDisk,new(ExploreCatalog.IsoEdition("ubuntu")));return Task.CompletedTask;},
+                "Refuse ISO editions for a fixed VHD");
+            edits.SaveSettings(fixedDisk,ImageSettings.Default);
+            File.WriteAllBytes(renamed,new byte[1024]);
+            await Fails(()=>{edits.SaveSettings(edits.Scan().Images.Single(),choice);return Task.CompletedTask;},
+                "Check the disk layout before assigning a fixed VHD edition");
+        }
         using(var damage=File.OpenWrite(cached)){damage.Position=12000; damage.WriteByte((byte)(backup[12000]^1));}
         await Fails(()=>lib.InstallRelease(disk,null,fyde,true,sink,ct),"Reject a damaged cached VHD before a drive write");
         File.WriteAllBytes(cached,backup);

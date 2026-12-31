@@ -1,4 +1,4 @@
-# DiscShelf 1.8.0
+# DiscShelf 1.9.0
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -77,6 +77,20 @@ DiscShelf keeps the original filename and saves a manual choice in the adjacent 
 
 A manual match leaves the installed version **Unknown**. DiscShelf checks the selected edition using Explore’s default release branch and puts it under **Needs review**. Use **Verify checksum** when available to compare the ISO with the published build. These copies stay out of **Update all** until you replace them with a recognized release.
 
+### Edit or pin an existing image
+
+Open the image and choose **Edit image…**, or use its **…** menu. Select the matching distro and edition, then choose **Save changes**. **Reset** restores filename detection. The editor offers ISO editions for ISOs and fixed VHD editions for VHDs. It checks the disk layout before applying a new VHD match. Other formats support labels and pins.
+
+**Version label** is optional and searchable. It does not affect the publisher lookup or serve as evidence of the installed version. **Pin this version** keeps just this file out of updates and prevents replacement until you unpin it. You can still check the latest release, verify the image or deliberately move it to Trash. Use **… → Pin version** or **Unpin version** for a quick change. When adding a new ISO or VHD, the same settings are under **File details, version and checksum**.
+
+DiscShelf saves these settings in the adjacent `.DiscShelf` folder. Editing keeps the original image, path and modification time intact. Pinning and changing a label preserve the last release check. A different edition starts a fresh check.
+
+### Keep multiple versions
+
+- To keep your existing copy and get the latest release, choose **Keep both versions…** on an individual update, or **Add alongside** from Explore. A pinned image offers **Add alongside…** in its details when an update is available.
+- For an older release you already have, use **Add local image**. Explore still offers the current publisher release. Different filenames can share a folder. When the publisher reuses a filename, choose a different folder.
+- **Show in library** shows all copies of the selected edition. Expand **File and source details** to switch between them. If several visible versions would update to one destination, **Update all** picks the newest eligible unpinned copy. When the latest version is already there, the others are kept. Pin any version you want protected even if the newer copy moves.
+
 ## Windows installation media
 
 **Check for updates** compares both the feature version and the monthly ISO refresh where the filename provides one. For example, two Windows 11 25H2 images released in March and November have different dates. The local file’s modification date never determines which release is newer.
@@ -128,7 +142,8 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 | Status | What you can do |
 | --- | --- |
 | Update | Review a newer matching release and its source. Direct Windows downloads can join a batch. |
-| On drive | The new Windows ISO is already in the folder. This earlier image was kept. |
+| Pinned | New releases are still checked. Unpin the file to replace it or add the latest alongside it. |
+| On drive | The current release is already in the folder. This earlier image was kept. |
 | Current | The version or build matches the release. Open the row to compare checksums when a reference is available. |
 | Review | Check a possible edition transition, a download needing approval or a release that needs a local replacement. |
 | Catalog build | PikaOS live release data was unavailable. Check the publisher for newer builds. |
@@ -144,7 +159,7 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 
 **Update drive** downloads on the PC first, then copies to the destination. Allow space on the PC for at least one full image. DiscShelf reuses matching downloads from earlier transfers. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
 
-Expand **Download details** in Explore to inspect filenames, checksums and the publisher’s site. When adding a local image, open **File details and optional checksum** to check its full path or enter a SHA-256 or SHA-512 value.
+Expand **Download details** in Explore to inspect filenames, checksums and the publisher’s site. When adding a local image, expand **File details** to check its full path or enter a SHA-256 or SHA-512 value.
 
 ### Transfer reports
 

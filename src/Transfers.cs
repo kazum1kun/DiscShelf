@@ -133,10 +133,10 @@ public partial class MainWindow
         Field("Local " + release.Algorithm, digest!, details);
         Field((release.Windows == null ? "Published " : "Indexed ") + release.Algorithm, release.Hash, details);
         ActionButton("Close", () => { }, equal ? "Primary" : "");
-        if (!equal) ActionButton("Review update", () => ReviewUpdates([row]), "Primary");
+        if (!equal) ActionButton(row.Pinned ? "Add alongside…" : "Review update", () => ReviewUpdates([row]), "Primary");
     }
 
-    async Task CopyLocal(Row? row, string path, string folder, string expected, bool keep, bool convert=false, Product? choice=null)
+    async Task CopyLocal(Row? row, string path, string folder, string expected, bool keep, bool convert, ImageSettings settings)
     {
         if (Working || library == null) return;
         var lib = library;
@@ -147,7 +147,7 @@ public partial class MainWindow
         try
         {
             result = await Task.Run(() => convert ? lib.ConvertArchive(path,folder,expected,progress,op.Token)
-                : lib.Import(path, folder, row?.File, expected, keep, progress, op.Token, choice));
+                : lib.ImportLocal(path, folder, row?.File, expected, keep, progress, op.Token, settings));
         }
         catch (OperationCanceledException) { error = "Copy canceled before installation."; }
         catch (Exception ex) { error = ex.Message; }
@@ -209,7 +209,7 @@ public partial class MainWindow
     }
 
     async Task Install(List<(Row? row, Release release)> queue, bool keep, bool pcOnly = false, string? newFolder = null,
-        IReadOnlyDictionary<Row,string>? windowsLinks = null, string? windowsFile = null)
+        IReadOnlyDictionary<Row,string>? windowsLinks = null, string? windowsFile = null, bool alongside = false)
     {
         if (Working || library == null || queue.Count == 0) return;
         var lib = library;
@@ -246,10 +246,11 @@ public partial class MainWindow
                         Note($"Saved on PC    ·    {completed.Count} of {queue.Count}");
                         continue;
                     }
-                    string folder = row?.File.DirectoryName ?? newFolder ?? throw new InvalidOperationException("Choose a destination folder.");
+                    string folder = (alongside ? newFolder : row?.File.DirectoryName ?? newFolder)
+                        ?? throw new InvalidOperationException("Choose a destination folder.");
                     var installed = singleWindows && windowsFile != null && row != null
-                        ? await Task.Run(() => lib.InstallWindowsFile(row.File, release, windowsFile, keep, progress, op.Token))
-                        : await Task.Run(() => lib.InstallRelease(folder, row?.File, download, keep, progress, op.Token));
+                        ? await Task.Run(() => lib.InstallWindowsFile(row.File, release, windowsFile, keep, progress, op.Token, alongside ? folder : null))
+                        : await Task.Run(() => lib.InstallRelease(folder, row?.File, download, keep, progress, op.Token, alongside));
                     completed.Add((release, installed.Path));
                     savedToTrash |= installed.TrashPath != null;
                     if (installed.Warning != null)
@@ -257,7 +258,7 @@ public partial class MainWindow
                         issues.Add((title, installed.Warning));
                         stopped = true; break;
                     }
-                    await ShowInstalled(lib, row, release with { Accepted=false }, installed);
+                    await ShowInstalled(lib, alongside ? null : row, release with { Accepted=false }, installed);
                     Note($"Installed    ·    {completed.Count} of {queue.Count}    ·    {title}");
                 }
                 catch (OperationCanceledException) when (op.IsCancellationRequested) { stopped = true; break; }
@@ -281,7 +282,7 @@ public partial class MainWindow
         finally { EndTransfer(); }
         if (!pcOnly) await RefreshAfterTransfer(lib);
         else if (interrupted.Length > 0) _ = CheckRows(interrupted);
-        bool newImage = queue.Count == 1 && queue[0].row == null && queue[0].release.ExploreId != null;
+        bool newImage = alongside && !pcOnly || queue.Count == 1 && queue[0].row == null && queue[0].release.ExploreId != null;
         ShowReport(queue.Count, completed, issues, options, lib.DownloadFolder, stopped, driveFault, pcOnly,
             savedToTrash, newImage ? newFolder : null);
     }

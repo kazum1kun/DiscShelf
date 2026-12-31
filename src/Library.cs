@@ -8,9 +8,13 @@ namespace DiscShelf;
 
 public sealed record DiskFile(string FullName, string Folder, string Name, long Length, DateTime Modified, bool Trashed = false, bool Partial = false)
 {
-    public Product Product { get; private init; } = Catalog.Identify(Name);
-    public bool ManualMatch { get; private init; }
-    internal DiskFile WithMatch(Product choice) => this with { Product = choice, ManualMatch = true, BazziteBuild = null };
+    readonly Product detected = Catalog.Identify(Name);
+    internal ImageSettings Settings { get; init; } = ImageSettings.Default;
+    public Product Product => Settings.Choice ?? detected;
+    public bool ManualMatch => Settings.Choice != null;
+    public bool Pinned => Settings.Pinned;
+    public string VersionLabel => Settings.VersionLabel;
+    internal DiskFile WithMatch(Product choice) => this with { Settings = Settings with { Choice = choice }, BazziteBuild = null };
     public string DirectoryName => Path.GetDirectoryName(FullName)!;
     public string Version => ManualMatch ? "" : Product.VersionOf(Name);
     public DateTimeOffset? BazziteBuild { get; init; }
@@ -18,9 +22,8 @@ public sealed record DiskFile(string FullName, string Folder, string Name, long 
     {
         var f = new FileInfo(path);
         var file = new DiskFile(f.FullName, folder, original ?? f.Name, f.Length, f.LastWriteTimeUtc, original != null, partial);
-        if (folder != "" && Library.ReadMatch(file) is { } choice)
-            return file.WithMatch(choice);
-        return original == null && file.Product.Bazzite && !f.Attributes.HasFlag(FileAttributes.ReparsePoint)
+        if (folder != "" && !partial) file = file with { Settings = Library.ReadSettings(file) };
+        return original == null && !file.ManualMatch && file.Product.Bazzite && !f.Attributes.HasFlag(FileAttributes.ReparsePoint)
             ? file with { BazziteBuild = BazziteIso.ReadLocal(f.FullName) } : file;
     }
     public void Check()
@@ -192,7 +195,7 @@ public sealed partial class Library
         return bin;
     }
     string ArchivePath(DiskFile old) => Path.Combine(Storage(old.DirectoryName), Guid.NewGuid().ToString("N") + "-" + old.Name + ".removed");
-    void CheckItem(DiskFile f, bool trash)
+    void CheckItem(DiskFile f, bool trash, bool metadataOnly = false)
     {
         Guard(f.DirectoryName);
         f.Check();
@@ -201,7 +204,7 @@ public sealed partial class Library
         if (trash != f.Trashed || isInBin != trash ||
             (trash && !(f.Partial ? Part.IsMatch(name) : Removed.Match(name).Groups[1].Value == f.Name && IsImage(f.Name))) ||
             (!trash && (name != f.Name || !IsImage(name)))) throw new IOException("Unexpected file location.");
-        if (File.GetAttributes(f.FullName).HasFlag(FileAttributes.ReadOnly))
+        if (!metadataOnly && File.GetAttributes(f.FullName).HasFlag(FileAttributes.ReadOnly))
             throw new IOException("The file is marked read-only. Clear that attribute to make changes.");
     }
     public void Trash(DiskFile f)
@@ -223,7 +226,7 @@ public sealed partial class Library
     {
         CheckItem(f, true);
         File.Delete(f.FullName);
-        if (f.ManualMatch) RemoveMatch(MatchPath(f.DirectoryName, f.Name, f.Length, f.Modified), f.Product);
+        if (f.Settings != ImageSettings.Default) RemoveMatch(MatchPath(f.DirectoryName, f.Name, f.Length, f.Modified), f.Settings);
     }
 
     public void CheckSpace(long bytes)
@@ -243,6 +246,8 @@ public sealed partial class Library
         if (old != null)
         {
             CheckItem(old, false);
+            CheckSettings(old);
+            if (old.Pinned) throw new IOException("Unpin this version before replacing it, or add the new version alongside it.");
             if (!Same(old.DirectoryName, folder) || !Same(Path.GetExtension(old.Name), Path.GetExtension(name)))
                 throw new IOException("Use the same folder and disk image format as the existing file.");
         }
@@ -253,18 +258,19 @@ public sealed partial class Library
 
     static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    public async Task<Installed> Import(string path, string folder, DiskFile? old, string? expected, bool keep, IProgress<Meter> progress, CancellationToken ct,
-        Product? choice = null)
+    public Task<Installed> Import(string path, string folder, DiskFile? old, string? expected, bool keep, IProgress<Meter> progress, CancellationToken ct,
+        Product? choice = null) => ImportLocal(path, folder, old, expected, keep, progress, ct, new(choice));
+
+    internal async Task<Installed> ImportLocal(string path, string folder, DiskFile? old, string? expected, bool keep, IProgress<Meter> progress,
+        CancellationToken ct, ImageSettings settings)
     {
         await Pause.WaitAsync(ct);
         string name = Path.GetFileName(path);
-        if (choice != null && (!Same(Path.GetExtension(name), ".iso") || ExploreCatalog.IsoEdition(choice.Id) != choice))
-            throw new InvalidDataException("Choose an ISO edition from Explore.");
-        if (choice != null && Catalog.Identify(name) == choice) choice = null;
+        settings = settings.ForFile(name);
         var dest = Destination(folder, name, old);
         if (Same(Path.GetFullPath(path), dest)) throw new IOException("That file is already in this folder.");
         await using var source = OpenRead(path);
-        return await Stage(source, source.Length, folder, name, old, expected, keep, progress, ct, choice);
+        return await Stage(source, source.Length, folder, name, old, expected, keep, progress, ct, settings);
     }
 
     static FileStream OpenRead(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 64, FileOptions.SequentialScan | FileOptions.Asynchronous);
@@ -315,8 +321,9 @@ public sealed partial class Library
     }
 
     async Task<Installed> Stage(Stream source, long length, string folder, string name, DiskFile? old, string? expected,
-        bool keep, IProgress<Meter> progress, CancellationToken ct, Product? choice = null)
+        bool keep, IProgress<Meter> progress, CancellationToken ct, ImageSettings? settings = null)
     {
+        settings ??= ImageSettings.Default;
         if (length is <= 0) throw new InvalidDataException("Empty file.");
         if (!string.IsNullOrWhiteSpace(expected) && !Regex.IsMatch(expected, @"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z"))
             throw new IOException("Enter a full SHA-256 or SHA-512 digest.");
@@ -357,6 +364,7 @@ public sealed partial class Library
                 CheckConnection();
                 output.Flush(true);
                 ValidateSignature(output, name);
+                if (settings.Choice != null && DiskImage.IsVhd(name)) DiskImage.CheckFixed(output);
                 if (verifyCopy)
                 {
                     output.Position = 0;
@@ -372,14 +380,13 @@ public sealed partial class Library
             var archive = old != null ? ArchivePath(old) : null;
             var staged = DiskFile.Read(temp);
             if (staged.Length != bytes) throw new IOException("The staged file changed. Please retry.");
-            if (old != null) CheckItem(old, false);
             // Never suspend between publishing the image and moving the old one.
             await Pause.WaitAsync(ct);
             CheckConnection();
-            if (Same(Path.GetExtension(name), ".iso"))
-                match = StageMatch(staged, name, old, choice);
+            match = StageMatch(staged, name, old, settings);
             ct.ThrowIfCancellationRequested();
             CheckConnection();
+            if (old != null) { CheckItem(old, false); CheckSettings(old); }
             if (old != null && Same(old.FullName, dest))
             {
                 File.Replace(temp, old.FullName, archive!);
@@ -391,7 +398,7 @@ public sealed partial class Library
                 own = false;
                 if (old != null)
                 {
-                    try { CheckItem(old, false); File.Move(old.FullName, archive!); }
+                    try { CheckItem(old, false); CheckSettings(old); File.Move(old.FullName, archive!); }
                     catch (Exception e) { return new(dest, readback, "New file installed. The original could not be moved to Trash. " + e.Message); }
                 }
             }
@@ -410,7 +417,7 @@ public sealed partial class Library
         {
             if (own)
             {
-                if (match != null) RemoveMatch(match, choice!);
+                if (match != null) RemoveMatch(match, settings);
                 try { Guard(Path.GetDirectoryName(temp)!); File.Delete(temp); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* Visible as an unfinished transfer in Trash on reconnect. */ }
             }

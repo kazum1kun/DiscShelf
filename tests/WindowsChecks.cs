@@ -242,6 +242,11 @@ partial class Tests
         File.WriteAllBytes(local,data);
         await Fails(()=>lib.InstallWindowsFile(DiskFile.Read(original),release,local,true,sink,ct),"Reject a duplicate Windows update destination");
         File.Delete(installed.Path);
+        string otherDir=Directory.CreateDirectory(Path.Combine(dir,"Alongside")).FullName;
+        var companion=await lib.InstallWindowsFile(DiskFile.Read(original),release,local,true,sink,ct,otherDir);
+        Assert(companion.TrashPath==null && File.ReadAllText(original)=="second copy" &&
+            File.ReadAllBytes(companion.Path).SequenceEqual(data) && Path.GetDirectoryName(companion.Path)==otherDir,
+            "Adding a verified Windows ISO in a separate folder preserves the old image");
         var fromBrowser=await lib.InstallWindowsFile(DiskFile.Read(original),release,local,true,sink,ct);
         Assert(File.Exists(local) && Path.GetFileName(fromBrowser.Path)==December && File.Exists(fromBrowser.TrashPath),
             "Install verified browser download under its canonical name and preserve source");

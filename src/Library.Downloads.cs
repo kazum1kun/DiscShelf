@@ -236,10 +236,13 @@ public sealed partial class Library
     // Keep the user's browser download intact. Hold the verified file open for
     // the whole copy, even if the browser saved it under a different name.
     internal async Task<Installed> InstallWindowsFile(DiskFile old, Release r, string source, bool keep,
-        IProgress<Meter> progress, CancellationToken ct)
+        IProgress<Meter> progress, CancellationToken ct, string? alongsideFolder = null)
     {
         CheckWindowsTarget(old, r);
-        var dest = Destination(old.DirectoryName, r.Name, old);
+        var folder = alongsideFolder ?? old.DirectoryName;
+        if (alongsideFolder != null) CheckItem(old, false, metadataOnly: true);
+        var replace = alongsideFolder == null ? old : null;
+        var dest = Destination(folder, r.Name, replace);
         var info = new FileInfo(source);
         if (!info.Exists || info.Length != r.Size || info.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
             !Same(info.Extension, ".iso") || Same(info.FullName, dest) || Same(info.FullName, old.FullName))
@@ -252,16 +255,17 @@ public sealed partial class Library
         if (bytes != r.Size || !Same(hash, r.Hash))
             throw new InvalidDataException("The selected ISO does not match the expected Windows SHA-256. No library image was changed.");
         input.Position = 0;
-        return await Stage(input, bytes, old.DirectoryName, r.Name, old, r.Hash, keep, progress, ct);
+        return await Stage(input, bytes, folder, r.Name, replace, r.Hash, keep, progress, ct);
     }
 
-    internal async Task<Installed> InstallRelease(string folder, DiskFile? old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct)
+    internal async Task<Installed> InstallRelease(string folder, DiskFile? old, Release r, bool keep, IProgress<Meter> progress, CancellationToken ct,
+        bool alongside = false)
     {
         await Pause.WaitAsync(ct);
         if (old == null ? r.Package == null && !ExploreCatalog.CanAdd(r) : !old.Product.Matcher.IsMatch(r.TargetName) || old.Product.Id == "other")
             throw new InvalidDataException("This edition requires manual replacement.");
         if (old?.ManualMatch == true && (r.ExploreId != old.Product.Id || !ExploreCatalog.CanAdd(r)))
-            throw new InvalidDataException("This release does not match the selected ISO edition.");
+            throw new InvalidDataException("This release does not match the selected edition.");
         if (old?.Product.Icon == "windows" || r.Windows != null)
             CheckWindowsTarget(old ?? throw new InvalidDataException("Select a Windows image."), r);
         if (old?.BazziteBuild is { } installed && r.BazziteBuild is { } published && installed>published)
@@ -269,9 +273,16 @@ public sealed partial class Library
         if (old?.Product.Feed is "unraid" or "unraid-iso")
         {
             if (!UnraidInstaller.Matches(r) || DiskImage.IsVhd(old.Name) != r.AsVhd ||
-                Catalog.Compare(r.Version,old.Version)<0)
+                !old.ManualMatch && Catalog.Compare(r.Version,old.Version)<0)
                 throw new InvalidDataException("The Unraid release does not match this installer.");
             if (r.AsVhd) keep=true; // A booted installer can contain persistent data.
+        }
+        // Retain all edition and publisher checks above, but never give staging
+        // an image to replace when the user chose to keep both versions.
+        if (alongside)
+        {
+            CheckItem(old ?? throw new InvalidDataException("Select an existing image."), false, metadataOnly: true);
+            old = null;
         }
         Destination(folder, r.TargetName, old);
         if (r.AsVhd && r.TargetSize is long length) CheckSpace(length);
