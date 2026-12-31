@@ -8,6 +8,8 @@ public sealed record Release(string Version, string Name, string Url, string Has
 {
     internal MemTestPackage? Package { get; init; }
     internal WindowsSource? Windows { get; init; }
+    internal string? DistroScope { get; init; }
+    internal bool IndexedHash => Windows!=null || DistroScope!=null;
     internal string? ExploreId { get; init; }
     internal ReviewedSource? Review { get; init; }
     internal bool Accepted { get; init; }
@@ -24,7 +26,8 @@ public sealed record Release(string Version, string Name, string Url, string Has
     internal bool ValidImage => (!AsVhd || DiskImage.IsSource(Name)) && ValidDownload;
     bool ValidDownload => Review != null ? Review.Matches(this) :
         Regex.IsMatch(Hash, @"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z") &&
-        (Regex.IsMatch(Name, @"\A[a-zA-Z0-9][a-zA-Z0-9_+.-]{1,190}\.iso\z") ||
+        (DistroScope!=null && DirectoryProject.FileName(Name) ||
+            Regex.IsMatch(Name, @"\A[a-zA-Z0-9][a-zA-Z0-9_+.-]{1,190}\.iso\z") ||
             Hash.Length == 64 && DiskImage.IsSource(Name) && Catalog.Identify(Name).VersionOf(Name)==Version &&
             (Catalog.Identify(Name).Feed == "fyde" && Url == "https://download.fydeos.io/v" + Version + "/" + Name ||
              Catalog.Identify(Name).Feed == "unraid" && UnraidInstaller.Matches(this)));
@@ -174,6 +177,9 @@ public sealed partial class Feeds(CancellationToken token, Func<string, Cancella
 
     public async Task<Release> Check(Product p, string file)
     {
+        if (p.Indexed is { } image)
+            return new Release(image.Version,image.File,image.Url,image.Sha256,Size:image.Bytes) { DistroScope=p.Scope };
+        if (p.LocalOnly) throw new InvalidDataException("Choose a local ISO for this project.");
         if (p.FixedIso) file = IsoNames.PublisherName(file);
         if (p.Icon == "windows")
             return await windows.GetOrAdd(p.Id, _ => new WindowsMedia(client ?? Web.Http, Get, token)).Check(p, file);

@@ -80,6 +80,8 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Current when Remote?.Windows != null => LastDigest == null
             ? "Filename and size match. Verify the checksum to check the contents."
             : "Windows ISO checksum verified.",
+        Mode.Current when Remote?.DistroScope!=null => LastDigest==null
+            ? "Filename and size match the catalog." : "DistroScope checksum verified.",
         Mode.Current when Remote?.Package != null => "MemTest86 build matches. No publisher checksum.",
         Mode.Current when Remote?.AsVhd==true => "VHD build matches. The publisher checksum covers the archive.",
         Mode.Current when Remote?.Review!=null => "The version and file size match. " + Remote.Note,
@@ -138,6 +140,9 @@ public sealed class Row : INotifyPropertyChanged
         else if (File.ManualMatch)
             State = !CanVerify || LastDigest == null ? Mode.Review :
                 LastDigest == remote.Hash ? Mode.Current : Mode.Different;
+        else if (Product.Indexed is { } indexed)
+            State = File.Name.Equals(indexed.Previous,StringComparison.OrdinalIgnoreCase) ? Mode.Update :
+                remote.Size!=File.Length || LastDigest!=null && LastDigest!=remote.Hash ? Mode.Different : Mode.Current;
         else if (remote.Windows != null && (!remote.Available || remote.Version == "")) State = Mode.Review;
         else if (remote.Windows != null && File.Name.Equals(remote.Name, StringComparison.OrdinalIgnoreCase))
             State = remote.Size != File.Length || LastDigest != null && LastDigest != remote.Hash ? Mode.Different : Mode.Current;

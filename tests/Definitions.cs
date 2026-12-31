@@ -6,6 +6,32 @@ using System.Security.Cryptography;
 
 partial class Tests
 {
+    public static void CatalogGuide()
+    {
+        static string Html(string s)=>System.Net.WebUtility.HtmlEncode(s);
+        static string Count(int n,string unit)=>$"{n} {unit}"+(n==1?"":"s");
+        foreach(var family in ExploreCatalog.BuiltIn.GroupBy(e=>e.Family).OrderBy(g=>g.Key,StringComparer.OrdinalIgnoreCase))
+        {
+            var images=family.Where(e=>!e.LocalOnly).SelectMany(e=>e.Editions).ToArray();
+            var vhds=images.Count(ExploreEntry.FixedVhd);
+            var local=family.Count(e=>e.LocalOnly);
+            var details=new List<string>{ Count(family.Count(),"project") };
+            if(images.Length>vhds) details.Add(Count(images.Length-vhds,"ISO"));
+            if(vhds>0) details.Add(Count(vhds,"fixed VHD"));
+            if(local>0) details.Add(Count(local,"local import"));
+            Console.WriteLine($"<details><summary>{Html(family.Key)}<small>{string.Join(" · ",details)}</small></summary><dl>");
+            foreach(var e in family.OrderBy(e=>e.Title,StringComparer.OrdinalIgnoreCase))
+            {
+                var rank=e.Stats.Rank is int r ? " · #"+r : "";
+                var labels=e.LocalOnly ? "Local import" :
+                    string.Join(" &nbsp; / &nbsp; ",e.Editions.Select(p=>Html(ExploreEntry.Label(p)+(p.Indexed==null?"":" "+p.Indexed.Version))));
+                Console.WriteLine($"<dt><a href=\"{Html(e.Editions[0].Site)}\">{Html(e.Title)}</a><small>{Html(e.Category)}{rank}</small></dt>");
+                Console.WriteLine($"<dd>{Html(e.Summary)}<span>{labels}</span></dd>");
+            }
+            Console.WriteLine("</dl></details>");
+        }
+    }
+
     public static void CatalogIds()
     {
         using var stream=typeof(Tests).Assembly.GetManifestResourceStream("DiscShelf.ExploreSamples.tsv");
@@ -13,9 +39,9 @@ partial class Tests
         var samples=reader.ReadToEnd().Split('\n',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
             .Select(line=>line.Split('\t')).ToDictionary(cols=>cols[0],cols=>cols[1]);
         Console.WriteLine("Id\tProject\tEdition\tType\tExample");
-        foreach(var group in ExploreCatalog.BuiltIn.Where(e=>!e.MemTest && !e.Archive).OrderBy(e=>e.Title))
+        foreach(var group in ExploreCatalog.BuiltIn.Where(e=>!e.MemTest && !e.Archive && !e.LocalOnly).OrderBy(e=>e.Title))
             foreach(var p in group.Editions)
-                Console.WriteLine($"{p.Id}\t{p.Title}\t{p.Edition}\t{(p.CompareContent?"Stable":"Versioned")}\t{samples[p.Id]}");
+                Console.WriteLine($"{p.Id}\t{p.Title}\t{p.Edition}\t{(p.Indexed!=null?"Indexed":p.CompareContent?"Stable":"Versioned")}\t{p.Indexed?.File ?? samples[p.Id]}");
     }
 
     sealed class CatalogServer(byte[] body) : HttpMessageHandler
@@ -38,17 +64,17 @@ partial class Tests
         var bundled=FullCatalog.Bundled.Set;
         var json=FullCatalog.EmbeddedJson();
         var copy=DefinitionSet.Parse(json);
-        Assert(copy.Full && copy.Revision==bundled.Revision && copy.Known.Length==285 &&
-            copy.Known.SequenceEqual(Catalog.BuiltIn) && copy.Index.Entries.Length==109 &&
-            copy.Index.Products.Count==271 && copy.Known.Count(p=>p.Icon=="windows")==12 &&
+        Assert(copy.Full && copy.Revision==bundled.Revision && copy.Known.Length==821 &&
+            copy.Known.SequenceEqual(Catalog.BuiltIn) && copy.Index.Entries.Length==514 &&
+            copy.Index.Products.Count==807 && copy.Known.Count(p=>p.Icon=="windows")==12 &&
             !copy.ChangedFrom(bundled).Any() && !copy.ProjectChanges(bundled).Any(),
-            "The embedded file reimports with all 285 image definitions, 109 projects and 271 Explore editions");
+            "The embedded file reimports every native, indexed and local-only project");
         var doc=JsonNode.Parse(json)!;
         Assert(!doc["projects"]!.AsArray().Any(p=>p!.AsObject().ContainsKey("nowDirect")),
             "Project metadata omits the retired download flag");
         doc["projects"]![0]!["nowDirect"]=true;
         var legacy=DefinitionSet.Parse(doc.ToJsonString());
-        Assert(!legacy.ProjectChanges(bundled).Any() && legacy.Index.Products.Count==271,
+        Assert(!legacy.ProjectChanges(bundled).Any() && legacy.Index.Products.Count==807,
             "Existing catalogs with the legacy flag retain every edition and show no project changes");
         doc["revision"]=bundled.Revision+1;
         doc["sources"]!["debian"]!["manifest"]="https://mirror.example.org/new/SHA256";
@@ -70,7 +96,9 @@ partial class Tests
                 Catalog.Identify("install79.iso").Title=="OpenBSD" && ExploreCatalog.IsoEdition("debian-edu")!=null &&
                 ExploreCatalog.ImageEdition("mem-vhd")?.Format=="vhd" && ExploreCatalog.ImageEdition("unraid")!.Archive &&
                 Catalog.Identify("Win11_25H2_English_x64.iso").Id=="w11" &&
-                set.ChangedFrom(bundled).Select(p=>p.Id).ToHashSet().SetEquals(["debian","openbsd-amd64","debian-edu","pika-minimal"]),
+                set.ChangedFrom(bundled).Where(p=>!p.LocalOnly).Select(p=>p.Id).ToHashSet().SetEquals(["debian","openbsd-amd64","debian-edu","pika-minimal"]) &&
+                Catalog.Identify("debian-edu-13.8.0-amd64-netinst.iso").Id=="debian-edu" &&
+                ExploreCatalog.Entries.Single(e=>e.Stats.Id=="debianedu").LocalOnly,
                 "A full revision changes Explore metadata, adds ordinary projects and retains special image handlers");
             Assert(Community.For("aerynOS").Rating==8.91m && set.ProjectChanges(bundled).Contains("aerynOS") &&
                 ExploreCatalog.IsoEdition("pika-minimal")!.Fallback?.Date==new DateOnly(2026,12,31),
@@ -111,6 +139,13 @@ partial class Tests
         Reject(n=>n["sources"]!["w11"]!["index"]="https://example.org/windows");
         Reject(n=>n["windowsArchive"]![0]!["sha256"]=new string('0',64));
         Reject(n=>n["community"]!["projects"]![0]!["rating"]=11);
+        Reject(n=>n["extensions"]!["distrowatch"]![0]!["id"]="ubuntu");
+        Reject(n=>n["extensions"]!["distrowatch"]![0]!["site"]="file:///C:/");
+        Reject(n=>n["extensions"]!["distrowatch"]![0]!["rank"]=1);
+        Reject(n=>n["extensions"]!["distrowatch"]![1]!["images"]![0]!.AsObject().Remove("sha256"));
+        Reject(n=>n["extensions"]!["distrowatch"]![1]!["images"]![0]!["url"]="https://example.org/mismatch.iso");
+        Reject(n=>n["extensions"]!["distrowatch"]![1]!["images"]![0]!["file"]="../unsafe.iso");
+        Reject(n=>n["extensions"]!["distrowatch"]![1]!["images"]![0]!["sha256"]="absent");
         Reject(n=>n["community"]!["projects"]![0]!["titles"]![0]="Unknown Project");
         Reject(n=>n["editions"]!.AsArray().First(e=>e!["fallback"]!=null)!["fallback"]!["name"]="../fake.iso");
         Reject(n=>n["sources"]!["zima"]!["gitHub"]="../test");
@@ -243,7 +278,7 @@ partial class Tests
         if (!live) return;
         using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));
         var feeds=new Feeds(timeout.Token);
-        foreach(var p in source.Set.ChangedFrom(FullCatalog.Bundled.Set).Where(ExploreCatalog.Supports))
+        foreach(var p in source.Set.ChangedFrom(FullCatalog.Bundled.Set).Where(p=>p.Check && ExploreCatalog.Supports(p)))
         {
             var release=await feeds.Discover(p);
             Console.WriteLine($"{p.Id}   {release.Name}   {release.Algorithm}   {new Uri(release.Url).Host}");
@@ -271,15 +306,50 @@ partial class Tests
         var lib=new Library(disk,()=>"test") {Client=client,DownloadFolder=Path.Combine(root,"CatalogPC")};
         try
         {
+            var index=JsonNode.Parse(FullCatalog.EmbeddedJson())!;
+            var sample=index["extensions"]!["distrowatch"]!.AsArray().Single(o=>o!["id"]!.GetValue<string>()=="slax")!["images"]![0]!;
+            sample["bytes"]=data.Length;
+            sample["sha256"]=sha;
+            Catalog.Active=FullCatalog.Parse(index.ToJsonString());
+            var slax=ExploreCatalog.Entries.Single(e=>e.Stats.Id=="slax").Editions[0];
+            var iso=await new Feeds(ct).Discover(slax);
+            var target=Directory.CreateDirectory(Path.Combine(root,"Indexed")).FullName;
+            using var fakeClient=new HttpClient(new Stub(data));
+            var indexed=new Library(target,()=>"test"){Client=fakeClient, DownloadFolder=Path.Combine(root,"IndexedPC"), Options=new(0,false,false)};
+            await Fails(()=>indexed.DownloadToPc(iso with { Hash=new string('0',64) },sink,ct),
+                "Reject an incorrect indexed checksum when optional checks are off");
+            var ready=indexed.PcFile(iso);
+            Directory.CreateDirectory(Path.GetDirectoryName(ready)!);
+            File.WriteAllBytes(ready,data);
+            using(var output=File.OpenWrite(ready)) output.WriteByte((byte)(data[0]^1));
+            await Fails(()=>indexed.DownloadToPc(iso,sink,ct),"Reject a corrupted cached indexed ISO");
+            File.WriteAllBytes(ready,data);
+            string previous=Path.Combine(target,slax.Indexed!.Previous);
+            File.WriteAllBytes(previous,data);
+            var original=indexed.Scan().Images.Single();
+            await indexed.InstallRelease(target,original,iso,true,sink,ct);
+            var files=indexed.Scan().Images;
+            var updated=files.Single(f=>!f.Trashed);
+            Assert(updated.Product==slax && updated.Version==iso.Version && updated.Name==iso.Name && !File.Exists(previous) &&
+                files.Single(f=>f.Trashed).Name==original.Name,
+                "Install an indexed release over its recognized predecessor");
+            const string customName="my-board.iso";
+            File.WriteAllBytes(Path.Combine(target,customName),data);
+            var local=ExploreCatalog.Entries.Single(e=>e.Stats.Id=="chromeos").Editions.Single();
+            indexed.SaveSettings(indexed.Scan().Images.Single(f=>f.Name==customName),new(local,true,"2026"));
+            var saved=indexed.Scan().Images.Single(f=>f.Name==customName);
+            Assert(saved.ManualMatch && saved.Pinned && saved.Product==local && !saved.Product.Check && saved.VersionLabel=="2026",
+                "Retain an explicit local-only project and version without enabling updates");
+
             store.Save(source);
             Catalog.Active=store.Load()!.Set;
             var debian=ExploreCatalog.Entries.Single(e=>e.Title=="Debian");
             var open=ExploreCatalog.Entries.Single(e=>e.Title=="OpenBSD");
             var p=open.Editions.Single();
-            Assert(ExploreCatalog.Entries.Length==ExploreCatalog.BuiltIn.Length+1 && source.Added==2 &&
+            Assert(ExploreCatalog.Entries.Length==ExploreCatalog.BuiltIn.Length && source.Added==2 &&
                 debian.Editions.Any(e=>e.Id=="debian-edu") && debian.Editions.Single(e=>e.Id=="debian").Definition!=null &&
                 ExploreCatalog.IsoEdition(p.Id)==p && ExploreCatalog.Browse("ISO images").Any(e=>e.Title==open.Title) &&
-                ExploreCatalog.Browse("New to Explore").Contains(open),"One file adds a project and edition and overrides an existing ISO");
+                ExploreCatalog.Browse("New to Explore").Contains(open),"A new rule upgrades a local profile to a direct ISO without duplicating the card");
             int manifests=0;
             var feeds=new Feeds(ct,(url,_)=>Task.FromResult(url switch
             {

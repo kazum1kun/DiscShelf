@@ -54,13 +54,15 @@ a{color:#086b99}
 <p>Browse <strong>Explore</strong> while your library is checked. Open <strong>Updates</strong> to review the results. The progress bar includes <strong>Stop checking</strong>.</p>
 <div class="panel">
 <h2>Find a new distro</h2>
-<p>Explore has <a href="#catalog">109 projects</a>. All offer direct downloads. Browse <strong>264 ISOs</strong> and <strong>7 fixed VHD choices</strong> for 64-bit PCs. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
-<p><strong>New to Explore</strong> shows 30 recent additions. <strong>Popular</strong> shows the 25 highest-ranked projects in Explore.</p>
+<p>Explore has <a href="#catalog">514 projects in 14 families</a>. 395 projects offer <strong>681 ISOs</strong> and <strong>7 fixed VHDs</strong>. Another 119 offer local imports. Choose a family and a category together. For example, select <strong>Ubuntu</strong> and <strong>Lightweight</strong> to compare Xubuntu, Lubuntu and Linux Lite. Search for <strong>Debian Live KDE</strong> to preselect that edition.</p>
+<p>Choose <strong>Popular</strong> to browse the DistroWatch top 500 in order. Each ranked project appears once. <strong>New to Explore</strong> includes the 405 additions.</p>
 <p><strong>Popularity</strong> uses <a href="https://distrowatch.com/dwres.php?resource=popularity">DistroWatch’s three-month page hit ranking</a>. Five bars indicate the top 10, four indicate ranks 11–25, three indicate 26–50, two indicate 51–100 and one indicates 101 or lower. The ranking measures reader interest.</p>
 <p>The star shows the <a href="https://distrowatch.com/dwres.php?resource=ranking&amp;sort=votes">average reader rating</a> out of 10. The number in parentheses counts ratings. Hover over either figure for the source project and daily page hits. Editions can share a project’s figures. Missing data appears as <strong>Unranked</strong> or <strong>No ratings</strong>.</p>
-<p>These figures come from the offline snapshot of 31 December 2026. DiscShelf checks releases separately.</p>
+<p>The rankings and ratings come from the 31 December 2026 snapshot. You can browse them offline.</p>
 <p>Use <strong>Not on drive</strong> to hide projects you already have. Open a card to choose an edition. A specific search selects the matching edition. Otherwise the picker favors an edition on your drive.</p>
 <img src="explore.png" alt="Explore cards showing five popularity bars, rank, average rating and vote count">
+<p><strong>Local import</strong> means a project has no direct download in DiscShelf. Select <strong>View project</strong> for links or <strong>Add local ISO…</strong> to match an existing file. Some projects only publish source code or device-specific images. Local profiles stay out of automatic updates.</p>
+<img src="popular.png" alt="DistroWatch ranks 34 through 39 showing local import and direct downloads">
 <p>For a new image, choose a folder under <strong>Save to</strong> and select <strong>Download &amp; install</strong>. A cached download offers <strong>Add to drive</strong>. For a PC copy, use the arrow beside the main action and choose <strong>Download to PC only</strong>.</p>
 <h2>Check an image on your drive</h2>
 <p>When the image is up to date, choose <strong>Show in library</strong> to find it. <strong>More</strong> includes PC downloads, an extra copy and a reinstall when available. Expand <strong>Details</strong> for the filename, checksum and publisher.</p>
@@ -68,8 +70,8 @@ a{color:#086b99}
 <p>For an update, check the version change and folder. Select <strong>Update</strong> to replace this copy, or open the arrow and choose <strong>Keep both versions…</strong>. Use <strong>Advanced options</strong> for transfer settings, backup and download details.</p>
 <img src="update.png" width="530" alt="Review a SystemRescue update from 13.03 to 13.04">
 <h3>Add distros or update publisher rules</h3>
-<p>Every copy of DiscShelf includes the full catalog, with 285 image definitions and 109 Explore projects. You can browse and recognize images offline. The starter kit includes this same file as <code>catalog.json</code>.</p>
-<p>Choose the gear beside <strong>Explore</strong> or open <strong>About → Distro catalog</strong>. For an offline catalog, choose <strong>Import JSON…</strong>. The starter kit’s <code>example.json</code> adds OpenBSD and Debian Edu and updates the lookup for Debian netinst.</p>
+<p>The built-in catalog includes 702 image definitions and 119 local profiles. The starter kit includes the same <code>catalog.json</code>.</p>
+<p>Choose the gear beside <strong>Explore</strong> or open <strong>About → Distro catalog</strong>. For an offline catalog, choose <strong>Import JSON…</strong>. The starter kit’s <code>example.json</code> enables OpenBSD downloads and adds live lookups for Debian Edu and Debian netinst.</p>
 <img src="catalog.png" width="570" alt="Preview of the OpenBSD and Debian catalog before applying changes">
 <p>To check for catalog updates, paste a GitHub file link or public HTTPS URL for a signed JSON catalog. Choose <strong>Preview</strong>, check the signing key fingerprint with the publisher and select <strong>Connect</strong>. Only accept definitions you trust. They can change the source of the files you download.</p>
 <p>When a new revision is available, review the changes and choose <strong>Update catalog</strong> or <strong>Later</strong>. Select <strong>Check now</strong> for a manual check.</p>
@@ -87,6 +89,7 @@ a{color:#086b99}
 <p>Mount the VHD as a virtual USB drive on your <a href="https://help.iodd.kr/product-reference-wiki/iodd-mini">iODD Mini</a> and choose it in the computer’s boot menu. The iODD needs a contiguous file. DiscShelf checks this before completing the copy. Boot support depends on the target hardware.</p>
 <p>Already downloaded an archive? Open its library row and select <strong>Convert to fixed VHD…</strong> or drag it onto DiscShelf. Use the original publisher filename. The original stays in place. Future updates keep each file in its existing format. FydeOS VHDs can join <strong>Update all</strong>. SteamOS needs individual approval.</p>
 <h3>How are downloads checked?</h3>
+<p>For 286 of the new projects, DiscShelf lists 417 ISOs from <a href="https://www.distroscope.com/en/api/">DistroScope</a>. The size and SHA-256 must match the index even when <strong>Verify download</strong> is off. Catalog updates bring new versions. DiscShelf recognizes each listed filename and its predecessor when available.</p>
 <p><strong>Slackware</strong> and <strong>FydeOS</strong> provide a SHA-256 checksum. Pick the FydeOS edition for your graphics hardware. The FydeOS checksum applies to the ZIP. DiscShelf checks the expected BIN and its CRC during extraction. A local SHA-256 tracks the generated VHD separately.</p>
 <p><strong>BigLinux</strong>, <strong>Q4OS</strong> and <strong>PCLinuxOS</strong> provide MD5 for detecting transfer errors. It cannot establish authenticity. <strong>GNOME OS</strong> and <strong>SteamOS</strong> lack a usable publisher checksum here. DiscShelf checks the bzip2 stream during conversion.</p>
 <p><strong>PikaOS</strong> offers Full and Minimal ISOs. If the server blocks the release check, DiscShelf shows a catalog build dated 30 December 2026. A newer release may exist. If the SHA-256 file is blocked, review the limited checks before downloading.</p>
@@ -95,245 +98,1063 @@ a{color:#086b99}
 </div>
 <div id="catalog" class="panel">
 <h2>Explore by family</h2>
-<p>Open a family to see its projects and editions. Project names link to publisher pages or mirrors. Use Explore in DiscShelf to download an image.</p>
+<p>Open a family to see projects, DistroWatch ranks and editions. Project names link to project pages, mirrors or DistroWatch profiles. Select an edition in Explore to download it.</p>
 <!-- catalog start -->
-<details><summary>Arch<small>13 projects · 37 ISOs · 1 fixed VHD</small></summary><dl>
-<dt><a href="https://archlinux.org/download/">Arch Linux</a><small>Desktop</small></dt>
+<details><summary>Android<small>4 projects · 4 local imports</small></summary><dl>
+<dt><a href="https://calyxos.org/install/">CalyxOS</a><small>Security · #317</small></dt>
+<dd>A privacy-focused Android distribution for supported phones.<span>Local import</span></dd>
+<dt><a href="https://grapheneos.org/install/">GrapheneOS</a><small>Security · #380</small></dt>
+<dd>A security-focused OS for supported Google Pixel devices.<span>Local import</span></dd>
+<dt><a href="https://iode.tech/">iod&#233;OS</a><small>Security · #444</small></dt>
+<dd>An Android system in the LineageOS family.<span>Local import</span></dd>
+<dt><a href="https://murena.com/">Murena</a><small>Desktop · #225</small></dt>
+<dd>An Android system in the LineageOS family.<span>Local import</span></dd>
+</dl></details>
+<details><summary>Arch<small>88 projects · 111 ISOs · 1 fixed VHD · 17 local imports</small></summary><dl>
+<dt><a href="https://acreetionos.org/">AcreetionOS</a><small>Desktop · #436</small></dt>
+<dd>Arch &#183; Cinnamon &#183; pacman &#183; systemd<span>Cinnamon 2026.12.27 &nbsp; / &nbsp; Xl 2026.12.27</span></dd>
+<dt><a href="https://prowoos.com/en/shop/software-development-en/linux-en/ai-2/">AI-2</a><small>Desktop · #139</small></dt>
+<dd>Arch, Artix &#183; Xfce &#183; pacman &#183; runit<span>Xfce 2026.12.15</span></dd>
+<dt><a href="https://archlinux.org/download/">Arch Linux</a><small>Desktop · #12</small></dt>
 <dd>A rolling release with a hands-on, command-line installation.<span>Live &#183; x86_64</span></dd>
-<dt><a href="https://archcraft.io/download.html">Archcraft</a><small>Desktop</small></dt>
+<dt><a href="https://archbang.org/">ArchBANG</a><small>Lightweight · #83</small></dt>
+<dd>A lightweight Arch-based live system.<span>Local import</span></dd>
+<dt><a href="https://archcraft.io/download.html">Archcraft</a><small>Desktop · #217</small></dt>
 <dd>A minimalist Arch desktop with preconfigured window managers.<span>Live &#183; x86_64</span></dd>
-<dt><a href="https://artixlinux.org/download.php">Artix Linux</a><small>Lightweight</small></dt>
+<dt><a href="https://github.com/SuperSonic65535/archez-linux-archiso">ArchEZ</a><small>Desktop · #202</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://archman.org/">Archman</a><small>Desktop · #235</small></dt>
+<dd>Arch &#183; Xfce &#183; pacman &#183; systemd<span>Xfce 20261223</span></dd>
+<dt><a href="https://arkanelinux.org/">Arkane</a><small>Desktop · #494</small></dt>
+<dd>Arch &#183; GNOME &#183; pacman &#183; systemd<span>GNOME 2026.04.18</span></dd>
+<dt><a href="https://artixlinux.org/download.php">Artix Linux</a><small>Lightweight · #16</small></dt>
 <dd>An Arch alternative with OpenRC, runit, dinit or s6.<span>Community Qt &#183; OpenRC &nbsp; / &nbsp; Community GTK &#183; OpenRC &nbsp; / &nbsp; KDE Plasma &#183; OpenRC &nbsp; / &nbsp; Xfce &#183; OpenRC &nbsp; / &nbsp; Cinnamon &#183; OpenRC &nbsp; / &nbsp; LXQt &#183; OpenRC &nbsp; / &nbsp; MATE &#183; OpenRC &nbsp; / &nbsp; LXDE &#183; OpenRC &nbsp; / &nbsp; Base &#183; OpenRC &nbsp; / &nbsp; Base &#183; runit &nbsp; / &nbsp; Base &#183; dinit &nbsp; / &nbsp; Base &#183; s6</span></dd>
-<dt><a href="https://www.biglinux.com.br/en/download/">BigLinux</a><small>Desktop</small></dt>
+<dt><a href="https://astros-linux.org/astros/installation/">AstrOS</a><small>Desktop · #162</small></dt>
+<dd>An Arch-based Linux desktop.<span>Local import</span></dd>
+<dt><a href="https://athenaos.org/">Athena</a><small>Security · #363</small></dt>
+<dd>Arch, NixOS &#183; pacman &#183; systemd<span>Live 26.03</span></dd>
+<dt><a href="https://axos-project.com/">AxOS</a><small>Desktop · #273</small></dt>
+<dd>Arch &#183; Hyprland &#183; pacman &#183; systemd<span>Sleex 26.11-1</span></dd>
+<dt><a href="https://berserkarch.org/">Berserk Arch</a><small>Desktop · #181</small></dt>
+<dd>Arch &#183; i3, Hyprland, Xfce, KDE Plasma, GNOME, dwm &#183; pacman &#183; systemd<span>Default 2026.12.25</span></dd>
+<dt><a href="https://www.biglinux.com.br/en/download/">BigLinux</a><small>Desktop · #20</small></dt>
 <dd>A Brazilian desktop with a choice of Linux kernels.<span>Kernel 6.18 &nbsp; / &nbsp; Kernel 6.12 &nbsp; / &nbsp; Kernel 7.2</span></dd>
-<dt><a href="https://cachyos.org/download/">CachyOS</a><small>Desktop</small></dt>
+<dt><a href="https://blendos.co/">blendOS</a><small>Desktop · #179</small></dt>
+<dd>Arch &#183; GNOME &#183; pacman &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://sourceforge.net/projects/bluestarlinux/">Bluestar</a><small>Desktop · #123</small></dt>
+<dd>Arch &#183; KDE Plasma, SonicDE &#183; pacman &#183; systemd<span>Plasma 7.3.11 &nbsp; / &nbsp; Sonicde 7.3.11</span></dd>
+<dt><a href="https://www.blunux.com/">Blunux</a><small>Desktop · #132</small></dt>
+<dd>An Arch-based desktop for Korean speakers.<span>Local import</span></dd>
+<dt><a href="https://cachyos.org/download/">CachyOS</a><small>Desktop · #1</small></dt>
 <dd>An Arch system tuned for modern PCs, with a handheld edition.<span>Desktop &#183; x86_64 &nbsp; / &nbsp; Handheld &#183; x86_64</span></dd>
+<dt><a href="https://github.com/kurokai-kun/caelaris-linux/releases">Caelaris</a><small>Gaming · #379</small></dt>
+<dd>A gaming desktop based on Arch Linux.<span>Local import</span></dd>
+<dt><a href="https://sourceforge.net/projects/blue-arch-installer/">Calam</a><small>Desktop · #219</small></dt>
+<dd>An installer for Arch Linux on a live ISO.<span>Local import</span></dd>
+<dt><a href="https://catos.info/">CatOS</a><small>Desktop · #176</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>KDE Plasma 2026.11.12</span></dd>
+<dt><a href="https://catostv.com/">CatosTV</a><small>Desktop · #467</small></dt>
+<dd>Arch &#183; labwc &#183; pacman &#183; systemd<span>Tv 1.0.3.21</span></dd>
+<dt><a href="https://cerberix.org/">Cerberix</a><small>Desktop · #324</small></dt>
+<dd>Arch &#183; Xfce &#183; pacman &#183; systemd<span>Xfce 0.1.3</span></dd>
 <dt><a href="https://chimeraos.org/download/">ChimeraOS</a><small>Gaming</small></dt>
 <dd>Boot a living room PC directly into a controller-friendly game library.<span>Steam &#183; x86_64</span></dd>
-<dt><a href="https://endeavouros.com/download/">EndeavourOS</a><small>Desktop</small></dt>
+<dt><a href="https://www.churroslinux.org/">ChurrOS</a><small>Desktop · #138</small></dt>
+<dd>Arch &#183; niri, Xfce &#183; pacman &#183; systemd<span>niri 1.6 &nbsp; / &nbsp; Xfce 1.6</span></dd>
+<dt><a href="https://mrdomination.github.io/cobaltx/">CobaltX</a><small>Desktop · #168</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>KDE Plasma 0.3</span></dd>
+<dt><a href="https://ditana.org/">Ditana</a><small>Desktop · #439</small></dt>
+<dd>Arch &#183; pacman &#183; systemd<span>Desktop 0.9.4</span></dd>
+<dt><a href="https://distrowatch.com/elegance">ELEGANCE</a><small>Desktop · #424</small></dt>
+<dd>A Manjaro desktop in the Arch Linux family.<span>Local import</span></dd>
+<dt><a href="https://sourceforge.net/projects/elysiaos/">ElysiaOS</a><small>Desktop · #481</small></dt>
+<dd>Arch &#183; Hyprland &#183; pacman &#183; systemd<span>Hyprland 2025.11.07</span></dd>
+<dt><a href="https://endeavouros.com/download/">EndeavourOS</a><small>Desktop · #13</small></dt>
 <dd>An Arch-based desktop with a graphical installer.<span>Desktop &#183; x86_64</span></dd>
-<dt><a href="https://garudalinux.org/downloads">Garuda Linux</a><small>Gaming</small></dt>
+<dt><a href="https://sourceforge.net/projects/enderos/">EnderOS</a><small>Desktop · #370</small></dt>
+<dd>Arch &#183; Xfce &#183; pacman &#183; systemd<span>Xfce 10.6-2</span></dd>
+<dt><a href="https://enigmarsos.rishispace.dev/">EnigmarsOS</a><small>Desktop · #236</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>KDE Plasma 2026.12.22</span></dd>
+<dt><a href="https://psyche-games.com/equestria-os.php">Equestria</a><small>Desktop · #147</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>KDE Plasma 2026.11.27</span></dd>
+<dt><a href="https://ergenossw.github.io/ErgenOS-Website/">ErgenOS</a><small>Desktop · #335</small></dt>
+<dd>Arch &#183; GNOME &#183; pacman &#183; systemd<span>GNOME 1.3.1</span></dd>
+<dt><a href="https://sourceforge.net/projects/ezarch/">Ezarcher</a><small>Desktop · #177</small></dt>
+<dd>Arch &#183; Cinnamon, GNOME, KDE Plasma, Xfce &#183; pacman &#183; systemd<span>Cinn 2612-1 &nbsp; / &nbsp; GNOME 2612-1 &nbsp; / &nbsp; KDE Plasma 2612-1 &nbsp; / &nbsp; Xfce 2612-1</span></dd>
+<dt><a href="https://flufflinux.com/">Fluff</a><small>Desktop · #223</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>KDE Plasma 2026.12.01 &nbsp; / &nbsp; Server 2026.12.01</span></dd>
+<dt><a href="https://garudalinux.org/downloads">Garuda Linux</a><small>Gaming · #77</small></dt>
 <dd>An Arch desktop with a dedicated gaming edition and tiling options.<span>Dr460nized &#183; KDE Plasma &nbsp; / &nbsp; Dr460nized Gaming &nbsp; / &nbsp; Mokka &nbsp; / &nbsp; KDE Lite &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; Cinnamon &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Hyprland &nbsp; / &nbsp; Sway &nbsp; / &nbsp; i3</span></dd>
-<dt><a href="https://manjaro.org/products/download/x86/">Manjaro</a><small>Desktop</small></dt>
+<dt><a href="https://www.genesios.org/">GenesiOS</a><small>Desktop · #325</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://github.com/hteariH/Cosmarchy">Gnomarchy</a><small>Desktop · #252</small></dt>
+<dd>Arch &#183; pacman &#183; systemd<span>Cosmarchy 2026.11.23</span></dd>
+<dt><a href="https://www.gnuslashlinux.com/">GNUSlashLinux</a><small>Desktop · #142</small></dt>
+<dd>Arch &#183; mango, niri &#183; pacman &#183; systemd<span>niri 2026.12.22</span></dd>
+<dt><a href="https://helwan-linux.github.io/helwanlinux/">Helwan</a><small>Desktop · #224</small></dt>
+<dd>Arch &#183; Cinnamon &#183; pacman &#183; systemd<span>Cinnamon 5.2</span></dd>
+<dt><a href="https://sourceforge.net/projects/infinity-linux/">Infinity</a><small>Desktop · #133</small></dt>
+<dd>Arch &#183; GNOME, KDE Plasma &#183; pacman &#183; systemd<span>GNOME 2026.12.2</span></dd>
+<dt><a href="https://instantos.io/">instantOS</a><small>Lightweight · #149</small></dt>
+<dd>Arch &#183; i3 &#183; pacman &#183; systemd<span>Instantwm 2026.12.28</span></dd>
+<dt><a href="https://okjace.github.io/jace-os/">Jace</a><small>Desktop · #449</small></dt>
+<dd>An Arch Linux desktop.<span>Local import</span></dd>
+<dt><a href="https://kader42.de/">Kader⁴&#178;</a><small>Desktop · #180</small></dt>
+<dd>Arch &#183; KDE Plasma, Pantheon &#183; pacman &#183; systemd<span>Plasma 2026.12.26</span></dd>
+<dt><a href="https://kibaos.com/">KibaOS</a><small>Desktop · #295</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://kiroproject.be/">Kiro</a><small>Desktop · #110</small></dt>
+<dd>Arch &#183; Xfce &#183; pacman &#183; systemd<span>Xfce 27.01.01</span></dd>
+<dt><a href="https://www.lainos.net/landing.html">LainOS</a><small>Desktop · #460</small></dt>
+<dd>A desktop based on Arch Linux.<span>Local import</span></dd>
+<dt><a href="https://www.lastos.org/lastoslinux">LastOSLinux</a><small>Desktop · #182</small></dt>
+<dd>Arch, CachyOS, Mint &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 2026.10.28</span></dd>
+<dt><a href="https://linuxhub.link/">LinuxHub</a><small>Desktop · #278</small></dt>
+<dd>Arch &#183; Openbox &#183; pacman &#183; systemd<span>Openbox 3.2.0</span></dd>
+<dt><a href="https://liyalinux.gitlab.io/">Liya</a><small>Desktop · #471</small></dt>
+<dd>Arch &#183; Cinnamon &#183; pacman &#183; systemd<span>Cinnamon 2026.08.29</span></dd>
+<dt><a href="https://luxos.lux-ai.cz/">LuxOS</a><small>Desktop · #371</small></dt>
+<dd>Arch &#183; Xfce &#183; pacman &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://maboxlinux.org/">Mabox</a><small>Lightweight · #158</small></dt>
+<dd>Arch, Manjaro &#183; Openbox &#183; pacman &#183; systemd<span>Linux73 26.11</span></dd>
+<dt><a href="https://mainstreamos.org/">Mainstream</a><small>Desktop · #94</small></dt>
+<dd>Arch &#183; Hyprland &#183; pacman &#183; systemd<span>Hyprland 4.1.0</span></dd>
+<dt><a href="https://manjaro.org/products/download/x86/">Manjaro</a><small>Desktop · #14</small></dt>
 <dd>A rolling desktop with graphical tools for setup and maintenance.<span>KDE Plasma &#183; x86_64 &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; GNOME</span></dd>
-<dt><a href="https://omarchy.org/">Omarchy</a><small>Desktop</small></dt>
+<dt><a href="https://mazelinux.com.tr/">Maze</a><small>Desktop · #70</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>KDE Plasma 2026.12.26</span></dd>
+<dt><a href="https://ml4w.com/os/">ML4W</a><small>Desktop · #151</small></dt>
+<dd>Arch &#183; Hyprland &#183; pacman &#183; systemd<span>Hyprland 2.17.1</span></dd>
+<dt><a href="https://mulios-dev.github.io/">MuliOS</a><small>Desktop · #264</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>KDE Plasma 26.12.06</span></dd>
+<dt><a href="https://nemesis-linux.sourceforge.io/">Nemesis</a><small>Desktop · #427</small></dt>
+<dd>Arch, Artix &#183; Cinnamon, Openbox, LXDE, LXQt, Xfce &#183; pacman &#183; openrc<span>Cinnamon 26.09 &nbsp; / &nbsp; LXDE 26.09 &nbsp; / &nbsp; LXQt 26.09 &nbsp; / &nbsp; Xfce 26.09</span></dd>
+<dt><a href="https://getnodalia.com/nodalix/en/">Nodalix</a><small>Desktop · #487</small></dt>
+<dd>A desktop in the Arch Linux family.<span>Local import</span></dd>
+<dt><a href="https://nyarchlinux.moe/">Nyarch</a><small>Desktop · #382</small></dt>
+<dd>Arch &#183; GNOME, KDE Plasma &#183; pacman &#183; systemd<span>GNOME 26.04 &nbsp; / &nbsp; KDE Plasma 26.04</span></dd>
+<dt><a href="https://web.obarun.org/">Obarun</a><small>Desktop · #200</small></dt>
+<dd>Arch &#183; JWM &#183; pacman<span>JWM 2026.12.01 &nbsp; / &nbsp; Minimal 2026.12.01</span></dd>
+<dt><a href="https://obsidianos.xyz/">ObsidianOS</a><small>Desktop · #453</small></dt>
+<dd>Arch &#183; pacman &#183; systemd<span>KDE Plasma 2025.08.29</span></dd>
+<dt><a href="https://omarchy.org/">Omarchy</a><small>Desktop · #5</small></dt>
 <dd>An Arch desktop built around Hyprland and keyboard shortcuts.<span>Hyprland &#183; x86_64</span></dd>
-<dt><a href="https://pearos.xyz/download/">pearOS</a><small>Desktop</small></dt>
+<dt><a href="https://onix-project.com/">OnixOS</a><small>Desktop · #301</small></dt>
+<dd>Arch &#183; GNOME, KDE Plasma, Xfce &#183; pacman &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://pearos.xyz/download/">pearOS</a><small>Desktop · #17</small></dt>
 <dd>A macOS-inspired Arch desktop with a dock and global menu.<span>NiceC0re</span></dd>
-<dt><a href="https://store.steampowered.com/steamos/download/?ver=steamdeck">SteamOS</a><small>Gaming</small></dt>
+<dt><a href="https://prismlinux.org/">PrismLinux</a><small>Desktop · #232</small></dt>
+<dd>Arch &#183; river &#183; pacman &#183; systemd<span>Universal 2026.03.05</span></dd>
+<dt><a href="https://quantumlinux-arch.github.io/">Quantum</a><small>Desktop · #270</small></dt>
+<dd>Arch &#183; Wayfire &#183; pacman &#183; systemd<span>Wayfire 2.7-2026.12.13</span></dd>
+<dt><a href="https://rebornos.org/">RebornOS</a><small>Desktop · #341</small></dt>
+<dd>Arch &#183; Xfce &#183; pacman &#183; systemd<span>Live 2026.01.22</span></dd>
+<dt><a href="https://ryoku.dev/">Ryoku</a><small>Desktop · #71</small></dt>
+<dd>Arch, CachyOS, NixOS, Void &#183; niri, Hyprland &#183; pacman &#183; systemd<span>Arch 2.1.0 &nbsp; / &nbsp; Cachyos 2.1.0</span></dd>
+<dt><a href="https://shani.dev/">Shanios</a><small>Desktop · #131</small></dt>
+<dd>Arch &#183; Sway &#183; pacman &#183; systemd<span>niri 2026.12.26</span></dd>
+<dt><a href="https://shrikelinuxug.org">ShrikeLinux</a><small>Desktop · #206</small></dt>
+<dd>Arch &#183; Xfce &#183; pacman &#183; systemd<span>Zen 2026.12.07</span></dd>
+<dt><a href="https://minaucro.fr/slyos/">SlyOS</a><small>Desktop · #409</small></dt>
+<dd>Arch, Artix &#183; GNOME, MATE &#183; pacman &#183; systemd<span>GNOME 0.1 &nbsp; / &nbsp; MATE 0.1</span></dd>
+<dt><a href="https://store.steampowered.com/steamos/download/?ver=steamdeck">SteamOS</a><small>Gaming · #82</small></dt>
 <dd>Recover or reinstall SteamOS on Steam Deck. Requires Valve’s license.<span>Steam Deck recovery &#183; Fixed VHD</span></dd>
-<dt><a href="https://www.system-rescue.org/Download/">SystemRescue</a><small>Recovery</small></dt>
+<dt><a href="https://techcafe757.wixsite.com/storm-os">StormOS</a><small>Desktop · #146</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>KDE Plasma 2026.12</span></dd>
+<dt><a href="https://stratos-linux.org/">StratOS</a><small>Desktop · #201</small></dt>
+<dd>Arch &#183; niri, Sway &#183; pacman &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://sweetpotatos.sourceforge.io/">SweetPotatOs</a><small>Desktop · #112</small></dt>
+<dd>Arch &#183; pacman &#183; systemd<span>Swirl 2027.01</span></dd>
+<dt><a href="https://www.system-rescue.org/Download/">SystemRescue</a><small>Recovery · #204</small></dt>
 <dd>Boot into a toolkit for filesystem repair and data recovery.<span>Live &#183; amd64</span></dd>
+<dt><a href="https://roboticoverlords.org/tinyhat/">Tiny Hat</a><small>Desktop · #320</small></dt>
+<dd>Arch &#183; dwl &#183; pacman &#183; systemd<span>x86_64 1.0.14</span></dd>
+<dt><a href="https://www.tromjaro.com/">TROMjaro</a><small>Desktop · #186</small></dt>
+<dd>Arch, Manjaro &#183; Xfce &#183; pacman &#183; systemd<span>Xfce 2026.11.28</span></dd>
+<dt><a href="https://sourceforge.net/projects/ultimateedition/">Ultimate</a><small>Desktop · #88</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>Developer 2026.12.27</span></dd>
+<dt><a href="https://ursaos.dev">UrsaOS</a><small>Desktop · #432</small></dt>
+<dd>Arch &#183; Hyprland &#183; pacman &#183; systemd<span>Taiga 2026.12.28</span></dd>
+<dt><a href="https://os.vasak.net.ar/">VasakOS</a><small>Desktop · #260</small></dt>
+<dd>Arch &#183; Wayfire &#183; pacman &#183; systemd<span>Vasak 2026.12.21</span></dd>
+<dt><a href="https://veldmuislinux.org/">Veldmuis</a><small>Desktop · #330</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>KDE Plasma 2026.12.16</span></dd>
+<dt><a href="https://thelinutubetltos.github.io/velox-linux.com/index.html">Velox</a><small>Desktop · #476</small></dt>
+<dd>Arch &#183; Openbox &#183; pacman &#183; systemd<span>Live 9.0.0</span></dd>
+<dt><a href="https://xerolinux.xyz/">XeroLinux</a><small>Desktop · #434</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://xivastudio.org/">XIVA Studio</a><small>Desktop · #375</small></dt>
+<dd>Arch, Manjaro, BigLinux &#183; KDE Plasma &#183; pacman &#183; systemd<span>K612 2026.10.16 &nbsp; / &nbsp; K618 2026.10.16 &nbsp; / &nbsp; Xanmod72 2026.10.16</span></dd>
+<dt><a href="https://www.zelixos.com/">ZelixOS</a><small>Desktop · #121</small></dt>
+<dd>Arch &#183; KDE Plasma &#183; pacman &#183; systemd<span>KDE Plasma 2026.11.22</span></dd>
 </dl></details>
-<details><summary>BSD<small>3 projects · 7 ISOs</small></summary><dl>
-<dt><a href="https://www.freebsd.org/where/">FreeBSD</a><small>Server</small></dt>
+<details><summary>BSD<small>12 projects · 7 ISOs · 9 local imports</small></summary><dl>
+<dt><a href="https://bsdrp.net/">BSDRP</a><small>Server · #390</small></dt>
+<dd>A FreeBSD system for network routers.<span>Local import</span></dd>
+<dt><a href="https://www.dragonflybsd.org/download/">DragonFly</a><small>Desktop · #337</small></dt>
+<dd>An independent BSD system originally derived from FreeBSD.<span>Local import</span></dd>
+<dt><a href="https://www.freebsd.org/where/">FreeBSD</a><small>Server · #26</small></dt>
 <dd>A BSD operating system for servers, networking and storage.<span>Release DVD &#183; amd64 &nbsp; / &nbsp; Disc 1 &nbsp; / &nbsp; Boot only</span></dd>
-<dt><a href="https://www.ghostbsd.org/download">GhostBSD</a><small>Desktop</small></dt>
+<dt><a href="https://fuguita.org/">FuguIta</a><small>Desktop · #297</small></dt>
+<dd>A live edition of OpenBSD.<span>Local import</span></dd>
+<dt><a href="https://www.ghostbsd.org/download">GhostBSD</a><small>Desktop · #60</small></dt>
 <dd>Try a FreeBSD-based live desktop with MATE or Xfce.<span>MATE &nbsp; / &nbsp; Xfce</span></dd>
-<dt><a href="https://www.netbsd.org/releases/">NetBSD</a><small>Server</small></dt>
+<dt><a href="https://hardenedbsd.org/">HardenedBSD</a><small>Security · #277</small></dt>
+<dd>A security-focused fork of FreeBSD.<span>Local import</span></dd>
+<dt><a href="https://www.midnightbsd.org/download/">MidnightBSD</a><small>Desktop · #103</small></dt>
+<dd>A FreeBSD-derived desktop operating system.<span>Local import</span></dd>
+<dt><a href="https://www.netbsd.org/releases/">NetBSD</a><small>Server · #178</small></dt>
 <dd>A portable Unix-like system with a CD or full DVD installer.<span>CD &nbsp; / &nbsp; DVD</span></dd>
+<dt><a href="https://www.openbsd.org/amd64.html">OpenBSD</a><small>Security · #135</small></dt>
+<dd>BSD with a focus on portability and security. Install media varies by architecture.<span>Local import</span></dd>
+<dt><a href="https://opnsense.org/download/">OPNsense</a><small>Security · #419</small></dt>
+<dd>FreeBSD-based router and firewall.<span>Local import</span></dd>
+<dt><a href="https://www.pfsense.org/download/">pfSense</a><small>Security · #445</small></dt>
+<dd>Router and firewall software based on FreeBSD.<span>Local import</span></dd>
+<dt><a href="https://www.xigmanas.com/">XigmaNAS</a><small>Server · #361</small></dt>
+<dd>A FreeBSD system for network storage.<span>Local import</span></dd>
 </dl></details>
-<details><summary>Debian<small>28 projects · 68 ISOs</small></summary><dl>
-<dt><a href="https://antixlinux.com/download/">antiX</a><small>Lightweight</small></dt>
+<details><summary>Debian<small>167 projects · 230 ISOs · 21 local imports</small></summary><dl>
+<dt><a href="https://www.3cx.com/">3CX</a><small>Server · #412</small></dt>
+<dd>A Debian-based telephone system.<span>Local import</span></dd>
+<dt><a href="https://hacktrack-linux.org/">&lt;&lt;Hack|Track</a><small>Security · #348</small></dt>
+<dd>Debian stable &#183; MATE &#183; apt &#183; systemd<span>MATE 2026.1-RF23</span></dd>
+<dt><a href="https://espazoabalar.edu.xunta.gal/es/maqueta-abalar-libre/version-estandar">Abalinux</a><small>Desktop · #466</small></dt>
+<dd>A Debian stable desktop for education.<span>Local import</span></dd>
+<dt><a href="https://aciah.xyz/">ACIAH</a><small>Desktop · #493</small></dt>
+<dd>Debian stable, Mint &#183; Xfce &#183; apt &#183; systemd<span>Xfce 21.3.0-2026.07.28</span></dd>
+<dt><a href="https://sourceforge.net/projects/alien-os/">Alien-OS</a><small>Desktop · #397</small></dt>
+<dd>Debian stable &#183; sysvinit<span>Core 11</span></dd>
+<dt><a href="https://ankora-linux.github.io/">Ankora</a><small>Desktop · #351</small></dt>
+<dd>Devuan &#183; labwc &#183; apt &#183; sysvinit<span>Ayaz 5.2.0</span></dd>
+<dt><a href="https://antharesos.gitlab.io/">Anthares</a><small>Desktop · #365</small></dt>
+<dd>Debian stable &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 2026.11.29</span></dd>
+<dt><a href="https://antixlinux.com/download/">antiX</a><small>Lightweight · #22</small></dt>
 <dd>A small live system for older hardware, available with or without a desktop.<span>Full &nbsp; / &nbsp; Core</span></dd>
-<dt><a href="https://www.bunsenlabs.org/installation.html">BunsenLabs</a><small>Lightweight</small></dt>
+<dt><a href="https://arcos-linux.com/">arcOS</a><small>Desktop · #479</small></dt>
+<dd>Debian, Mint &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 22.2</span></dd>
+<dt><a href="https://astralinux.ru/">Astra</a><small>Desktop · #249</small></dt>
+<dd>Debian stable &#183; Fly &#183; apt &#183; systemd<span>Common 2.12.46.6</span></dd>
+<dt><a href="https://www.bandshed.net/avlinux/">AV Linux</a><small>Desktop · #85</small></dt>
+<dd>Live workstation for audio and video production.<span>Xfce 25.3.1</span></dd>
+<dt><a href="https://acoroslinux.github.io/acoros-builder/">A&#231;orOS</a><small>Desktop · #413</small></dt>
+<dd>Debian stable, Devuan &#183; Cinnamon, Xfce &#183; apt &#183; systemd<span>Cinnamon 2026.12.21 &nbsp; / &nbsp; Xfce 2026.12.21</span></dd>
+<dt><a href="https://os.b1ack.net/">B1ackOS</a><small>Desktop · #222</small></dt>
+<dd>Debian unstable &#183; apt &#183; systemd<span>Minimal 2026.12.16</span></dd>
+<dt><a href="https://basaltlinux.gitlab.io/">Basalt</a><small>Desktop · #284</small></dt>
+<dd>Debian stable &#183; Xfce &#183; apt &#183; systemd<span>Xfce 1.3</span></dd>
+<dt><a href="https://www.bashcore.org/">BashCore</a><small>Desktop · #355</small></dt>
+<dd>Debian stable &#183; Xfce &#183; apt &#183; systemd<span>Bashcore 2611 &nbsp; / &nbsp; Bashcoret 2611 &nbsp; / &nbsp; Bashcoretx 2611 &nbsp; / &nbsp; Bashcorex 2611 &nbsp; / &nbsp; Bashcorez 2611</span></dd>
+<dt><a href="https://www.bcalcos.org/">BcalcOS</a><small>Desktop · #400</small></dt>
+<dd>Devuan &#183; Xfce &#183; apt &#183; sysvinit<span>Xfce 1.4</span></dd>
+<dt><a href="https://besgnulinux.blogspot.com/">Besgnulinux</a><small>Lightweight · #59</small></dt>
+<dd>Debian stable &#183; JWM &#183; apt &#183; systemd<span>JWM 4.2</span></dd>
+<dt><a href="https://blankonlinux.id/">BlankOn</a><small>Desktop · #480</small></dt>
+<dd>Debian unstable &#183; GNOME &#183; apt &#183; systemd<span>Praya 26.09</span></dd>
+<dt><a href="https://br-os.com/">Br OS</a><small>Desktop · #332</small></dt>
+<dd>Debian stable &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 13.8</span></dd>
+<dt><a href="https://www.bunsenlabs.org/installation.html">BunsenLabs</a><small>Lightweight · #140</small></dt>
 <dd>A Debian system with a ready-to-use Openbox window manager.<span>Carbon &#183; Openbox</span></dd>
-<dt><a href="https://clonezilla.org/clonezilla-live.php">Clonezilla Live</a><small>Recovery</small></dt>
+<dt><a href="https://www.butterbian.org/">Butterbian</a><small>Lightweight · #167</small></dt>
+<dd>Debian stable &#183; Xfce &#183; apt &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://canaima.softwarelibre.gob.ve/">Canaima</a><small>Desktop · #293</small></dt>
+<dd>Debian testing &#183; KDE Plasma, GNOME, Cinnamon, MATE, Xfce, LXQt, LXDE &#183; apt<span>Iso Full 8.4</span></dd>
+<dt><a href="https://caramos.vietnamlinuxfamily.net/">CaramOS</a><small>Desktop · #323</small></dt>
+<dd>Debian, Mint &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 1.7.0.3</span></dd>
+<dt><a href="https://carotos.org/">CarotOS</a><small>Desktop · #98</small></dt>
+<dd>Debian stable &#183; Xfce &#183; apt &#183; systemd<span>Xfce 1.4</span></dd>
+<dt><a href="https://www.stamus-networks.com/clear-ndr-community">Clear NDR</a><small>Security · #496</small></dt>
+<dd>Debian &#183; Xfce &#183; apt &#183; systemd<span>Xfce 1.0.0</span></dd>
+<dt><a href="https://clonezilla.org/clonezilla-live.php">Clonezilla Live</a><small>Recovery · #156</small></dt>
 <dd>Clone disks or save partition images for later restoration.<span>Stable &#183; amd64 &nbsp; / &nbsp; Alternative &#183; Ubuntu</span></dd>
-<dt><a href="https://www.debian.org/distrib/">Debian</a><small>Desktop</small></dt>
+<dt><a href="https://www.commodoreos.net/CommodoreOS.aspx">Commodore</a><small>Desktop · #109</small></dt>
+<dd>Debian stable, antiX &#183; MATE &#183; apt &#183; systemd<span>Live 3.1</span></dd>
+<dt><a href="https://crunchbangplusplus.org/">Crunchbangplusplus</a><small>Lightweight · #438</small></dt>
+<dd>Debian &#183; Openbox &#183; apt &#183; systemd<span>Openbox 12.0</span></dd>
+<dt><a href="https://cuerdos.github.io/">CuerdOS</a><small>Desktop · #377</small></dt>
+<dd>Debian stable &#183; KDE Plasma, GNOME, Sway, Xfce &#183; apt &#183; systemd<span>Plasma 2.1.1 &nbsp; / &nbsp; Shell 2.1.1 &nbsp; / &nbsp; Sway 2.1.1 &nbsp; / &nbsp; Xfce 2.1.1</span></dd>
+<dt><a href="https://cutefish.org/">Cutefish</a><small>Desktop · #122</small></dt>
+<dd>Debian stable &#183; Cutefish &#183; apt &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://www.damnsmalllinux.org">Damn Small</a><small>Lightweight · #344</small></dt>
+<dd>Debian, antiX &#183; Fluxbox, JWM &#183; apt<span>Cd 2024.rc7</span></dd>
+<dt><a href="https://www.debian.org/distrib/">Debian</a><small>Desktop · #6</small></dt>
 <dd>Try a live desktop or install Debian from a network image or DVD.<span>Netinst &#183; amd64 &nbsp; / &nbsp; DVD 1 &#183; amd64 &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; Xfce &nbsp; / &nbsp; Live &#183; Cinnamon &nbsp; / &nbsp; Live &#183; MATE &nbsp; / &nbsp; Live &#183; LXQt &nbsp; / &nbsp; Live &#183; LXDE &nbsp; / &nbsp; Live &#183; Standard &nbsp; / &nbsp; Live &#183; Debian Junior</span></dd>
-<dt><a href="https://www.deepin.org/en/">deepin</a><small>Desktop</small></dt>
+<dt><a href="https://wiki.debian.org/DebianEdu">Debian Edu</a><small>Desktop · #250</small></dt>
+<dd>Debian Edu (Skolelinux) for classrooms and school networks.<span>Netinst 13.8.0</span></dd>
+<dt><a href="https://sourceforge.net/projects/deblight-os/">DebLight</a><small>Desktop · #414</small></dt>
+<dd>Debian stable, Mint &#183; LXDE, Openbox, Xfce &#183; apt &#183; systemd<span>LXDE 3.13.1 &nbsp; / &nbsp; Xfce 3.13.1</span></dd>
+<dt><a href="https://www.andrealinux.it/deblinux6/">Deblinux</a><small>Desktop · #245</small></dt>
+<dd>Debian stable &#183; IceWM &#183; apt &#183; systemd<span>Multi 6.3</span></dd>
+<dt><a href="https://www.deepin.org/en/">deepin</a><small>Desktop · #30</small></dt>
 <dd>Try the Deepin Desktop Environment and its integrated apps.<span>Community &#183; DDE</span></dd>
-<dt><a href="https://www.devuan.org/get-devuan">Devuan</a><small>Desktop</small></dt>
+<dt><a href="https://www.devuan.org/get-devuan">Devuan</a><small>Desktop · #65</small></dt>
 <dd>Use Debian-style packages with a choice of init systems.<span>Desktop live &nbsp; / &nbsp; Minimal live &nbsp; / &nbsp; Desktop installer &nbsp; / &nbsp; Net install &nbsp; / &nbsp; Server installer</span></dd>
-<dt><a href="https://gparted.org/download.php">GParted Live</a><small>Recovery</small></dt>
+<dt><a href="https://dietpi.com/">DietPi</a><small>Lightweight · #308</small></dt>
+<dd>Minimal Debian system for single-board computers and servers.<span>Local import</span></dd>
+<dt><a href="https://dr-parted-live.sourceforge.io/">Dr.Parted</a><small>Recovery · #294</small></dt>
+<dd>Debian testing &#183; Openbox &#183; apt &#183; systemd<span>Openbox 26.12</span></dd>
+<dt><a href="https://www.elivecd.org/">Elive</a><small>Desktop · #388</small></dt>
+<dd>Debian stable &#183; Enlightenment &#183; apt &#183; systemd<span>Retrowave 3.8.52</span></dd>
+<dt><a href="https://emmabuntus.org/">Emmabunt&#252;s</a><small>Desktop · #211</small></dt>
+<dd>Debian stable &#183; LXQt, Xfce &#183; apt &#183; systemd<span>Core 1.03 &nbsp; / &nbsp; Full 1.03</span></dd>
+<dt><a href="https://enchantment.sourceforge.io/">Enchantment</a><small>Desktop · #468</small></dt>
+<dd>Debian stable &#183; Xfce &#183; apt &#183; systemd<span>Xfce 26.rc.1</span></dd>
+<dt><a href="https://www.endlessos.org/">Endless</a><small>Desktop · #207</small></dt>
+<dd>Debian stable<span>Base 6.0.13</span></dd>
+<dt><a href="https://sourceforge.net/projects/essora/">Essora</a><small>Desktop · #105</small></dt>
+<dd>Devuan &#183; Fluxbox &#183; apt &#183; openrc<span>JWM 2026.11.24</span></dd>
+<dt><a href="https://exegnulinux.net/">Exe</a><small>Desktop · #425</small></dt>
+<dd>Debian stable, Devuan &#183; Trinity, Openbox &#183; apt &#183; sysvinit<span>Trinity 2025.11.19</span></dd>
+<dt><a href="https://expirion-linux.sourceforge.io/">Expirion</a><small>Desktop · #220</small></dt>
+<dd>Devuan &#183; LXQt, Xfce &#183; apt &#183; sysvinit<span>LXQt 6.8 &nbsp; / &nbsp; Xfce 6.8</span></dd>
+<dt><a href="https://extrox.com/">extrox</a><small>Desktop · #194</small></dt>
+<dd>Arch, Debian, MX Linux &#183; Xfce &#183; pacman &#183; systemd<span>A 4.2 &nbsp; / &nbsp; Mx 4.2</span></dd>
+<dt><a href="https://www.finnix.org/">Finnix</a><small>Recovery · #170</small></dt>
+<dd>A Debian live toolkit for system administrators and recovery.<span>Console 252</span></dd>
+<dt><a href="https://www.flickos.org/">FlickOS</a><small>Desktop · #258</small></dt>
+<dd>Debian stable &#183; labwc &#183; apt &#183; systemd<span>labwc 2.4</span></dd>
+<dt><a href="https://gitlab.com/green59/flora-linux">Flora</a><small>Desktop · #262</small></dt>
+<dd>A desktop based on Debian stable and MX Linux.<span>Local import</span></dd>
+<dt><a href="https://fuss.bz.it/">FUSS</a><small>Desktop · #251</small></dt>
+<dd>Debian stable &#183; Xfce &#183; apt &#183; systemd<span>Base 12.13</span></dd>
+<dt><a href="https://fyshos.com/">FyshOS</a><small>Desktop · #113</small></dt>
+<dd>Debian stable &#183; apt &#183; systemd<span>Fyne 0.1</span></dd>
+<dt><a href="https://distrowatch.com/gamma">Gamma</a><small>Desktop · #389</small></dt>
+<dd>A desktop based on Debian stable.<span>Local import</span></dd>
+<dt><a href="https://genuen.org/">Genuen</a><small>Desktop · #298</small></dt>
+<dd>Devuan &#183; LXDE, Openbox, Xfce &#183; apt &#183; openrc<span>LXDE 6.1.1 &nbsp; / &nbsp; Xfce 6.1.1</span></dd>
+<dt><a href="https://gnoppix.org/">Gnoppix</a><small>Security · #157</small></dt>
+<dd>Debian testing &#183; Xfce &#183; apt &#183; systemd<span>Xfce 26.11</span></dd>
+<dt><a href="https://gparted.org/download.php">GParted Live</a><small>Recovery · #364</small></dt>
 <dd>Inspect, resize and move disk partitions from a live desktop.<span>Live &#183; amd64</span></dd>
-<dt><a href="https://grml.org/download/">Grml</a><small>Recovery</small></dt>
+<dt><a href="https://greenlinux.ru/">Green</a><small>Desktop · #469</small></dt>
+<dd>Debian, Mint &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 22.4.0</span></dd>
+<dt><a href="https://grml.org/download/">Grml</a><small>Recovery · #216</small></dt>
 <dd>A full or compact live toolkit for system administration.<span>Full &#183; amd64 &nbsp; / &nbsp; Small &#183; amd64</span></dd>
-<dt><a href="https://www.kali.org/get-kali/">Kali Linux</a><small>Security</small></dt>
+<dt><a href="https://guideos.de/">GuideOS</a><small>Desktop · #440</small></dt>
+<dd>Debian stable &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 1.1-1</span></dd>
+<dt><a href="https://www.gxde.top/">GXDE</a><small>Desktop · #311</small></dt>
+<dd>Debian testing &#183; Deepin &#183; apt &#183; systemd<span>Gxde 25.5-fix2</span></dd>
+<dt><a href="https://hackeros-linux-system.github.io/HackerOS-Website/Home-page.html">HackerOS</a><small>Desktop · #63</small></dt>
+<dd>Debian testing &#183; KDE Plasma, Openbox &#183; apt &#183; systemd<span>Atomic 5.1 &nbsp; / &nbsp; Blue 5.1 &nbsp; / &nbsp; Cybersecurity 5.1 &nbsp; / &nbsp; NVIDIA 5.1 &nbsp; / &nbsp; Official 5.1</span></dd>
+<dt><a href="https://ideal-os.xyz/">iDeal</a><small>Desktop · #160</small></dt>
+<dd>Debian stable, MX Linux &#183; KDE Plasma &#183; apt &#183; systemd<span>Emerald 2026.09.20</span></dd>
+<dt><a href="https://www.kali.org/get-kali/">Kali Linux</a><small>Security · #39</small></dt>
 <dd>Choose a standard installer, net installer or Purple edition.<span>Installer &#183; amd64 &nbsp; / &nbsp; Net installer &nbsp; / &nbsp; Purple</span></dd>
-<dt><a href="https://linuxmint.com/download_lmde.php">LMDE</a><small>Desktop</small></dt>
+<dt><a href="https://kanotix.org/">KANOTIX</a><small>Desktop · #417</small></dt>
+<dd>Debian &#183; KDE Plasma, LXDE, Openbox &#183; apt &#183; systemd<span>KDE Plasma 2026.12.29 &nbsp; / &nbsp; LXDE 2026.12.29</span></dd>
+<dt><a href="https://www.kicksecure.com/">Kicksecure</a><small>Security · #299</small></dt>
+<dd>Debian stable &#183; LXQt &#183; apt &#183; systemd<span>LXQt 18.2.4.3</span></dd>
+<dt><a href="https://www.digi77.com/linux-kodachi/">Kodachi</a><small>Security · #152</small></dt>
+<dd>A live desktop focused on privacy and anonymous browsing.<span>Local import</span></dd>
+<dt><a href="https://kumander.org/">Kumander</a><small>Desktop · #418</small></dt>
+<dd>Debian stable &#183; Xfce &#183; apt &#183; systemd<span>Xfce 2.1</span></dd>
+<dt><a href="https://lajtlinux.sourceforge.io/">LajtLinux</a><small>Desktop · #230</small></dt>
+<dd>Debian stable, Debian testing &#183; labwc &#183; apt &#183; systemd<span>labwc 2026.11.28</span></dd>
+<dt><a href="https://github.com/BryanLunduke/LCOS">LCOS</a><small>Desktop · #57</small></dt>
+<dd>Devuan &#183; Xfce &#183; apt &#183; sysvinit<span>Xfce 1.0.2</span></dd>
+<dt><a href="https://legacyoslinux.net/">Legacy</a><small>Desktop · #393</small></dt>
+<dd>Debian, antiX, Puppy<span>Icewm 2023</span></dd>
+<dt><a href="https://sourceforge.net/projects/lilidog/">Lilidog</a><small>Lightweight · #66</small></dt>
+<dd>Debian stable &#183; Openbox &#183; apt &#183; systemd<span>Trixie 26.12</span></dd>
+<dt><a href="https://lingmo.org/">Lingmo</a><small>Desktop · #285</small></dt>
+<dd>Debian stable &#183; Lingmo &#183; apt &#183; systemd<span>Lingmo 3.0.5</span></dd>
+<dt><a href="https://linux-q83.sourceforge.net/">Linux Q83</a><small>Desktop · #90</small></dt>
+<dd>Debian stable, Debian testing &#183; Cinnamon, COSMIC &#183; apt &#183; systemd<span>Cinnamon 2028.11 &nbsp; / &nbsp; COSMIC 2028.11</span></dd>
+<dt><a href="https://github.com/guruswarupa/LinuxTV">LinuxTV</a><small>Desktop · #241</small></dt>
+<dd>Debian stable &#183; Openbox &#183; apt &#183; systemd<span>Tv 2026.10.16</span></dd>
+<dt><a href="https://linuxmint.com/download_lmde.php">LMDE</a><small>Desktop · #2</small></dt>
 <dd>Linux Mint Debian Edition pairs Cinnamon with a Debian base.<span>Cinnamon &#183; 64-bit</span></dd>
-<dt><a href="https://minios.dev/">MiniOS</a><small>Lightweight</small></dt>
+<dt><a href="https://mineswordteam.github.io/LmgOS/">LMG</a><small>Desktop · #450</small></dt>
+<dd>Debian stable &#183; Xfce &#183; apt &#183; systemd<span>Xfce 2.0</span></dd>
+<dt><a href="https://loc-os.com/">Loc-OS</a><small>Desktop · #339</small></dt>
+<dd>Devuan &#183; LXDE, Openbox &#183; apt &#183; sysvinit<span>LXDE 24</span></dd>
+<dt><a href="https://gorczynskimarcel.wixsite.com/makowiecos">MakowiecOS</a><small>Desktop · #451</small></dt>
+<dd>Debian stable &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 1</span></dd>
+<dt><a href="https://makululinux.com/">MakuluLinux</a><small>Desktop · #199</small></dt>
+<dd>Debian stable &#183; Rift &#183; apt &#183; systemd<span>Ai Os 2026.12.02</span></dd>
+<dt><a href="https://maplelinux.ca/">Maple</a><small>Desktop · #169</small></dt>
+<dd>Debian stable &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 1.5.1</span></dd>
+<dt><a href="https://maunalinux.top/">Mauna</a><small>Desktop · #426</small></dt>
+<dd>Debian stable &#183; Cinnamon, LXQt, MATE, Xfce &#183; apt &#183; systemd<span>Cinnamon 25.3 &nbsp; / &nbsp; LXQt 25.3 &nbsp; / &nbsp; MATE 25.3 &nbsp; / &nbsp; Xfce 25.3</span></dd>
+<dt><a href="https://minios.dev/">MiniOS</a><small>Lightweight · #25</small></dt>
 <dd>A portable live desktop with minimal, standard and toolbox editions.<span>Standard &#183; Xfce &nbsp; / &nbsp; Ultra &#183; Xfce &nbsp; / &nbsp; Toolbox &#183; Xfce &nbsp; / &nbsp; Minimum &#183; Fluxbox</span></dd>
-<dt><a href="https://mxlinux.org/download-links/">MX Linux</a><small>Lightweight</small></dt>
+<dt><a href="https://mobian-project.org/">Mobian</a><small>Desktop · #473</small></dt>
+<dd>Debian for mobile devices.<span>Local import</span></dd>
+<dt><a href="https://www.modiciaos.cloud">MODICIA</a><small>Desktop · #117</small></dt>
+<dd>Debian testing &#183; Cinnamon &#183; apt &#183; systemd<span>Live Caravaggio-7.3.11</span></dd>
+<dt><a href="https://dodoslinux.wixsite.com/debian/modos">MODOS</a><small>Desktop · #353</small></dt>
+<dd>Debian stable &#183; Fluxbox &#183; apt &#183; systemd<span>Fluxbox 13.8</span></dd>
+<dt><a href="https://mxlinux.org/download-links/">MX Linux</a><small>Lightweight · #3</small></dt>
 <dd>Debian with extra hardware support, KDE, Xfce or Fluxbox.<span>Xfce AHS &#183; x64 &nbsp; / &nbsp; Xfce &#183; Standard &nbsp; / &nbsp; KDE Plasma &nbsp; / &nbsp; Fluxbox</span></dd>
-<dt><a href="https://nxos.org/download/">Nitrux</a><small>Desktop</small></dt>
+<dt><a href="https://nagisinnra.f5.si/">NagisinnraLinux</a><small>Desktop · #96</small></dt>
+<dd>Debian stable &#183; Xfce &#183; apt &#183; systemd<span>Xfce 1.1.4</span></dd>
+<dt><a href="https://nakedeb.arpinux.org/">nakeDeb</a><small>Lightweight · #314</small></dt>
+<dd>Debian stable &#183; i3, Fluxbox &#183; apt &#183; systemd<span>Fluxbox 1.6</span></dd>
+<dt><a href="https://nawaos.com/">NawaOS</a><small>Desktop · #203</small></dt>
+<dd>Debian stable &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 2.2.0</span></dd>
+<dt><a href="https://nebula-linux-os.github.io/Nebula-Linux/">Nebula</a><small>Desktop · #266</small></dt>
+<dd>Arch, Debian stable &#183; niri &#183; pacman &#183; systemd<span>niri 2026.11.24</span></dd>
+<dt><a href="https://neptuneos.com/">Neptune</a><small>Desktop · #401</small></dt>
+<dd>Debian stable &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 82-2025.06.05</span></dd>
+<dt><a href="https://nethydra.github.io/">NetHydra</a><small>Desktop · #441</small></dt>
+<dd>Debian stable &#183; MATE, Xfce &#183; apt &#183; systemd<span>MATE 1.1.0 &nbsp; / &nbsp; Rt 1.1.0 &nbsp; / &nbsp; Sonar 1.1.0</span></dd>
+<dt><a href="https://www.netrunner.com/">Netrunner</a><small>Desktop · #408</small></dt>
+<dd>Debian stable &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 26</span></dd>
+<dt><a href="https://nxos.org/download/">Nitrux</a><small>Desktop · #153</small></dt>
 <dd>A desktop with separate Mesa and NVIDIA Open graphics images.<span>Mesa &nbsp; / &nbsp; NVIDIA Open</span></dd>
-<dt><a href="https://www.openmediavault.org/download.html">openmediavault</a><small>Server</small></dt>
+<dt><a href="https://www.openkylin.top/">openKylin</a><small>Desktop · #61</small></dt>
+<dd>A desktop built around the UKUI interface.<span>UKUI 3.0-SP1</span></dd>
+<dt><a href="https://www.openmediavault.org/download.html">openmediavault</a><small>Server · #378</small></dt>
 <dd>Turn a spare PC into a network file server with a web interface.<span>NAS installer</span></dd>
-<dt><a href="https://parrotsec.org/download/">Parrot OS</a><small>Security</small></dt>
+<dt><a href="https://distrowatch.com/osintvm">OSINT VM</a><small>Security · #286</small></dt>
+<dd>A Debian stable environment for open-source research.<span>Local import</span></dd>
+<dt><a href="https://sourceforge.net/projects/pakos/">PakOS</a><small>Desktop · #442</small></dt>
+<dd>Debian stable &#183; LXQt &#183; apt &#183; systemd<span>Desktop 2026-03-04</span></dd>
+<dt><a href="https://pardus.org.tr/en/">Pardus</a><small>Desktop · #357</small></dt>
+<dd>Debian stable &#183; GNOME, Xfce &#183; apt &#183; systemd<span>GNOME 25.2 &nbsp; / &nbsp; Server 25.2 &nbsp; / &nbsp; Xfce 25.2</span></dd>
+<dt><a href="https://parrotsec.org/download/">Parrot OS</a><small>Security · #51</small></dt>
 <dd>Choose a daily desktop or a dedicated security environment.<span>Home &nbsp; / &nbsp; Security &nbsp; / &nbsp; Hyprland &nbsp; / &nbsp; LXQt</span></dd>
-<dt><a href="https://peppermintos.com/">Peppermint OS</a><small>Lightweight</small></dt>
+<dt><a href="https://pelandukos.tunnelbiz.com/">PelandukOS</a><small>Desktop · #253</small></dt>
+<dd>Debian testing &#183; GNOME &#183; apt &#183; systemd<span>GNOME 3.7.2</span></dd>
+<dt><a href="https://pelicanhpc.org/">PelicanHPC</a><small>Server · #500</small></dt>
+<dd>Live Debian system for high-performance computing clusters.<span>MATE 6.1 &nbsp; / &nbsp; Xfce 6.1</span></dd>
+<dt><a href="https://peppermintos.com/">Peppermint OS</a><small>Lightweight · #38</small></dt>
 <dd>An Xfce desktop on a Debian or Devuan base with few preinstalled apps.<span>Debian &#183; Xfce &nbsp; / &nbsp; Devuan &#183; Xfce</span></dd>
-<dt><a href="https://pika-os.com/">PikaOS</a><small>Gaming</small></dt>
+<dt><a href="https://ph4ntxm.com/">PH4NTXM</a><small>Security · #163</small></dt>
+<dd>Debian stable &#183; Xfce &#183; apt &#183; systemd<span>Abyss 3.6.1 &nbsp; / &nbsp; Ghost 3.6.1</span></dd>
+<dt><a href="https://pika-os.com/">PikaOS</a><small>Gaming · #18</small></dt>
 <dd>A rolling gaming desktop for x86-64-v3 PCs. Pick the live desktop or network installer.<span>Full &#183; x86-64-v3 &nbsp; / &nbsp; Minimal &#183; network &#183; x86-64-v3</span></dd>
+<dt><a href="https://sourceforge.net/projects/pimersusos/">PimersusOS</a><small>Desktop · #212</small></dt>
+<dd>Debian stable, MX Linux, antiX &#183; Xfce &#183; apt &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://planetatecno.com.uy/planeta/">Planeta Tecno</a><small>Desktop · #174</small></dt>
+<dd>Debian stable &#183; MATE &#183; apt &#183; systemd<span>MATE 8</span></dd>
+<dt><a href="https://github.com/przemekszlagor/PolonOS">PolonOS</a><small>Desktop · #287</small></dt>
+<dd>Debian testing &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 1.4</span></dd>
+<dt><a href="https://distrowatch.com/predator">Predator-OS</a><small>Security · #373</small></dt>
+<dd>Security tools on a Debian testing base.<span>Local import</span></dd>
+<dt><a href="https://www.protonos.org/">Proton</a><small>Desktop · #125</small></dt>
+<dd>Debian stable &#183; KDE Plasma &#183; apt &#183; systemd<span>Core 2026.12.01 &nbsp; / &nbsp; Frontier 2026.12.01</span></dd>
 <dt><a href="https://www.proxmox.com/en/downloads">Proxmox Backup Server</a><small>Server</small></dt>
 <dd>Back up and restore Proxmox virtual machines and containers.<span>Installer</span></dd>
 <dt><a href="https://www.proxmox.com/en/downloads">Proxmox Datacenter Manager</a><small>Server</small></dt>
 <dd>Manage multiple Proxmox environments from a central console.<span>Installer</span></dd>
 <dt><a href="https://www.proxmox.com/en/downloads">Proxmox Mail Gateway</a><small>Server</small></dt>
 <dd>Filter spam and malware before mail reaches your server.<span>Installer</span></dd>
-<dt><a href="https://www.proxmox.com/en/downloads">Proxmox VE</a><small>Server</small></dt>
+<dt><a href="https://www.proxmox.com/en/downloads">Proxmox VE</a><small>Server · #164</small></dt>
 <dd>Host virtual machines and Linux containers on a dedicated server.<span>Installer</span></dd>
-<dt><a href="https://puppylinux-woof-ce.github.io/">Puppy Linux</a><small>Lightweight</small></dt>
+<dt><a href="https://os.inled.es/">Pulsar</a><small>Desktop · #231</small></dt>
+<dd>Arch, Debian stable &#183; GNOME, Fluxbox &#183; apt &#183; systemd<span>Arch 1.0 &nbsp; / &nbsp; Debian 1.0</span></dd>
+<dt><a href="https://puppylinux-woof-ce.github.io/">Puppy Linux</a><small>Lightweight · #47</small></dt>
 <dd>BookwormPup64 is a small live system that can run from memory.<span>BookwormPup64</span></dd>
-<dt><a href="https://q4os.org/downloads1.html">Q4OS</a><small>Lightweight</small></dt>
+<dt><a href="https://pureos.net/">PureOS</a><small>Security · #233</small></dt>
+<dd>Debian stable &#183; GNOME, KDE Plasma &#183; apt &#183; systemd<span>GNOME 2026.06.12 &nbsp; / &nbsp; Plasma 2026.06.12</span></dd>
+<dt><a href="https://q4os.org/downloads1.html">Q4OS</a><small>Lightweight · #21</small></dt>
 <dd>Try Plasma or Trinity live, or use the smaller installer on an older PC.<span>Plasma Live &nbsp; / &nbsp; Trinity Live &nbsp; / &nbsp; Trinity Install CD</span></dd>
-<dt><a href="https://siduction.org/">siduction</a><small>Desktop</small></dt>
+<dt><a href="https://www.quirinux.org/">Quirinux</a><small>Desktop · #246</small></dt>
+<dd>Devuan &#183; Xfce &#183; apt &#183; sysvinit<span>Xfce 2.3</span></dd>
+<dt><a href="https://www.raspberrypi.com/software/operating-systems/">RasPiOS</a><small>Desktop · #185</small></dt>
+<dd>Raspberry Pi OS for Raspberry Pi boards. Choose an image for your board.<span>Local import</span></dd>
+<dt><a href="https://sourceforge.net/projects/rebeccablackos/">RebeccaBlackOS</a><small>Desktop · #421</small></dt>
+<dd>Debian stable &#183; Sway &#183; apt &#183; systemd<span>Wayland 2026-02-22</span></dd>
+<dt><a href="https://refracta.org/">Refracta</a><small>Desktop · #290</small></dt>
+<dd>Debian stable, Devuan &#183; Xfce &#183; apt &#183; sysvinit<span>Xfce 13.5</span></dd>
+<dt><a href="https://refreshos.org/">RefreshOS</a><small>Desktop · #134</small></dt>
+<dd>Debian stable &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 3.1</span></dd>
+<dt><a href="https://www.relianoid.com/">RELIANOID</a><small>Server · #288</small></dt>
+<dd>Debian stable &#183; apt &#183; systemd<span>Community 9.0.1</span></dd>
+<dt><a href="https://www.ruscalinux.org/">RuscaLinux</a><small>Desktop · #221</small></dt>
+<dd>Debian stable &#183; GNOME &#183; apt &#183; systemd<span>GNOME 1.99.3</span></dd>
+<dt><a href="https://sourceforge.net/projects/senpai-respins/">Senpai</a><small>Desktop · #269</small></dt>
+<dd>Debian stable, Mint, MX Linux &#183; Budgie, LXQt &#183; apt &#183; systemd<span>Budgie 2026.12.24</span></dd>
+<dt><a href="https://www.shadowfetch.com/linux">Shadowfetch</a><small>Desktop · #304</small></dt>
+<dd>Debian testing &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 5.0.0</span></dd>
+<dt><a href="https://siduction.org/">siduction</a><small>Desktop · #107</small></dt>
 <dd>A rolling desktop following Debian’s unstable branch.<span>KDE Plasma &nbsp; / &nbsp; LXQt &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; No X &nbsp; / &nbsp; Xorg</span></dd>
-<dt><a href="https://sparkylinux.org/download/stable/">SparkyLinux</a><small>Lightweight</small></dt>
+<dt><a href="https://freakysneaky787.github.io/simple-os.html">Simple</a><small>Desktop · #279</small></dt>
+<dd>Debian stable &#183; Openbox &#183; apt &#183; systemd<span>Openbox 1.2.4</span></dd>
+<dt><a href="https://github.com/MTSistemi/SkillFishOS">SkillFishOS</a><small>Desktop · #465</small></dt>
+<dd>Debian unstable &#183; KDE Plasma &#183; apt &#183; systemd<span>Generic 26.06.5</span></dd>
+<dt><a href="https://skossite.pages.dev/">Skorpion</a><small>Desktop · #195</small></dt>
+<dd>Debian stable &#183; Cinnamon, i3, LXQt, Hyprland &#183; apt &#183; systemd<span>Cinnamon 4.0 &nbsp; / &nbsp; Lite 4.0 &nbsp; / &nbsp; Mantis 4.0</span></dd>
+<dt><a href="https://www.slax.org/">Slax</a><small>Lightweight · #55</small></dt>
+<dd>Portable live Linux with a modular desktop.<span>Fluxbox 2026.13</span></dd>
+<dt><a href="https://solydxk.com/">SolydXK</a><small>Desktop · #242</small></dt>
+<dd>Debian stable &#183; KDE Plasma, Xfce &#183; apt &#183; systemd<span>Solydk 13 &nbsp; / &nbsp; Solydx 13</span></dd>
+<dt><a href="https://soploslinux.com/">Soplos</a><small>Desktop · #58</small></dt>
+<dd>Debian desktops with Xfce, KDE Plasma or GNOME.<span>Boro 2026.12 &nbsp; / &nbsp; Tyron 2026.12 &nbsp; / &nbsp; Tyson 2026.12</span></dd>
+<dt><a href="https://github.com/crhy/spaced">Spaced</a><small>Desktop · #129</small></dt>
+<dd>Devuan (Unstable) &#183; MATE &#183; apt &#183; sysvinit<span>MATE 12.26.4</span></dd>
+<dt><a href="https://sparkylinux.org/download/stable/">SparkyLinux</a><small>Lightweight · #42</small></dt>
 <dd>Choose a lightweight desktop on the stable Debian branch.<span>LXQt &nbsp; / &nbsp; KDE Plasma &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; MATE</span></dd>
-<dt><a href="https://tails.net/install/download-iso/">Tails</a><small>Security</small></dt>
+<dt><a href="https://start9.com/">StartOS</a><small>Server · #102</small></dt>
+<dd>Debian stable &#183; apt &#183; systemd<span>Nonfree 0.4.3</span></dd>
+<dt><a href="https://gnu-super-lite-linux.sourceforge.io/">Super Lite</a><small>Lightweight · #165</small></dt>
+<dd>Debian stable, antiX &#183; Fluxbox, IceWM, JWM, Openbox &#183; apt &#183; s6<span>JWM 24.7</span></dd>
+<dt><a href="https://synex.ar/">Synex</a><small>Desktop · #84</small></dt>
+<dd>Debian stable, Debian testing &#183; COSMIC, GNOME, KDE Plasma, Xfce &#183; apt<span>COSMIC 26.12.16 &nbsp; / &nbsp; GNOME 26.12.16 &nbsp; / &nbsp; KDE Plasma 26.12.16 &nbsp; / &nbsp; Xfce 26.12.16</span></dd>
+<dt><a href="https://syslinuxos.com/">SysLinuxOS</a><small>Desktop · #291</small></dt>
+<dd>Debian stable &#183; GNOME, MATE &#183; apt &#183; systemd<span>GNOME 13.3 &nbsp; / &nbsp; MATE 13.3</span></dd>
+<dt><a href="https://tails.net/install/download-iso/">Tails</a><small>Security · #44</small></dt>
 <dd>A privacy-focused live environment that uses Tor.<span>DVD &#183; amd64</span></dd>
-<dt><a href="https://www.truenas.com/download/">TrueNAS SCALE</a><small>Server</small></dt>
+<dt><a href="https://distrowatch.com/thoros">ThorOS</a><small>Desktop · #483</small></dt>
+<dd>A desktop based on Debian stable.<span>Local import</span></dd>
+<dt><a href="https://tile-os.com/">TileOS</a><small>Desktop · #443</small></dt>
+<dd>Debian stable &#183; river, Sway &#183; apt &#183; systemd<span>River 2.1 &nbsp; / &nbsp; Sway 2.1</span></dd>
+<dt><a href="https://titalcruise.wixsite.com/titalcruise-oficial">TitalcruiseOS</a><small>Desktop · #306</small></dt>
+<dd>Debian testing &#183; GNOME &#183; apt &#183; systemd<span>GNOME 5.5</span></dd>
+<dt><a href="https://www.truenas.com/download/">TrueNAS SCALE</a><small>Server · #144</small></dt>
 <dd>Build a dedicated network storage server with ZFS.<span>Community &#183; SCALE</span></dd>
-<dt><a href="https://vanillaos.org/">Vanilla OS</a><small>Desktop</small></dt>
+<dt><a href="https://www.ttoslinux.org/">TTOS</a><small>Desktop · #292</small></dt>
+<dd>Debian stable &#183; apt &#183; systemd<span>KDE Plasma 1.3.1</span></dd>
+<dt><a href="https://www.turnkeylinux.org/">TurnKey</a><small>Server · #359</small></dt>
+<dd>Debian &#183; apt &#183; systemd<span>Core 19.1.1 &nbsp; / &nbsp; Lamp 19.1.1 &nbsp; / &nbsp; Nextcloud 19.1.1</span></dd>
+<dt><a href="https://www.ufficiozero.org/">Ufficio Zero</a><small>Desktop · #404</small></dt>
+<dd>Debian stable, Devuan, Mint, PCLinuxOS &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 11.4</span></dd>
+<dt><a href="https://umbrel.com/umbrelos">umbrelOS</a><small>Server · #56</small></dt>
+<dd>Run self-hosted applications on a home server.<span>Local import</span></dd>
+<dt><a href="https://www.univention.com/download-ucs/">Univention</a><small>Server · #141</small></dt>
+<dd>Univention Corporate Server for managed networks and directory services.<span>Local import</span></dd>
+<dt><a href="https://www.uniontech.com/">UOS</a><small>Desktop · #475</small></dt>
+<dd>A desktop built on Debian and deepin.<span>Local import</span></dd>
+<dt><a href="https://vaevictisos.org/">VaeVictis</a><small>Desktop · #227</small></dt>
+<dd>Debian stable &#183; GNOME &#183; apt &#183; systemd<span>GNOME 1.4.1</span></dd>
+<dt><a href="https://mk-infolibre.ch/valtux-os">Valtux</a><small>Desktop · #155</small></dt>
+<dd>Debian stable &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 1.4</span></dd>
+<dt><a href="https://vanillaos.org/">Vanilla OS</a><small>Desktop · #137</small></dt>
 <dd>An atomic desktop with a read-only system and containerized apps.<span>Stable &#183; amd64</span></dd>
+<dt><a href="https://veltos.ahmetfurkandemir.com/">VeltOS</a><small>Desktop · #347</small></dt>
+<dd>Debian stable &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 1.4</span></dd>
+<dt><a href="https://vendefoul-wolf-linux.sourceforge.io/">Vendefoul</a><small>Desktop · #104</small></dt>
+<dd>Devuan (Unstable) &#183; SonicDE &#183; apt &#183; openrc<span>Sonicde 2026.12.21</span></dd>
+<dt><a href="https://volumio.com/">Volumio</a><small>Desktop · #477</small></dt>
+<dd>Networked music playback for a dedicated device.<span>Local import</span></dd>
+<dt><a href="https://voyagerlive.org/">Voyager</a><small>Desktop · #52</small></dt>
+<dd>Debian, Xubuntu &#183; GNOME &#183; apt &#183; systemd<span>Flatpak 26.10 &nbsp; / &nbsp; GNOME 26.10</span></dd>
+<dt><a href="https://sourceforge.net/projects/vuu-do/">Vuu-do</a><small>Lightweight · #282</small></dt>
+<dd>Devuan &#183; Openbox &#183; apt &#183; sysvinit<span>Mini 2026.10.16</span></dd>
+<dt><a href="https://vyos.io/">VyOS</a><small>Server · #490</small></dt>
+<dd>Debian stable &#183; apt &#183; systemd<span>Server 2026.11</span></dd>
+<dt><a href="https://www.whonix.org/wiki/Download">Whonix</a><small>Security · #302</small></dt>
+<dd>Privacy system with a separate workstation and Tor gateway.<span>Local import</span></dd>
+<dt><a href="https://wmlive.sourceforge.net/">WM Live</a><small>Lightweight · #321</small></dt>
+<dd>A Debian live desktop using Window Maker.<span>Local import</span></dd>
+<dt><a href="https://xbian.org/getting-started/">XBian</a><small>Desktop · #214</small></dt>
+<dd>A Kodi media center for single-board computers.<span>Local import</span></dd>
+<dt><a href="https://xebian.org/">Xebian</a><small>Desktop · #457</small></dt>
+<dd>Debian unstable &#183; Xfce &#183; apt &#183; systemd<span>Xfce 2025.08.11</span></dd>
+<dt><a href="https://xpq4.sourceforge.io/">XPQ4</a><small>Desktop · #354</small></dt>
+<dd>Debian stable &#183; KDE Plasma &#183; apt &#183; systemd<span>Free10 2026.09.24</span></dd>
+<dt><a href="https://sourceforge.net/projects/zac-os-9/">ZacOS 9</a><small>Desktop · #406</small></dt>
+<dd>Debian stable &#183; LXQt &#183; apt &#183; systemd<span>Platinum 1.18.41</span></dd>
+<dt><a href="https://zephix-linux.sourceforge.io/">ZEPHIX</a><small>Lightweight · #127</small></dt>
+<dd>Debian stable &#183; LXDE, Openbox &#183; apt &#183; systemd<span>LXDE 9</span></dd>
 </dl></details>
-<details><summary>Enterprise Linux<small>4 projects · 10 ISOs</small></summary><dl>
-<dt><a href="https://almalinux.org/get-almalinux/">AlmaLinux</a><small>Server</small></dt>
+<details><summary>Enterprise Linux<small>22 projects · 24 ISOs · 7 local imports</small></summary><dl>
+<dt><a href="https://almalinux.org/get-almalinux/">AlmaLinux</a><small>Server · #33</small></dt>
 <dd>Choose a full enterprise Linux DVD, minimal image or network installer.<span>DVD &#183; x86_64 &nbsp; / &nbsp; Minimal &nbsp; / &nbsp; Boot &#183; Network</span></dd>
-<dt><a href="https://www.centos.org/download/">CentOS Stream</a><small>Server</small></dt>
+<dt><a href="https://distrowatch.com/alteros">AlterOS</a><small>Desktop · #437</small></dt>
+<dd>A desktop in the Red Hat family.<span>Local import</span></dd>
+<dt><a href="https://openanolis.cn/">Anolis</a><small>Server · #484</small></dt>
+<dd>Fedora, CentOS &#183; GNOME<span>Boot 23.5 &nbsp; / &nbsp; Dvd 23.5</span></dd>
+<dt><a href="https://www.blueonyx.it/">BlueOnyx</a><small>Server · #376</small></dt>
+<dd>AlmaLinux &#183; dnf &#183; systemd<span>Complete 5212R</span></dd>
+<dt><a href="https://github.com/butrejp/butrelinux">butrelinux</a><small>Desktop · #248</small></dt>
+<dd>CentOS, Bluefin<span>KDE Plasma 2026.12.01</span></dd>
+<dt><a href="https://www.centos.org/download/">CentOS Stream</a><small>Server · #100</small></dt>
 <dd>Follow a continuous stream of packages ahead of Red Hat Enterprise Linux.<span>DVD &nbsp; / &nbsp; Boot &#183; Network</span></dd>
-<dt><a href="https://rockylinux.org/download">Rocky Linux</a><small>Server</small></dt>
+<dt><a href="https://cclinux.org/">Circle</a><small>Server · #333</small></dt>
+<dd>CentOS &#183; GNOME &#183; dnf &#183; systemd<span>Boot 10.3 &nbsp; / &nbsp; Dvd1 10.3</span></dd>
+<dt><a href="https://www.cloudlinux.com/">CloudLinux</a><small>Server · #334</small></dt>
+<dd>A Red Hat derivative for shared hosting.<span>Local import</span></dd>
+<dt><a href="https://www.heliumos.org/">HeliumOS</a><small>Desktop · #459</small></dt>
+<dd>AlmaLinux<span>KDE Plasma 10</span></dd>
+<dt><a href="https://www.issabel.com/">Issabel</a><small>Server · #392</small></dt>
+<dd>Fedora, Rocky &#183; dnf &#183; systemd<span>Pbx 5-2026.10.21</span></dd>
+<dt><a href="https://koozali.org/">Koozali</a><small>Server · #239</small></dt>
+<dd>Fedora, Rocky &#183; dnf &#183; runit<span>Server 11.0</span></dd>
+<dt><a href="https://www.miraclelinux.com/">MIRACLE</a><small>Server · #472</small></dt>
+<dd>Red Hat &#183; dnf &#183; systemd<span>Minimal 9.6</span></dd>
+<dt><a href="https://www.nethserver.org/">NethServer</a><small>Server · #486</small></dt>
+<dd>A server distribution in the Rocky Linux family.<span>Local import</span></dd>
+<dt><a href="https://www.openeuler.org/">openEuler</a><small>Server · #411</small></dt>
+<dd>Fedora, Red Hat Enterprise Linux &#183; dnf &#183; systemd<span>Everything 26.09 &nbsp; / &nbsp; Server 26.09</span></dd>
+<dt><a href="https://www.oracle.com/linux/">Oracle</a><small>Server · #268</small></dt>
+<dd>Red Hat &#183; GNOME &#183; dnf &#183; systemd<span>Dvd 10-U3</span></dd>
+<dt><a href="https://oreonproject.org/">Oreon</a><small>Desktop · #173</small></dt>
+<dd>A desktop built on AlmaLinux.<span>Local import</span></dd>
+<dt><a href="https://developers.redhat.com/products/rhel/download">Red Hat</a><small>Server · #49</small></dt>
+<dd>Red Hat Enterprise Linux (RHEL). Sign in with a Red Hat account for installation media.<span>Local import</span></dd>
+<dt><a href="https://redos.red-soft.ru/">RED OS</a><small>Server · #394</small></dt>
+<dd>An independent Linux system for servers.<span>Local import</span></dd>
+<dt><a href="https://rockylinux.org/download">Rocky Linux</a><small>Server · #40</small></dt>
 <dd>Run an enterprise Linux server and track its installed major version.<span>Minimal &nbsp; / &nbsp; Boot &#183; Network &nbsp; / &nbsp; DVD</span></dd>
-<dt><a href="https://xcp-ng.org/">XCP-ng</a><small>Server</small></dt>
+<dt><a href="https://stillhq.io/">stillOS</a><small>Desktop · #261</small></dt>
+<dd>Fedora, AlmaLinux &#183; GNOME &#183; dnf &#183; systemd<span>GNOME 10.3-r2</span></dd>
+<dt><a href="https://www.suse.com/products/server/">SUSE</a><small>Server · #342</small></dt>
+<dd>SUSE Linux Enterprise for servers and workstations.<span>Local import</span></dd>
+<dt><a href="https://xcp-ng.org/">XCP-ng</a><small>Server · #367</small></dt>
 <dd>Run virtual machines on a dedicated Xen virtualization host.<span>Full installer &nbsp; / &nbsp; Net install</span></dd>
 </dl></details>
-<details><summary>Fedora<small>10 projects · 48 ISOs</small></summary><dl>
-<dt><a href="https://getaurora.dev/">Aurora</a><small>Desktop</small></dt>
+<details><summary>Fedora<small>26 projects · 65 ISOs · 3 local imports</small></summary><dl>
+<dt><a href="https://yuvalkolodkingal.github.io/Arctic-Linux/">Arctic</a><small>Desktop · #315</small></dt>
+<dd>Fedora &#183; dnf &#183; systemd<span>Mango 1.2.3</span></dd>
+<dt><a href="https://asahilinux.org/">Asahi</a><small>Desktop · #276</small></dt>
+<dd>Linux for Macs with Apple silicon.<span>Local import</span></dd>
+<dt><a href="https://getaurora.dev/">Aurora</a><small>Desktop · #124</small></dt>
 <dd>An image-based KDE desktop for everyday use. Choose your graphics hardware.<span>Stable &#183; AMD / Intel &nbsp; / &nbsp; Stable &#183; NVIDIA Open</span></dd>
-<dt><a href="https://bazzite.gg/">Bazzite</a><small>Gaming</small></dt>
+<dt><a href="https://bazzite.gg/">Bazzite</a><small>Gaming · #10</small></dt>
 <dd>Choose a gaming desktop for your GPU or Steam Deck.<span>Stable &#183; AMD / Intel &nbsp; / &nbsp; Stable &#183; NVIDIA Open &nbsp; / &nbsp; Stable &#183; Deck</span></dd>
-<dt><a href="https://fedoraproject.org/workstation/">Fedora</a><small>Desktop</small></dt>
+<dt><a href="https://berry-lab.net/">Berry</a><small>Desktop · #446</small></dt>
+<dd>Fedora &#183; LXDE, Openbox &#183; rpm &#183; systemd<span>Live 1.43</span></dd>
+<dt><a href="https://www.capivaraos.org/">CapivaraOS</a><small>Desktop · #99</small></dt>
+<dd>Fedora &#183; KDE Plasma, Xfce, GNOME &#183; dnf &#183; systemd<span>Marsh 2.0.1 &nbsp; / &nbsp; Pup 2.0.1 &nbsp; / &nbsp; Snout 2.0.1 &nbsp; / &nbsp; Herd 2.0.1</span></dd>
+<dt><a href="https://sourceforge.net/projects/evernight-vista/">Evernight Vista</a><small>Desktop · #485</small></dt>
+<dd>Fedora &#183; KDE Plasma &#183; dnf &#183; systemd<span>KDE Plasma 44.0.1</span></dd>
+<dt><a href="https://fedoraproject.org/workstation/">Fedora</a><small>Desktop · #4</small></dt>
 <dd>Start with Workstation, KDE Plasma or one of the Fedora Spins.<span>Workstation &#183; x86_64 &nbsp; / &nbsp; KDE Plasma Desktop &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Cinnamon &nbsp; / &nbsp; Budgie &nbsp; / &nbsp; COSMIC &nbsp; / &nbsp; LXQt &nbsp; / &nbsp; LXDE &nbsp; / &nbsp; MATE + Compiz &nbsp; / &nbsp; i3 &nbsp; / &nbsp; Sway &nbsp; / &nbsp; Miracle WM &nbsp; / &nbsp; Sugar on a Stick &nbsp; / &nbsp; Everything &#183; Net install</span></dd>
-<dt><a href="https://fedoraproject.org/atomic-desktops/">Fedora Atomic</a><small>Desktop</small></dt>
+<dt><a href="https://fedoraproject.org/atomic-desktops/">Fedora Atomic</a><small>Desktop · #4</small></dt>
 <dd>Image-based desktops with system rollbacks, including Silverblue and Kinoite.<span>Silverblue &#183; GNOME &nbsp; / &nbsp; Kinoite &#183; KDE Plasma &nbsp; / &nbsp; Budgie Atomic &nbsp; / &nbsp; COSMIC Atomic &nbsp; / &nbsp; Sway Atomic</span></dd>
-<dt><a href="https://fedoraproject.org/coreos/">Fedora CoreOS</a><small>Server</small></dt>
+<dt><a href="https://fedoraproject.org/coreos/">Fedora CoreOS</a><small>Server · #4</small></dt>
 <dd>A minimal, automatically updating host for container workloads.<span>Stable &#183; Live</span></dd>
-<dt><a href="https://fedoraproject.org/labs/">Fedora Labs</a><small>Desktop</small></dt>
+<dt><a href="https://fedoraproject.org/labs/">Fedora Labs</a><small>Desktop · #4</small></dt>
 <dd>Explore software for design, music, science, teaching and games.<span>Design Suite &nbsp; / &nbsp; Jam &#183; Audio &nbsp; / &nbsp; Astronomy &nbsp; / &nbsp; Scientific &nbsp; / &nbsp; Python Classroom &nbsp; / &nbsp; Games &nbsp; / &nbsp; Security Lab</span></dd>
-<dt><a href="https://fedoraproject.org/server/">Fedora Server</a><small>Server</small></dt>
+<dt><a href="https://fedoraproject.org/server/">Fedora Server</a><small>Server · #4</small></dt>
 <dd>Set up a server from a DVD or a compact network installer.<span>DVD &nbsp; / &nbsp; Net install</span></dd>
-<dt><a href="https://nobaraproject.org/download.html">Nobara</a><small>Gaming</small></dt>
+<dt><a href="https://github.com/Dexmodzz/KinetixOS">KinetixOS</a><small>Desktop · #350</small></dt>
+<dd>Fedora &#183; dwm<span>dwm 2.0.0</span></dd>
+<dt><a href="https://github.com/Letdown2491/kumaos">kumaOS</a><small>Desktop · #275</small></dt>
+<dd>Fedora &#183; niri &#183; dnf &#183; systemd<span>niri 45.9.0</span></dd>
+<dt><a href="https://ludora.org/">Ludora</a><small>Desktop · #143</small></dt>
+<dd>Fedora &#183; KDE Plasma &#183; dnf &#183; systemd<span>KDE Plasma 45.2</span></dd>
+<dt><a href="https://margine.dev/">Margine</a><small>Desktop · #188</small></dt>
+<dd>Fedora, Bluefin &#183; GNOME &#183; dnf &#183; systemd<span>GNOME 2026.12.14</span></dd>
+<dt><a href="https://nobaraproject.org/download.html">Nobara</a><small>Gaming · #36</small></dt>
 <dd>A gaming system for desktops, living room PCs and handhelds.<span>Desktop &#183; x86_64 &nbsp; / &nbsp; Steam &#183; HTPC &nbsp; / &nbsp; Steam &#183; Handheld</span></dd>
-<dt><a href="https://rakuos.org/download">RakuOS</a><small>Gaming</small></dt>
+<dt><a href="https://www.networksecuritytoolkit.org/">NST</a><small>Security · #482</small></dt>
+<dd>Fedora &#183; MATE, Fluxbox, Openbox &#183; dnf &#183; systemd<span>Live 44-15105</span></dd>
+<dt><a href="https://osolinux.eu.org/">OsoLinux</a><small>Desktop · #328</small></dt>
+<dd>Fedora<span>Local import</span></dd>
+<dt><a href="https://rakuos.org/download">RakuOS</a><small>Gaming · #37</small></dt>
 <dd>An image-based Fedora desktop with gaming tools and a choice of window managers.<span>KDE Plasma &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; COSMIC &nbsp; / &nbsp; Niri &nbsp; / &nbsp; Hyprland &nbsp; / &nbsp; Gamescope &nbsp; / &nbsp; Minimal</span></dd>
-<dt><a href="https://ultramarine-linux.org/download/">Ultramarine</a><small>Desktop</small></dt>
+<dt><a href="https://secureblue.dev/">secureblue</a><small>Security · #385</small></dt>
+<dd>Fedora &#183; KDE Plasma, Sway, GNOME &#183; dnf &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://securityonionsolutions.com/">Security Onion</a><small>Security · #271</small></dt>
+<dd>Fedora, Oracle &#183; GNOME &#183; dnf &#183; systemd<span>Server 3.5.0</span></dd>
+<dt><a href="https://sloth-os-linux.github.io/">Sloth</a><small>Desktop · #197</small></dt>
+<dd>Fedora (Kinoite) &#183; KDE Plasma &#183; dnf &#183; systemd<span>KDE Plasma 2.4</span></dd>
+<dt><a href="https://www.thinstation.org/">Thinstation</a><small>Server · #305</small></dt>
+<dd>Fedora<span>Installer 7.4.1</span></dd>
+<dt><a href="https://ultramarine-linux.org/download/">Ultramarine</a><small>Desktop · #48</small></dt>
 <dd>A Fedora desktop with Plasma, GNOME, Niri or Xfce.<span>KDE Plasma &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Niri</span></dd>
+<dt><a href="https://wasd.run/">WASD</a><small>Gaming · #396</small></dt>
+<dd>Fedora (Kinoite) &#183; KDE Plasma &#183; dnf &#183; systemd<span>KDE Plasma 2026.12.25 &nbsp; / &nbsp; NVIDIA 2026.12.25</span></dd>
 </dl></details>
-<details><summary>Gentoo<small>2 projects · 10 ISOs</small></summary><dl>
-<dt><a href="https://www.calculate-linux.org/">Calculate Linux</a><small>Desktop</small></dt>
+<details><summary>Gentoo<small>13 projects · 19 ISOs · 6 local imports</small></summary><dl>
+<dt><a href="https://argentlinux.io/">Argent</a><small>Desktop · #215</small></dt>
+<dd>Gentoo &#183; KDE Plasma &#183; emerge &#183; systemd<span>KDE Plasma 1.5.5</span></dd>
+<dt><a href="https://sourceforge.net/projects/calamaroos/">CalamaroOS</a><small>Desktop · #93</small></dt>
+<dd>Gentoo &#183; GNOME, LXDE, Openbox, LXQt, KDE Plasma, Xfce &#183; emerge &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://www.calculate-linux.org/">Calculate Linux</a><small>Desktop · #210</small></dt>
 <dd>Get a preconfigured Gentoo-based desktop with binary packages.<span>KDE Plasma &nbsp; / &nbsp; Cinnamon &nbsp; / &nbsp; LXQt &nbsp; / &nbsp; MATE &nbsp; / &nbsp; Xfce &nbsp; / &nbsp; Xfce Scientific &nbsp; / &nbsp; Directory Server &nbsp; / &nbsp; Scratch</span></dd>
-<dt><a href="https://www.gentoo.org/downloads/">Gentoo</a><small>Desktop</small></dt>
+<dt><a href="https://www.daphile.com/">Daphile</a><small>Desktop · #387</small></dt>
+<dd>Gentoo<span>Standard 25.05</span></dd>
+<dt><a href="https://www.exherbo.org/">Exherbo</a><small>Desktop · #407</small></dt>
+<dd>A source-based distribution in the Gentoo family.<span>Local import</span></dd>
+<dt><a href="https://www.flatcar.org/">Flatcar</a><small>Server · #238</small></dt>
+<dd>A minimal operating system for container hosts.<span>Local import</span></dd>
+<dt><a href="https://www.gentoo.org/downloads/">Gentoo</a><small>Desktop · #68</small></dt>
 <dd>Build a source-based system from a live desktop or minimal installer.<span>LiveGUI &#183; amd64 &nbsp; / &nbsp; Minimal installer</span></dd>
+<dt><a href="https://www.macaronios.org/">Macaroni</a><small>Desktop · #499</small></dt>
+<dd>Funtoo &#183; GNOME, KDE Plasma, Xfce &#183; anise &#183; openrc<span>Gnome Live 25.09 &nbsp; / &nbsp; KDE Plasma 25.09 &nbsp; / &nbsp; Xfce 25.09</span></dd>
+<dt><a href="https://www.matrixos.ca/download.html">matrixOS</a><small>Desktop · #175</small></dt>
+<dd>A desktop in the Gentoo family.<span>Local import</span></dd>
+<dt><a href="https://pentoo.org/">Pentoo</a><small>Security · #428</small></dt>
+<dd>Gentoo &#183; Xfce &#183; portage &#183; openrc<span>Local import</span></dd>
+<dt><a href="https://porteus-kiosk.org/download.html">Porteus Kiosk</a><small>Desktop · #420</small></dt>
+<dd>A Gentoo-based system for browser kiosks.<span>Local import</span></dd>
+<dt><a href="https://redcorelinux.org/">Redcore</a><small>Desktop · #383</small></dt>
+<dd>Gentoo &#183; KDE Plasma, LXQt, Openbox, Qtile &#183; portage &#183; openrc<span>KDE Plasma 2601 &nbsp; / &nbsp; LXQt 2601 &nbsp; / &nbsp; Qtile 2601</span></dd>
+<dt><a href="https://vipnix.com.br/site/livecd-vipnix/">Vipnix</a><small>Desktop · #395</small></dt>
+<dd>Funtoo, Macaroni &#183; LXQt, Openbox &#183; emerge &#183; openrc<span>LXQt 2026.12.01</span></dd>
 </dl></details>
-<details><summary>Independent<small>16 projects · 32 ISOs · 1 fixed VHD</small></summary><dl>
-<dt><a href="https://aerynos.com/download/">aerynOS</a><small>Desktop</small></dt>
+<details><summary>Independent<small>54 projects · 75 ISOs · 1 fixed VHD · 15 local imports</small></summary><dl>
+<dt><a href="https://4mlinux.com/">4MLinux</a><small>Lightweight · #128</small></dt>
+<dd>Lightweight desktop for maintenance, multimedia and small servers.<span>JWM 53.0</span></dd>
+<dt><a href="https://aerynos.com/download/">aerynOS</a><small>Desktop · #53</small></dt>
 <dd>Try the GNOME live session. The alpha installer cannot dual boot.<span>Alpha &#183; GNOME</span></dd>
-<dt><a href="https://alpinelinux.org/downloads/">Alpine Linux</a><small>Lightweight</small></dt>
+<dt><a href="https://alpinelinux.org/downloads/">Alpine Linux</a><small>Lightweight · #29</small></dt>
 <dd>A compact base for servers, virtual machines and custom systems.<span>Standard &#183; x86_64 &nbsp; / &nbsp; Extended &#183; x86_64 &nbsp; / &nbsp; Virtual &#183; x86_64</span></dd>
-<dt><a href="https://aosc.io/downloads/">AOSC OS</a><small>Desktop</small></dt>
+<dt><a href="https://www.basealt.ru/">ALT</a><small>Desktop · #255</small></dt>
+<dd>Forked from mandrake &#183; GNOME, Xfce &#183; rpm &#183; systemd<span>Alt Workstation 11.2 &nbsp; / &nbsp; Slinux 11.2</span></dd>
+<dt><a href="https://aosc.io/downloads/">AOSC OS</a><small>Desktop · #228</small></dt>
 <dd>An independent Linux desktop with its own package tools.<span>Desktop installer</span></dd>
-<dt><a href="https://docs.projectbluefin.io/downloads/">Bluefin</a><small>Desktop</small></dt>
+<dt><a href="https://batocera.org/download">Batocera</a><small>Gaming · #218</small></dt>
+<dd>A retro gaming system for PCs and single-board computers.<span>Local import</span></dd>
+<dt><a href="https://bedrocklinux.org/">Bedrock</a><small>Desktop · #386</small></dt>
+<dd>Combine components from different Linux distributions.<span>Local import</span></dd>
+<dt><a href="https://docs.projectbluefin.io/downloads/">Bluefin</a><small>Desktop · #316</small></dt>
 <dd>A GNOME desktop with an image-based system and developer tools.<span>Stable &#183; x86_64</span></dd>
-<dt><a href="https://os.gnome.org/">GNOME OS</a><small>Desktop</small></dt>
+<dt><a href="https://chimera-linux.org/">Chimera</a><small>Desktop · #130</small></dt>
+<dd>Independent &#183; GNOME, KDE Plasma &#183; apk &#183; dinit<span>Base 2026.11.03 &nbsp; / &nbsp; GNOME 2026.11.03 &nbsp; / &nbsp; Plasma 2026.11.03</span></dd>
+<dt><a href="https://www.coyotelinux.com/">Coyote</a><small>Server · #196</small></dt>
+<dd>Independent &#183; apk &#183; openrc<span>Server 4.0.202</span></dd>
+<dt><a href="https://crux.nu/">CRUX</a><small>Desktop · #369</small></dt>
+<dd>Independent &#183; pkgutils &#183; sysvinit<span>Console 3.8</span></dd>
+<dt><a href="https://www.seafoam-labs.org/devario/overview/">Devario</a><small>Desktop · #257</small></dt>
+<dd>Independent &#183; systemd<span>Aqueous 2026.12.24</span></dd>
+<dt><a href="https://easyos.org/">EasyOS</a><small>Lightweight · #73</small></dt>
+<dd>Experimental Linux system distributed as a disk image.<span>Local import</span></dd>
+<dt><a href="https://www.exton.net/">Exton</a><small>Desktop · #97</small></dt>
+<dd>Arch, CRUX, Debian, deepin, Fedora, Gentoo, openSUSE, Puppy, Slackware, Void<span>KDE Plasma 2026.08.31</span></dd>
+<dt><a href="https://os.gnome.org/">GNOME OS</a><small>Desktop · #69</small></dt>
 <dd>Try the upstream GNOME desktop in a preview or nightly build.<span>Preview &#183; x86_64 &nbsp; / &nbsp; Nightly &#183; x86_64</span></dd>
-<dt><a href="https://kaosx.us/download/">KaOS</a><small>Desktop</small></dt>
+<dt><a href="https://gobolinux.org/">GoboLinux</a><small>Desktop · #448</small></dt>
+<dd>Independent &#183; Compile<span>Local import</span></dd>
+<dt><a href="https://guix.gnu.org/">Guix System</a><small>Desktop · #198</small></dt>
+<dd>Independent &#183; guix<span>Install 1.5.0</span></dd>
+<dt><a href="https://www.ipfire.org/">IPFire</a><small>Security · #259</small></dt>
+<dd>Linux for network firewalls and gateways.<span>Firewall 2.29-core207</span></dd>
+<dt><a href="https://kaosx.us/download/">KaOS</a><small>Desktop · #31</small></dt>
 <dd>A focused KDE Plasma system built around Qt applications.<span>KDE Plasma</span></dd>
-<dt><a href="https://linux.kde.org/docs/install/">KDE Linux</a><small>Desktop</small></dt>
+<dt><a href="https://linux.kde.org/docs/install/">KDE Linux</a><small>Desktop · #50</small></dt>
 <dd>KDE’s own Plasma system. Testing builds require individual review.<span>Testing &#183; Plasma</span></dd>
-<dt><a href="https://www.mageia.org/en/">Mageia</a><small>Desktop</small></dt>
+<dt><a href="https://www.linuxfromscratch.org/">LFS</a><small>Desktop · #345</small></dt>
+<dd>Linux From Scratch. Build a custom Linux system from source using the project handbook.<span>Local import</span></dd>
+<dt><a href="https://libreelec.tv/downloads/">LibreELEC</a><small>Desktop · #338</small></dt>
+<dd>A media center system built around Kodi.<span>Local import</span></dd>
+<dt><a href="https://lightwhale.asklandd.dk/">Lightwhale</a><small>Server · #95</small></dt>
+<dd>Independent<span>Server 3.1.2</span></dd>
+<dt><a href="https://www.linuxconsole.org/">LinuxConsole</a><small>Gaming · #240</small></dt>
+<dd>Independent<span>MATE 2026</span></dd>
+<dt><a href="https://lunar-linux.org/">Lunar</a><small>Desktop · #326</small></dt>
+<dd>A source-based Linux system descended from Sorcerer.<span>Local import</span></dd>
+<dt><a href="https://www.mageia.org/en/">Mageia</a><small>Desktop · #62</small></dt>
 <dd>A community desktop with a choice of live images or a classic installer.<span>Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; Xfce &nbsp; / &nbsp; Classic installer</span></dd>
-<dt><a href="https://www.memtest86.com/download.htm">MemTest86</a><small>Recovery</small></dt>
+<dt><a href="https://massos.org/">MassOS</a><small>Desktop · #372</small></dt>
+<dd>Independent &#183; Xfce &#183; systemd<span>Xfce 2026.11</span></dd>
+<dt><a href="https://www.memtest86.com/tech_booting-cd-dvd.html">MemTest86</a><small>Recovery</small></dt>
 <dd>Check RAM for memory errors with PassMark’s bootable diagnostic tool.<span>Free &#183; UEFI ISO &nbsp; / &nbsp; Free &#183; Fixed VHD</span></dd>
-<dt><a href="https://nixos.org/download/">NixOS</a><small>Desktop</small></dt>
+<dt><a href="https://milislinux.gitlab.io/en/download/">Milis</a><small>Desktop · #327</small></dt>
+<dd>An independently developed Linux distribution.<span>Local import</span></dd>
+<dt><a href="https://www.mocaccino.org/">MocaccinoOS</a><small>Desktop · #86</small></dt>
+<dd>Independent &#183; COSMIC, GNOME, KDE Plasma, MATE, Xfce &#183; luet &#183; systemd<span>COSMIC 2026.12.01 &nbsp; / &nbsp; GNOME 2026.12.01 &nbsp; / &nbsp; KDE Plasma 2026.12.01 &nbsp; / &nbsp; MATE 2026.12.01 &nbsp; / &nbsp; Xfce 2026.12.01</span></dd>
+<dt><a href="https://sourceforge.net/projects/nds/">Netdeep</a><small>Security · #289</small></dt>
+<dd>A firewall distribution for network gateways.<span>Local import</span></dd>
+<dt><a href="https://nixos.org/download/">NixOS</a><small>Desktop · #19</small></dt>
 <dd>Define a system in one configuration and reproduce it on another PC.<span>Graphical &#183; x86_64 &nbsp; / &nbsp; Minimal &#183; x86_64</span></dd>
-<dt><a href="https://ftp.fau.de/pclinuxos/iso/">PCLinuxOS</a><small>Desktop</small></dt>
+<dt><a href="https://openmamba.org/">openmamba</a><small>Desktop · #368</small></dt>
+<dd>Independent &#183; KDE Plasma, LXQt &#183; dnf &#183; systemd<span>Livecd 2026.12.12 &nbsp; / &nbsp; Livecd Light 2026.12.12 &nbsp; / &nbsp; Livedvd 2026.12.12</span></dd>
+<dt><a href="https://www.openmandriva.org/">OpenMandriva</a><small>Desktop · #81</small></dt>
+<dd>A desktop distribution from the Mandriva family.<span>GNOME 6.0 &nbsp; / &nbsp; LXQt 6.0 &nbsp; / &nbsp; Plasma6.X11 Slim 6.0 &nbsp; / &nbsp; Plasma6 Wayland 6.0 &nbsp; / &nbsp; Plasma6 X11 6.0</span></dd>
+<dt><a href="https://ftp.fau.de/pclinuxos/iso/">PCLinuxOS</a><small>Desktop · #24</small></dt>
 <dd>A rolling desktop with KDE, MATE or Xfce.<span>KDE Plasma &nbsp; / &nbsp; KDE Darkstar &nbsp; / &nbsp; MATE &nbsp; / &nbsp; Xfce</span></dd>
-<dt><a href="https://www.slackware.com/getslack/">Slackware</a><small>Desktop</small></dt>
+<dt><a href="https://pisilinux.org/">Pisi</a><small>Desktop · #429</small></dt>
+<dd>Independent &#183; KDE Plasma &#183; pisi &#183; sysvinit<span>KDE Plasma 2.4.3</span></dd>
+<dt><a href="https://pld-linux.org/install">PLD</a><small>Desktop · #488</small></dt>
+<dd>An independent Linux distribution.<span>Local import</span></dd>
+<dt><a href="https://www.plop.at/en/ploplinux/downloads/full.html">Plop</a><small>Recovery · #463</small></dt>
+<dd>A live system for recovery and maintenance.<span>Local import</span></dd>
+<dt><a href="https://www.recalbox.com/download/">Recalbox</a><small>Gaming · #329</small></dt>
+<dd>Retro gaming on PCs and small computers.<span>Local import</span></dd>
+<dt><a href="https://rosa.ru/">ROSA</a><small>Desktop · #358</small></dt>
+<dd>Forked from mandriva &#183; GNOME, Openbox, LXQt, KDE Plasma &#183; urpmi &#183; systemd<span>GNOME 13.3 &nbsp; / &nbsp; LXQt 13.3 &nbsp; / &nbsp; Plasma6 13.3</span></dd>
+<dt><a href="https://github.com/PartialVolume/shredos.x86_64">ShredOS</a><small>Recovery · #267</small></dt>
+<dd>Disk erasure toolkit with the nwipe utility.<span>Standard 2025.11_32</span></dd>
+<dt><a href="https://www.slackware.com/getslack/">Slackware</a><small>Desktop · #76</small></dt>
 <dd>A traditional Linux system with a full 64-bit installation DVD.<span>Install DVD &#183; 64-bit</span></dd>
-<dt><a href="https://getsol.us/download/">Solus</a><small>Desktop</small></dt>
+<dt><a href="https://www.slitaz.org/">SliTaz</a><small>Lightweight · #75</small></dt>
+<dd>Independent &#183; Cocon, Openbox &#183; spk &#183; busybox<span>Core 5.1 &nbsp; / &nbsp; Firefox 5.1 &nbsp; / &nbsp; Minimal 5.1</span></dd>
+<dt><a href="https://getsol.us/download/">Solus</a><small>Desktop · #72</small></dt>
 <dd>An independent desktop with Budgie, GNOME, Plasma or Xfce.<span>Budgie &nbsp; / &nbsp; GNOME &nbsp; / &nbsp; KDE Plasma &nbsp; / &nbsp; Xfce</span></dd>
-<dt><a href="https://www.ventoy.net/en/download.html">Ventoy LiveCD</a><small>Recovery</small></dt>
+<dt><a href="https://www.sourcemage.org/">Source Mage</a><small>Desktop · #455</small></dt>
+<dd>A source-based Linux distribution derived from Sorcerer.<span>Local import</span></dd>
+<dt><a href="https://stark-os.codeberg.page/">starkOS</a><small>Desktop · #492</small></dt>
+<dd>Independent &#183; Sway &#183; sysvinit<span>Local import</span></dd>
+<dt><a href="https://www.talos.dev/">Talos</a><small>Server · #114</small></dt>
+<dd>A minimal operating system for Kubernetes clusters.<span>Metal 1.15.0</span></dd>
+<dt><a href="https://distrowatch.com/tinycore">Tiny Core</a><small>Lightweight · #115</small></dt>
+<dd>A minimal Linux system built from a small core and optional extensions.<span>Corepure64 17.1 &nbsp; / &nbsp; Tinycorepure64 17.1</span></dd>
+<dt><a href="https://venomlinux.org/">Venom</a><small>Desktop · #456</small></dt>
+<dd>Independent &#183; Fluxbox, Sway, Xfce &#183; scratchpkg &#183; sysvinit<span>Fluxbox 2026.03.20 &nbsp; / &nbsp; Wayland 2026.03.20 &nbsp; / &nbsp; Xfce 2026.03.20</span></dd>
+<dt><a href="https://www.ventoy.net/en/download.html">Ventoy LiveCD</a><small>Recovery · #187</small></dt>
 <dd>A bootable Ventoy installer. Adding this ISO does not repartition the drive.<span>Bootable installer</span></dd>
-<dt><a href="https://voidlinux.org/download/">Void Linux</a><small>Lightweight</small></dt>
+<dt><a href="https://www.vinelinux.org/download.html">Vine</a><small>Desktop · #433</small></dt>
+<dd>An independent Japanese Linux distribution.<span>Local import</span></dd>
+<dt><a href="https://voidlinux.org/download/">Void Linux</a><small>Lightweight · #23</small></dt>
 <dd>Choose a base system or Xfce with either glibc or musl.<span>Xfce &#183; x86_64 &nbsp; / &nbsp; Base &#183; glibc &nbsp; / &nbsp; Xfce &#183; musl &nbsp; / &nbsp; Base &#183; musl</span></dd>
-<dt><a href="https://www.zimaspace.com/zimaos">ZimaOS</a><small>Server</small></dt>
+<dt><a href="https://zainiumdynamics.tech/">Zainium</a><small>Desktop · #416</small></dt>
+<dd>Independent<span>COSMIC 2026.12.13</span></dd>
+<dt><a href="https://www.zimaspace.com/zimaos">ZimaOS</a><small>Server · #28</small></dt>
 <dd>Build a home NAS for files, media and self-hosted applications.<span>Installer &#183; x86_64</span></dd>
 </dl></details>
-<details><summary>openSUSE<small>3 projects · 7 ISOs</small></summary><dl>
-<dt><a href="https://get.opensuse.org/leap/">openSUSE Leap</a><small>Desktop</small></dt>
+<details><summary>NixOS<small>3 projects · 1 ISO · 2 local imports</small></summary><dl>
+<dt><a href="https://www.aboraos.org/">Abora</a><small>Desktop · #89</small></dt>
+<dd>NixOS &#183; COSMIC, GNOME, KDE Plasma, Hyprland, Xfce &#183; nix &#183; systemd<span>Universal 4.2.5</span></dd>
+<dt><a href="https://www.gaminglinux.fr/glf-os/">GLF</a><small>Gaming · #349</small></dt>
+<dd>GLF OS from Gaming Linux FR.<span>Local import</span></dd>
+<dt><a href="https://meccanicos.com/">MeccanicOS</a><small>Desktop · #452</small></dt>
+<dd>A desktop based on NixOS.<span>Local import</span></dd>
+</dl></details>
+<details><summary>openSUSE<small>8 projects · 15 ISOs · 1 local import</small></summary><dl>
+<dt><a href="https://aeondesktop.org/">Aeon</a><small>Desktop · #229</small></dt>
+<dd>An atomic GNOME desktop based on openSUSE.<span>Local import</span></dd>
+<dt><a href="https://linuxkamarada.com/">Kamarada</a><small>Desktop · #497</small></dt>
+<dd>openSUSE &#183; GNOME &#183; zypper &#183; systemd<span>GNOME 15.6</span></dd>
+<dt><a href="https://lyraos.com.br/">Lyra</a><small>Desktop · #119</small></dt>
+<dd>openSUSE &#183; GNOME &#183; zypper &#183; systemd<span>Desktop 16.1 &nbsp; / &nbsp; Server 16.1</span></dd>
+<dt><a href="https://get.opensuse.org/leap/">openSUSE Leap</a><small>Desktop · #15</small></dt>
 <dd>Install a fixed release of openSUSE from offline media.<span>Offline installer &#183; x86_64</span></dd>
-<dt><a href="https://microos.opensuse.org/">openSUSE MicroOS</a><small>Server</small></dt>
+<dt><a href="https://microos.opensuse.org/">openSUSE MicroOS</a><small>Server · #15</small></dt>
 <dd>A container host with transactional updates and a read-only base.<span>DVD &#183; x86_64</span></dd>
-<dt><a href="https://get.opensuse.org/tumbleweed/">openSUSE Tumbleweed</a><small>Desktop</small></dt>
+<dt><a href="https://get.opensuse.org/tumbleweed/">openSUSE Tumbleweed</a><small>Desktop · #15</small></dt>
 <dd>Follow rolling snapshots or try a live desktop before installing.<span>DVD &#183; x86_64 &nbsp; / &nbsp; Network installer &nbsp; / &nbsp; Live &#183; KDE Plasma &nbsp; / &nbsp; Live &#183; GNOME &nbsp; / &nbsp; Live &#183; Xfce</span></dd>
+<dt><a href="https://www.regataos.com.br/">Regata</a><small>Gaming · #303</small></dt>
+<dd>openSUSE &#183; KDE Plasma &#183; zypper &#183; systemd<span>KDE Plasma 26.0.7 &nbsp; / &nbsp; Nv 26.0.7</span></dd>
+<dt><a href="https://rockstor.com/">Rockstor</a><small>Server · #254</small></dt>
+<dd>openSUSE<span>Leap 5.5.6-0 &nbsp; / &nbsp; Slowroll 5.5.6-0 &nbsp; / &nbsp; Tumbleweed 5.5.6-0</span></dd>
 </dl></details>
-<details><summary>Other systems<small>5 projects · 5 ISOs · 5 fixed VHDs</small></summary><dl>
-<dt><a href="https://fydeos.io/download/pc/">FydeOS</a><small>Desktop</small></dt>
+<details><summary>Other systems<small>31 projects · 18 ISOs · 5 fixed VHDs · 18 local imports</small></summary><dl>
+<dt><a href="https://chromeos.google/intl/en-us/products/chromeos-flex/">ChromeOS</a><small>Desktop · #34</small></dt>
+<dd>ChromeOS Flex for compatible PCs and Macs. Installation uses a recovery USB drive.<span>Local import</span></dd>
+<dt><a href="https://github.com/ENux-Distro/ENux">ENux</a><small>Desktop · #309</small></dt>
+<dd>LFS &#183; systemd<span>Xfce 6.1.1</span></dd>
+<dt><a href="https://distro.ibiblio.org/fatdog/web/">Fatdog64</a><small>Lightweight · #391</small></dt>
+<dd>LFS (formerly based on Puppy) &#183; Openbox, JWM &#183; pkgtools &#183; sysvinit<span>Standard 9.0.4</span></dd>
+<dt><a href="https://distrowatch.com/flinux">FLinux</a><small>Lightweight · #237</small></dt>
+<dd>A small Linux system based on Tiny Core.<span>Local import</span></dd>
+<dt><a href="https://fydeos.io/download/pc/">FydeOS</a><small>Desktop · #46</small></dt>
 <dd>A Chromium OS alternative for PCs with Intel or AMD graphics.<span>Intel Modern &#183; Fixed VHD &nbsp; / &nbsp; Intel Slim &#183; Fixed VHD &nbsp; / &nbsp; AMD graphics &#183; Fixed VHD</span></dd>
-<dt><a href="https://www.haiku-os.org/get-haiku/">Haiku</a><small>Desktop</small></dt>
+<dt><a href="https://www.haiku-os.org/get-haiku/">Haiku</a><small>Desktop · #263</small></dt>
 <dd>Explore a BeOS-inspired desktop in the current 64-bit beta.<span>Anyboot &#183; x86_64</span></dd>
-<dt><a href="https://www.openindiana.org/downloads/">OpenIndiana</a><small>Desktop</small></dt>
+<dt><a href="https://www.home-assistant.io/installation/">HAOS</a><small>Server · #148</small></dt>
+<dd>Home Assistant OS for dedicated home automation hardware.<span>Local import</span></dd>
+<dt><a href="https://sourceforge.net/projects/hybrid-d77/">hybrid-d77</a><small>Desktop · #189</small></dt>
+<dd>A desktop based on Chimera Linux.<span>Local import</span></dd>
+<dt><a href="https://kolibrios.org/en/download">KolibriOS</a><small>Lightweight · #171</small></dt>
+<dd>KolibriOS is a compact graphical system written in assembly language.<span>Local import</span></dd>
+<dt><a href="https://www.lakka.tv/get/">Lakka</a><small>Gaming · #470</small></dt>
+<dd>RetroArch-based gaming system for PCs and embedded devices.<span>Local import</span></dd>
+<dt><a href="https://sourceforge.net/projects/lxpup/">LxPup</a><small>Lightweight · #461</small></dt>
+<dd>Puppy &#183; LXDE &#183; apt &#183; sysvinit<span>LXDE 23.01+10</span></dd>
+<dt><a href="https://magos-linux.ru/">MagOS</a><small>Desktop · #126</small></dt>
+<dd>ROSA &#183; i3, LXQt, KDE Plasma &#183; dnf &#183; systemd<span>Live 2025-2026.11.21</span></dd>
+<dt><a href="https://www.nethsecurity.org/">NethSecurity</a><small>Security · #300</small></dt>
+<dd>An OpenWrt-based firewall.<span>Local import</span></dd>
+<dt><a href="https://nura.eco/">Nura</a><small>Desktop · #80</small></dt>
+<dd>An Alpine-based Linux distribution for phones.<span>Local import</span></dd>
+<dt><a href="https://nutyx.org/">NuTyX</a><small>Desktop · #340</small></dt>
+<dd>LFS &#183; COSMIC, GNOME, KDE Plasma, Xfce &#183; cards &#183; systemd<span>Base 27.01.0 &nbsp; / &nbsp; COSMIC 27.01.0 &nbsp; / &nbsp; GNOME 27.01.0 &nbsp; / &nbsp; Kde6 27.01.0 &nbsp; / &nbsp; Xfce 27.01.0</span></dd>
+<dt><a href="https://omnios.org/download">OmniOS</a><small>Server · #346</small></dt>
+<dd>A server system in the OpenSolaris family.<span>Local import</span></dd>
+<dt><a href="https://www.openindiana.org/downloads/">OpenIndiana</a><small>Desktop · #106</small></dt>
 <dd>Explore illumos with a live desktop or a text installer.<span>Hipster &#183; Live desktop &nbsp; / &nbsp; Text installer &nbsp; / &nbsp; Minimal installer</span></dd>
-<dt><a href="https://www.qubes-os.org/downloads/">Qubes OS</a><small>Security</small></dt>
+<dt><a href="https://www.pantherx.org/">PantherX</a><small>Desktop · #274</small></dt>
+<dd>Guix System &#183; guix<span>Installer 0.1.24</span></dd>
+<dt><a href="https://www.qubes-os.org/downloads/">Qubes OS</a><small>Security · #101</small></dt>
 <dd>Separate work, personal apps and untrusted files into virtual machines.<span>Installer &#183; x86_64</span></dd>
-<dt><a href="https://github.com/unraid/bootable-unraid-installer/releases">Unraid Installer</a><small>Server</small></dt>
+<dt><a href="https://reactos.org/download/">ReactOS</a><small>Desktop · #108</small></dt>
+<dd>An independent operating system for Windows-compatible applications.<span>Local import</span></dd>
+<dt><a href="https://www.redox-os.org/">Redox</a><small>Desktop · #192</small></dt>
+<dd>An independent operating system written in Rust.<span>Local import</span></dd>
+<dt><a href="https://www.riscosopen.org/">RISC</a><small>Desktop · #454</small></dt>
+<dd>RISC OS for ARM hardware.<span>Local import</span></dd>
+<dt><a href="https://genode.org/download/sculpt">Sculpt</a><small>Desktop · #226</small></dt>
+<dd>A component-based desktop built on Genode.<span>Local import</span></dd>
+<dt><a href="https://www.tritondatacenter.com/smartos">SmartOS</a><small>Server · #213</small></dt>
+<dd>An illumos virtualization platform for servers.<span>Local import</span></dd>
+<dt><a href="https://www.oracle.com/solaris/">Solaris</a><small>Server · #410</small></dt>
+<dd>Oracle’s UNIX operating system for SPARC and x86 systems.<span>Local import</span></dd>
+<dt><a href="https://www.t2linux.com/download/">T2 Linux</a><small>Desktop · #402</small></dt>
+<dd>A source-based system and toolkit for building Linux distributions.<span>Local import</span></dd>
+<dt><a href="https://toaruos.org/">ToaruOS</a><small>Desktop · #247</small></dt>
+<dd>An independent desktop operating system with its own kernel.<span>Local import</span></dd>
+<dt><a href="https://www.tribblix.org/">Tribblix</a><small>Desktop · #281</small></dt>
+<dd>A descendant of OpenSolaris and OpenIndiana.<span>Local import</span></dd>
+<dt><a href="https://github.com/unraid/bootable-unraid-installer/releases">Unraid Installer</a><small>Server · #209</small></dt>
 <dd>Install Unraid from a bundled disk or download the OS during setup.<span>Bundled &#183; Fixed VHD &nbsp; / &nbsp; Online &#183; Fixed VHD</span></dd>
+<dt><a href="https://ximperlinux.ru/">Ximper</a><small>Desktop · #491</small></dt>
+<dd>ALT &#183; GNOME, Hyprland &#183; rpm &#183; systemd<span>GNOME 0.9.4 &nbsp; / &nbsp; Hyprland 0.9.4</span></dd>
+<dt><a href="https://xxri.flows.best/">XXRI</a><small>Desktop · #54</small></dt>
+<dd>Tiny Core &#183; tce-load<span>Lite 2.7.1</span></dd>
 </dl></details>
-<details><summary>Ubuntu<small>25 projects · 40 ISOs</small></summary><dl>
-<dt><a href="https://www.anduinos.com/">AnduinOS</a><small>Desktop</small></dt>
+<details><summary>Slackware<small>10 projects · 21 ISOs · 3 local imports</small></summary><dl>
+<dt><a href="https://distrowatch.com/austrumi">AUSTRUMI</a><small>Lightweight · #256</small></dt>
+<dd>A lightweight live system in the Slackware family.<span>Local import</span></dd>
+<dt><a href="https://oreivd96v420wee4.umso.co/">fu11m00n</a><small>Desktop · #435</small></dt>
+<dd>Slackware, Porteus &#183; pkgtools<span>Live 2.64</span></dd>
+<dt><a href="https://plamolinux.org/download/">Plamo</a><small>Desktop · #462</small></dt>
+<dd>A Japanese distribution in the Slackware family.<span>Local import</span></dd>
+<dt><a href="https://www.porteus.org/">Porteus</a><small>Lightweight · #296</small></dt>
+<dd>Slackware &#183; Cinnamon, GNOME, KDE Plasma, LXDE, LXQt, MATE, Openbox, Xfce<span>Cinnamon 5.01 &nbsp; / &nbsp; GNOME 5.01 &nbsp; / &nbsp; KDE Plasma 5.01 &nbsp; / &nbsp; LXDE 5.01 &nbsp; / &nbsp; LXQt 5.01 &nbsp; / &nbsp; MATE 5.01 &nbsp; / &nbsp; Openbox 5.01 &nbsp; / &nbsp; Xfce 5.01</span></dd>
+<dt><a href="https://github.com/porteux/porteux/">PorteuX</a><small>Lightweight · #111</small></dt>
+<dd>Slackware &#183; pkgtools &#183; sysvinit<span>Cinnamon 3.0 &nbsp; / &nbsp; COSMIC 3.0 &nbsp; / &nbsp; GNOME 3.0 &nbsp; / &nbsp; KDE Plasma 3.0 &nbsp; / &nbsp; LXDE 3.0 &nbsp; / &nbsp; LXQt 3.0 &nbsp; / &nbsp; MATE 3.0 &nbsp; / &nbsp; Xfce 3.0</span></dd>
+<dt><a href="https://salixos.org/">Salix</a><small>Desktop · #120</small></dt>
+<dd>Slackware &#183; Xfce &#183; pkgtools &#183; sysvinit<span>Xfce 2026.12</span></dd>
+<dt><a href="https://distrowatch.com/slackel">Slackel</a><small>Desktop · #384</small></dt>
+<dd>Slackware, Salix &#183; MATE &#183; pkgtools &#183; sysvinit<span>MATE 9.0</span></dd>
+<dt><a href="https://slackware.uk/slint/">Slint</a><small>Lightweight · #336</small></dt>
+<dd>Slackware &#183; MATE, LXQt, i3 &#183; pkgtools &#183; sysvinit<span>MATE 15.0-12</span></dd>
+<dt><a href="https://www.wifislax.com/">Wifislax</a><small>Security · #283</small></dt>
+<dd>A Slackware-based toolkit for wireless network auditing.<span>Local import</span></dd>
+<dt><a href="https://www.zenwalk.org/">Zenwalk</a><small>Desktop · #272</small></dt>
+<dd>Slackware &#183; Xfce &#183; pkgtools &#183; sysvinit<span>Xfce 2026.11.14</span></dd>
+</dl></details>
+<details><summary>Ubuntu<small>63 projects · 70 ISOs · 12 local imports</small></summary><dl>
+<dt><a href="https://zendalona.com/accessible-coconut/">Accessible-Coconut</a><small>Desktop · #331</small></dt>
+<dd>Ubuntu (LTS) &#183; MATE &#183; apt &#183; systemd<span>MATE 22.04.04</span></dd>
+<dt><a href="https://paul.is-a-geek.org/aio-srt/">AiO-SRT</a><small>Recovery · #399</small></dt>
+<dd>All in One System Rescue Toolkit.<span>Local import</span></dd>
+<dt><a href="https://www.anduinos.com/">AnduinOS</a><small>Desktop · #11</small></dt>
 <dd>A Windows-style GNOME desktop. Choose LTS or Fast Track.<span>2.0 LTS &nbsp; / &nbsp; 2.1 Fast Track</span></dd>
-<dt><a href="https://linux.backbox.org/download/">BackBox</a><small>Security</small></dt>
+<dt><a href="https://archive-os.github.io/">ArchiveOS</a><small>Desktop · #322</small></dt>
+<dd>Ubuntu (LTS) &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 2</span></dd>
+<dt><a href="https://www.armbian.com/download/">Armbian</a><small>Desktop · #362</small></dt>
+<dd>Debian and Ubuntu images for ARM boards.<span>Local import</span></dd>
+<dt><a href="https://teejeetech.com/asmi/">Asmi</a><small>Desktop · #190</small></dt>
+<dd>Ubuntu &#183; Xfce &#183; apt &#183; systemd<span>Xfce 26-26.04.1</span></dd>
+<dt><a href="https://linux.backbox.org/download/">BackBox</a><small>Security · #116</small></dt>
 <dd>An Ubuntu-based desktop with security assessment tools.<span>Desktop &#183; amd64</span></dd>
 <dt><a href="https://www.bodhilinux.com/download/">Bodhi Linux</a><small>Lightweight</small></dt>
 <dd>An Ubuntu base with the Moksha desktop and several kernel options.<span>Standard &nbsp; / &nbsp; Hardware Enablement &nbsp; / &nbsp; System76 kernel</span></dd>
-<dt><a href="https://www.edubuntu.org/">Edubuntu</a><small>Desktop</small></dt>
+<dt><a href="https://www.caine-live.net/">CAINE</a><small>Security · #145</small></dt>
+<dd>Live environment for computer forensics.<span>MATE 15.0</span></dd>
+<dt><a href="https://sites.google.com/view/desertoslinux">DESERT</a><small>Desktop · #87</small></dt>
+<dd>Ubuntu (LTS) &#183; Xfce &#183; apt &#183; systemd<span>Xfce 5.5.2</span></dd>
+<dt><a href="https://sourceforge.net/projects/dragonos-focal/">DragonOS</a><small>Desktop · #92</small></dt>
+<dd>Ubuntu (LTS) &#183; LXQt, Openbox &#183; apt &#183; systemd<span>Live Resolute-3</span></dd>
+<dt><a href="https://draugeros.org/">Drauger</a><small>Gaming · #447</small></dt>
+<dd>An Ubuntu LTS desktop for PC gaming.<span>Local import</span></dd>
+<dt><a href="https://www.edubuntu.org/">Edubuntu</a><small>Desktop · #310</small></dt>
 <dd>A classroom desktop with educational software for students and teachers.<span>GNOME</span></dd>
-<dt><a href="https://elementary.io/">elementary OS</a><small>Desktop</small></dt>
+<dt><a href="https://elementary.io/">elementary OS</a><small>Desktop · #41</small></dt>
 <dd>A streamlined desktop built around Pantheon.<span>Stable &#183; amd64</span></dd>
-<dt><a href="https://neon.kde.org/download">KDE neon</a><small>Desktop</small></dt>
+<dt><a href="https://www.extix.se/">ExTiX</a><small>Desktop · #318</small></dt>
+<dd>Debian, deepin, Ubuntu &#183; Deepin &#183; apt &#183; systemd<span>Deepin 26.11</span></dd>
+<dt><a href="https://ferenos.weebly.com/">Feren</a><small>Desktop · #352</small></dt>
+<dd>Ubuntu &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 2025.10.12</span></dd>
+<dt><a href="https://funos.org/">FunOS</a><small>Lightweight · #67</small></dt>
+<dd>Ubuntu &#183; JWM &#183; apt &#183; systemd<span>Desktop 26.10</span></dd>
+<dt><a href="https://mr-richardson.com/galactic-mandate-linux/">Galactic Mandate</a><small>Desktop · #312</small></dt>
+<dd>Ubuntu (LTS) &#183; Budgie, GNOME &#183; apt &#183; systemd<span>Budgie 09</span></dd>
+<dt><a href="https://www.hoopoelinux.org/">HoopoeLinux</a><small>Desktop · #313</small></dt>
+<dd>Ubuntu (LTS) &#183; GNOME, Cinnamon &#183; apt &#183; systemd<span>Cinnamon 26.04 &nbsp; / &nbsp; Edu 26.04 &nbsp; / &nbsp; Lite 26.04</span></dd>
+<dt><a href="https://neon.kde.org/download">KDE neon</a><small>Desktop · #74</small></dt>
 <dd>Try recent KDE Plasma releases on an Ubuntu base.<span>User Edition</span></dd>
-<dt><a href="https://kubuntu.org/getkubuntu/">Kubuntu</a><small>Desktop</small></dt>
+<dt><a href="https://www.linux-kdu.com.br/">KDu</a><small>Desktop · #265</small></dt>
+<dd>Ubuntu (LTS), KDE neon &#183; KDE Plasma &#183; apt &#183; systemd<span>KDE Plasma 2026.12.22</span></dd>
+<dt><a href="https://kubuntu.org/getkubuntu/">Kubuntu</a><small>Desktop · #32</small></dt>
 <dd>An Ubuntu desktop with KDE Plasma and its suite of applications.<span>KDE Plasma</span></dd>
-<dt><a href="https://www.linuxliteos.com/download.php">Linux Lite</a><small>Lightweight</small></dt>
+<dt><a href="https://projectes.xtec.cat/linkat/">Linkat</a><small>Desktop · #381</small></dt>
+<dd>Ubuntu (LTS) &#183; Cinnamon &#183; apt &#183; systemd<span>Cinnamon 26.04.1</span></dd>
+<dt><a href="https://www.linuxliteos.com/download.php">Linux Lite</a><small>Lightweight · #45</small></dt>
 <dd>An Xfce desktop with tools to help new Linux users get started.<span>Xfce</span></dd>
-<dt><a href="https://linuxmint.com/download.php">Linux Mint</a><small>Desktop</small></dt>
+<dt><a href="https://linuxmint.com/download.php">Linux Mint</a><small>Desktop · #2</small></dt>
 <dd>A familiar desktop with a choice of Cinnamon, MATE or Xfce.<span>Cinnamon &#183; 64-bit &nbsp; / &nbsp; MATE &#183; 64-bit &nbsp; / &nbsp; Xfce &#183; 64-bit</span></dd>
-<dt><a href="https://lubuntu.me/downloads/">Lubuntu</a><small>Lightweight</small></dt>
+<dt><a href="https://lubuntu.me/downloads/">Lubuntu</a><small>Lightweight · #43</small></dt>
 <dd>A compact Ubuntu desktop built around LXQt.<span>LXQt</span></dd>
-<dt><a href="https://system76.com/download-pop/">Pop!_OS</a><small>Desktop</small></dt>
+<dt><a href="https://lumaoslinux.org/">LumaOS</a><small>Desktop · #150</small></dt>
+<dd>Ubuntu &#183; niri &#183; apt &#183; systemd<span>niri 26.10-3</span></dd>
+<dt><a href="https://nebios.org/">NebiOS</a><small>Desktop · #78</small></dt>
+<dd>Ubuntu (LTS) &#183; Wayfire &#183; apt &#183; systemd<span>NVIDIA 10.3 &nbsp; / &nbsp; Standard 10.3</span></dd>
+<dt><a href="https://omega-linux.github.io/page/">OmegaLinux</a><small>Desktop · #91</small></dt>
+<dd>Ubuntu (LTS) &#183; LXDE, Openbox &#183; apt &#183; systemd<span>Seaopen 3.5</span></dd>
+<dt><a href="https://pearl-os.com/">Pearl</a><small>Desktop · #319</small></dt>
+<dd>A desktop built on Ubuntu LTS.<span>Local import</span></dd>
+<dt><a href="https://system76.com/download-pop/">Pop!_OS</a><small>Desktop · #7</small></dt>
 <dd>Choose the image for your graphics hardware, including NVIDIA.<span>Generic &#183; amd64 &nbsp; / &nbsp; NVIDIA &#183; amd64</span></dd>
-<dt><a href="https://rescuezilla.com/download">Rescuezilla</a><small>Recovery</small></dt>
+<dt><a href="https://quark-os.sourceforge.io/">Quarkos</a><small>Desktop · #191</small></dt>
+<dd>Ubuntu (LTS) &#183; KDE Plasma, Trinity &#183; apt &#183; systemd<span>Plasma 26.04 &nbsp; / &nbsp; Tde 26.04</span></dd>
+<dt><a href="https://redobackup.sourceforge.io/">Redo</a><small>Recovery · #422</small></dt>
+<dd>Redo Rescue for backing up and restoring disks.<span>Local import</span></dd>
+<dt><a href="https://remnux.org/">REMnux</a><small>Security · #489</small></dt>
+<dd>A toolkit for analyzing suspicious files in an isolated environment.<span>Local import</span></dd>
+<dt><a href="https://rescuezilla.com/download">Rescuezilla</a><small>Recovery · #398</small></dt>
 <dd>Back up or restore a disk using a graphical interface.<span>Recommended &#183; 64-bit</span></dd>
-<dt><a href="https://rhinolinux.org/download.html">Rhino Linux</a><small>Desktop</small></dt>
+<dt><a href="https://rhinolinux.org/download.html">Rhino Linux</a><small>Desktop · #415</small></dt>
 <dd>Rolling Ubuntu packages with a choice of Unicorn or Lomiri.<span>Unicorn &nbsp; / &nbsp; Lomiri</span></dd>
-<dt><a href="https://trisquel.info/en/download">Trisquel</a><small>Desktop</small></dt>
+<dt><a href="https://forum.runtu.org/">Runtu</a><small>Desktop · #464</small></dt>
+<dd>Ubuntu (LTS) &#183; Xfce &#183; apt &#183; systemd<span>Xfce 24.04-2025.03.17</span></dd>
+<dt><a href="https://slimbook.com/en/faq">Slimbook OS</a><small>Desktop · #280</small></dt>
+<dd>An Ubuntu LTS desktop for Slimbook computers.<span>Local import</span></dd>
+<dt><a href="https://tigeros.com.br/download-e-dual-boot/">TigerOS</a><small>Desktop · #474</small></dt>
+<dd>A desktop based on Ubuntu LTS.<span>Local import</span></dd>
+<dt><a href="https://trisquel.info/en/download">Trisquel</a><small>Desktop · #366</small></dt>
 <dd>A desktop built with free software, including a lightweight Mini edition.<span>MATE &nbsp; / &nbsp; Triskel &#183; KDE Plasma &nbsp; / &nbsp; Mini &#183; LXDE &nbsp; / &nbsp; Sugar &nbsp; / &nbsp; Net install</span></dd>
-<dt><a href="https://os.tuxedocomputers.com/">TUXEDO OS</a><small>Desktop</small></dt>
+<dt><a href="https://tsurugi-linux.org/">Tsurugi</a><small>Security · #403</small></dt>
+<dd>Ubuntu (LTS) &#183; MATE &#183; apt &#183; systemd<span>Lab 26.03</span></dd>
+<dt><a href="https://os.tuxedocomputers.com/">TUXEDO OS</a><small>Desktop · #27</small></dt>
 <dd>A KDE Plasma desktop from the TUXEDO laptop team.<span>KDE Plasma</span></dd>
-<dt><a href="https://ubuntu.com/download/desktop">Ubuntu</a><small>Desktop</small></dt>
-<dd>A GNOME desktop with a long-term support release.<span>Desktop &#183; amd64 &nbsp; / &nbsp; Mini ISO &#183; Network</span></dd>
-<dt><a href="https://ubuntubudgie.org/">Ubuntu Budgie</a><small>Desktop</small></dt>
+<dt><a href="https://ubuntu-touch.io/">UBports</a><small>Desktop · #374</small></dt>
+<dd>Ubuntu Touch for supported phones and tablets.<span>Local import</span></dd>
+<dt><a href="https://ubuntu.com/download/desktop">Ubuntu</a><small>Desktop · #9</small></dt>
+<dd>A GNOME desktop with a long-term support release.<span>LTS &#183; Desktop &#183; amd64 &nbsp; / &nbsp; Mini ISO &#183; Network</span></dd>
+<dt><a href="https://ubuntubudgie.org/">Ubuntu Budgie</a><small>Desktop · #193</small></dt>
 <dd>A panel-based Budgie desktop with a sidebar for applets and notifications.<span>Budgie</span></dd>
-<dt><a href="https://ubuntucinnamon.org/">Ubuntu Cinnamon</a><small>Desktop</small></dt>
+<dt><a href="https://ubuntucinnamon.org/">Ubuntu Cinnamon</a><small>Desktop · #234</small></dt>
 <dd>Combine Ubuntu packages with the Cinnamon desktop.<span>Cinnamon</span></dd>
-<dt><a href="https://www.ubuntukylin.com/">Ubuntu Kylin</a><small>Desktop</small></dt>
+<dt><a href="https://www.ubuntukylin.com/">Ubuntu Kylin</a><small>Desktop · #172</small></dt>
 <dd>A UKUI desktop designed for Chinese-language users.<span>UKUI</span></dd>
-<dt><a href="https://ubuntu-mate.org/">Ubuntu MATE</a><small>Desktop</small></dt>
+<dt><a href="https://ubuntu-mate.org/">Ubuntu MATE</a><small>Desktop · #154</small></dt>
 <dd>A classic two-panel desktop with the MATE application suite.<span>MATE</span></dd>
-<dt><a href="https://ubuntu.com/download/server">Ubuntu Server</a><small>Server</small></dt>
-<dd>A long-term support installer for headless machines.<span>Live installer &#183; amd64</span></dd>
-<dt><a href="https://ubuntustudio.org/">Ubuntu Studio</a><small>Desktop</small></dt>
+<dt><a href="https://ualinux.com/en/download/ubuntu-pack/ubuntu-oempack">Ubuntu Pack</a><small>Desktop · #430</small></dt>
+<dd>Ubuntu with a selection of preinstalled applications.<span>Local import</span></dd>
+<dt><a href="https://ubuntu.com/download/server">Ubuntu Server</a><small>Server · #9</small></dt>
+<dd>A long-term support installer for headless machines.<span>LTS &#183; Live installer &#183; amd64</span></dd>
+<dt><a href="https://ubuntustudio.org/">Ubuntu Studio</a><small>Desktop · #161</small></dt>
 <dd>A creative workstation for audio, video, photography and graphics.<span>KDE Plasma</span></dd>
-<dt><a href="https://ubuntuunity.org/">Ubuntu Unity</a><small>Desktop</small></dt>
+<dt><a href="https://ubuntusway.com/">Ubuntu Sway</a><small>Desktop · #431</small></dt>
+<dd>Ubuntu &#183; Sway &#183; apt &#183; systemd<span>Sway 26.04</span></dd>
+<dt><a href="https://ubuntuunity.org/">Ubuntu Unity</a><small>Desktop · #166</small></dt>
 <dd>Use the Unity launcher, global menus and keyboard-driven search.<span>Unity</span></dd>
-<dt><a href="https://xubuntu.org/download/">Xubuntu</a><small>Lightweight</small></dt>
+<dt><a href="https://uncom.tech/">Uncom</a><small>Desktop · #405</small></dt>
+<dd>Ubuntu (LTS) &#183; GNOME &#183; apt &#183; systemd<span>GNOME 2.5.28</span></dd>
+<dt><a href="https://www.vailux.de/">VailuxOS</a><small>Desktop · #79</small></dt>
+<dd>Ubuntu (LTS) &#183; KDE Plasma &#183; apt &#183; systemd<span>Local import</span></dd>
+<dt><a href="https://hammad-hab.github.io/vantum-website/">Vantum</a><small>Desktop · #360</small></dt>
+<dd>Puppy, Ubuntu (LTS) &#183; JWM &#183; apt &#183; sysvinit<span>JWM 0.014</span></dd>
+<dt><a href="https://docs.vitalinux.educa.aragon.es/">Vitalinux</a><small>Desktop · #343</small></dt>
+<dd>Ubuntu (LTS) &#183; Xfce &#183; apt &#183; systemd<span>Desktop 3.6</span></dd>
+<dt><a href="https://github.com/VolnOS-Org">VolnOS</a><small>Desktop · #307</small></dt>
+<dd>A desktop based on Ubuntu LTS.<span>Local import</span></dd>
+<dt><a href="https://www.winux.is/">Winux</a><small>Desktop · #35</small></dt>
+<dd>Ubuntu desktop with a Windows-inspired layout.<span>Desktop 11.26.11</span></dd>
+<dt><a href="https://xubuntu.org/download/">Xubuntu</a><small>Lightweight · #64</small></dt>
 <dd>An Xfce desktop with a choice of standard or minimal software.<span>Xfce Desktop &nbsp; / &nbsp; Xfce Minimal</span></dd>
-<dt><a href="https://zorin.com/os/download/">Zorin OS</a><small>Desktop</small></dt>
+<dt><a href="https://www.teejeetech.com/zenlake/">ZenLake</a><small>Desktop · #478</small></dt>
+<dd>Ubuntu (LTS) &#183; GNOME &#183; apt &#183; systemd<span>GNOME 26.04.1</span></dd>
+<dt><a href="https://zentyal.com/">Zentyal</a><small>Server · #423</small></dt>
+<dd>Ubuntu (LTS) &#183; apt &#183; systemd<span>Server 8.1</span></dd>
+<dt><a href="https://zorin.com/os/download/">Zorin OS</a><small>Desktop · #8</small></dt>
 <dd>A familiar layout for Windows users, with Lite and Education editions.<span>Core &nbsp; / &nbsp; Lite &nbsp; / &nbsp; Education</span></dd>
+</dl></details>
+<details><summary>Void<small>13 projects · 25 ISOs · 1 local import</small></summary><dl>
+<dt><a href="https://sourceforge.net/projects/abeiros/">AbeirOS</a><small>Desktop · #243</small></dt>
+<dd>Void &#183; KDE Plasma &#183; xbps &#183; runit<span>Plasma 2026.12.22</span></dd>
+<dt><a href="https://sourceforge.net/projects/afagos/">AfagOS</a><small>Desktop · #244</small></dt>
+<dd>Void &#183; KDE Plasma &#183; xbps &#183; runit<span>KDE Plasma 2026.12.22</span></dd>
+<dt><a href="https://agarimos.sourceforge.io/">AgarimOS</a><small>Desktop · #118</small></dt>
+<dd>Void &#183; Cinnamon, GNOME, LXQt, MATE, KDE Plasma, Xfce &#183; xbps &#183; runit<span>Cinnamon 2026.12.22 &nbsp; / &nbsp; GNOME 2026.12.22 &nbsp; / &nbsp; Lxqt Xfwm4 2026.12.22 &nbsp; / &nbsp; MATE 2026.12.22 &nbsp; / &nbsp; Plasma 2026.12.22 &nbsp; / &nbsp; Xfce 2026.12.22</span></dd>
+<dt><a href="https://brgv-os.ro/en">BRGV-OS</a><small>Desktop · #495</small></dt>
+<dd>Void<span>GNOME 2026.09.23</span></dd>
+<dt><a href="https://d77void.sourceforge.io/">d77void</a><small>Desktop · #205</small></dt>
+<dd>Void &#183; dwl, Hyprland &#183; xbps &#183; runit<span>Hypr Dms 2026.12.19 &nbsp; / &nbsp; Umbriel Noctalia 2026.12.19 &nbsp; / &nbsp; Wasp 2026.12.19</span></dd>
+<dt><a href="https://gabeeoslinux.sourceforge.io/">gabeeOSLinux</a><small>Desktop · #458</small></dt>
+<dd>Void &#183; KDE Plasma, Qtile &#183; xbps &#183; runit<span>Qtile 2026.09.06</span></dd>
+<dt><a href="https://klv-airedale.rockedge.org/">KLV-Airedale</a><small>Lightweight · #356</small></dt>
+<dd>Independent, Void &#183; Xfce &#183; xbps &#183; runit<span>Xfce 23</span></dd>
+<dt><a href="https://langitketujuh.id/os/download/">LangitKetujuh</a><small>Desktop · #498</small></dt>
+<dd>A desktop based on Void Linux.<span>Local import</span></dd>
+<dt><a href="https://sourceforge.net/projects/lazylinux/">LazyLinux</a><small>Desktop · #183</small></dt>
+<dd>Void &#183; Xfce &#183; xbps &#183; runit<span>Xlibre 2026.12.28</span></dd>
+<dt><a href="https://www.neko-void-linux.online/">Neko-Void</a><small>Desktop · #184</small></dt>
+<dd>Void &#183; KDE Plasma, MATE, Xfce &#183; xbps &#183; runit<span>KDE Plasma 2026.11.01 &nbsp; / &nbsp; MATE 2026.11.01 &nbsp; / &nbsp; Xfce 2026.11.01</span></dd>
+<dt><a href="https://sourceforge.net/projects/noid-linux/">Noid</a><small>Desktop · #159</small></dt>
+<dd>Void &#183; GNOME, KDE Plasma, Xfce &#183; xbps &#183; runit<span>GNOME 2026.12.25 &nbsp; / &nbsp; KDE Plasma 2026.12.25 &nbsp; / &nbsp; Xfce 2026.12.25</span></dd>
+<dt><a href="https://t4n-labs.github.io/t4n-os/">T4n OS</a><small>Desktop · #208</small></dt>
+<dd>Void &#183; COSMIC, Xfce &#183; xbps &#183; runit<span>Base 2026.12.26 &nbsp; / &nbsp; COSMIC 2026.12.26 &nbsp; / &nbsp; Xfce 2026.12.26</span></dd>
+<dt><a href="https://voidstation.de/en/">VoidStation</a><small>Desktop · #136</small></dt>
+<dd>Void &#183; Openbox &#183; xbps &#183; runit<span>Tv 2026.12.1</span></dd>
 </dl></details>
 <!-- catalog end -->
 </div>

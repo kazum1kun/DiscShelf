@@ -9,6 +9,7 @@ internal sealed class ExploreEntry(string category, string family, string summar
     public string Summary { get; } = summary;
     public bool NewToExplore { get; } = Added;
     public Product[] Editions { get; } = products;
+    public bool LocalOnly => Editions[0].LocalOnly;
     public bool Archive => Editions[0].Archive;
     public bool MemTest => Editions[0].Id is "mem" or "mem-vhd";
     public static bool FixedVhd(Product product) => product.Format is "vhd" or "archiveVhd";
@@ -17,6 +18,7 @@ internal sealed class ExploreEntry(string category, string family, string summar
     // search, cache badge and drive ownership scoped to the selected format.
     public ExploreEntry? ForFormat(bool vhd)
     {
+        if (LocalOnly) return null;
         var choices = Editions.Where(p => FixedVhd(p) == vhd).ToArray();
         if (choices.Length == 0) return null;
         if (choices.Length == Editions.Length) return this;
@@ -25,7 +27,7 @@ internal sealed class ExploreEntry(string category, string family, string summar
     public string Title => Editions[0].Title;
     public ProjectStats Stats { get; } = stats ?? Community.Unlisted;
     public string Icon => Editions[0].Icon;
-    string Searchable => Title+" "+Category+" "+Family+" "+Summary;
+    string Searchable => Title+" "+Category+" "+Family+" "+Summary+" "+Stats.Id+" "+Editions[0].Scope;
     public Product? Match(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return Editions[0];
@@ -47,7 +49,7 @@ internal static class ExploreCatalog
 {
     internal static ExploreEntry[] BuiltIn => FullCatalog.Bundled.Set.Index.Entries;
 
-    public static string PopularSource => $"DistroWatch  ·  Three-month page hit rank and reader ratings  ·  {Community.Date}";
+    public static string PopularSource => $"DistroWatch Top 500  ·  Three-month page hits and reader ratings  ·  {Community.Date}";
     static ExploreIndex Index => Catalog.Current.Index;
     public static ExploreEntry[] Entries => Index.Entries;
     public static readonly string[] Collections = ["All projects","New to Explore","Popular","ISO images","Fixed VHDs"];
@@ -69,6 +71,9 @@ internal static class ExploreCatalog
     public static bool Supports(Product product) => Products.GetValueOrDefault(product.Id) == product;
     public static bool CanAdd(Release release) => release.ExploreId is { } id &&
         Products.TryGetValue(id, out var product) && product.Matcher.IsMatch(release.Name) &&
+        !product.LocalOnly && (product.Indexed is not { } image ||
+            release.DistroScope==product.Scope && release.Name==image.File && release.Url==image.Url &&
+            release.Hash==image.Sha256 && release.Size==image.Bytes) &&
         product.VersionOf(release.Name) == release.Version && release.Available &&
         release.Windows == null && (id is "mem" or "mem-vhd"
             ? release.Package is { } package && !release.AsVhd && package.Vhd == (id == "mem-vhd") && package.Matches(release)
@@ -82,7 +87,7 @@ internal sealed class ExploreIndex(ExploreEntry[] entries)
     public string[] Families { get; } = entries.Select(e=>e.Family).Distinct().Order().Prepend("All families").ToArray();
     public ExploreEntry[] IsoEntries { get; } = entries.Select(e=>e.ForFormat(false)).OfType<ExploreEntry>().ToArray();
     public ExploreEntry[] VhdEntries { get; } = entries.Select(e=>e.ForFormat(true)).OfType<ExploreEntry>().ToArray();
-    public ExploreEntry[] Popular { get; } = entries.Where(e=>e.Stats.Rank!=null && e.Title==e.Stats.FeaturedTitle)
-        .OrderBy(e=>e.Stats.Rank).Take(25).ToArray();
+    public ExploreEntry[] Popular { get; } = entries.Where(e=>e.Stats.Rank is >0 and <=500 && e.Title==e.Stats.FeaturedTitle)
+        .OrderBy(e=>e.Stats.Rank).ToArray();
     public Dictionary<string,Product> Products { get; } = entries.SelectMany(e=>e.Editions).ToDictionary(p=>p.Id);
 }

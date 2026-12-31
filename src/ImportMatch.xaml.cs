@@ -17,7 +17,10 @@ internal partial class ImportMatch : UserControl
     internal bool Ready => Editor.Visibility != Visibility.Visible || Edition.SelectedIndex > 0;
     internal event Action? Changed;
 
-    internal ImportMatch(FileInfo info) : this(new DiskFile(info.FullName, "", info.Name, info.Length, info.LastWriteTimeUtc), false) { }
+    internal ImportMatch(FileInfo info, Product? suggested=null) : this(new DiskFile(info.FullName, "", info.Name, info.Length, info.LastWriteTimeUtc), false)
+    {
+        if (suggested!=null && detected.Product.Id=="other" && !vhd) BeginEdit(suggested);
+    }
 
     internal ImportMatch(DiskFile file, bool edit = true)
     {
@@ -25,6 +28,7 @@ internal partial class ImportMatch : UserControl
         existing = edit;
         vhd = DiskImage.IsVhd(file.Name);
         projects = ExploreCatalog.Browse(vhd ? "Fixed VHDs" : "ISO images")
+            .Concat(vhd ? [] : ExploreCatalog.Entries.Where(e=>e.LocalOnly))
             .OrderBy(e => e.Title, StringComparer.OrdinalIgnoreCase).ToArray();
         detected = new Row(file with { Settings = ImageSettings.Default });
         Distro.ItemsSource = projects.Select(e => e.Title).Prepend("Choose a distro").ToArray();
@@ -77,6 +81,7 @@ internal partial class ImportMatch : UserControl
         Title.Text = unknown ? (vhd ? "Unrecognized VHD" : "Unrecognized ISO") : row.Title + "   ·   " + row.Detail;
         Source.Text = !Ready ? "Choose a distro or reset to use the filename." :
             unknown ? "Optional match" :
+            Choice?.LocalOnly==true ? "Manual match · Local image only" :
             Choice != null ? existing ? "Manual match" : "Manual match   ·   Version unknown" :
             "Detected from filename" + (row.Local == "—" ? "" : "   ·   " + row.Local);
         Change.Content = editing ? "Reset" : unknown ? "Choose distro" : "Change";
@@ -87,7 +92,7 @@ internal partial class ImportMatch : UserControl
             Title.Text = editions[0].Title;
             Source.Text = "Choose the matching edition.";
         }
-        Source.ToolTip = Choice == null ? null : "Review updates individually until you install a release with a known version.";
+        Source.ToolTip = Choice == null || Choice.LocalOnly ? null : "Review updates individually until you install a release with a known version.";
         Changed?.Invoke();
     }
 }

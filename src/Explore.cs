@@ -9,7 +9,7 @@ internal sealed class ExploreCard
 {
     public ExploreEntry Entry { get; }
     public string EditionText { get; }
-    public string Action => Entry.MemTest ? "Choose format" : Entry.Editions.Length == 1 ? "View details" : "View editions";
+    public string Action => Entry.LocalOnly ? "View project" : Entry.MemTest ? "Choose format" : Entry.Editions.Length == 1 ? "View details" : "View editions";
     public string Arrow => "\uE72A";
     public ProjectStats Stats => Entry.Stats;
     public Rect BarClip => new(0, 0, Stats.Bars * 6, 14);
@@ -21,16 +21,19 @@ internal sealed class ExploreCard
     public Brush Tint { get; }
     public Geometry? Symbol { get; }
     public ImageSource? Picture { get; }
+    public string Initials { get; } = "";
+    static readonly string[] Colors = ["257472","3A64AF","9E4B33","704AA6","9B4168","3C773E"];
 
     public ExploreCard(ExploreEntry entry, int owned, bool cached, Product? selection)
     {
         Entry = entry;
-        EditionText = selection!=null ? ExploreEntry.Label(selection) : entry.MemTest ? "Free · UEFI ISO or fixed VHD" : entry.Editions.Length + " editions";
+        EditionText = entry.LocalOnly ? "Local import" : selection!=null ? ExploreEntry.Label(selection) : entry.MemTest ? "Free · UEFI ISO or fixed VHD" : entry.Editions.Length + " editions";
         Status = owned == 0 ? (cached ? "Saved on PC" : "") :
             entry.Editions.Length == 1 ? "On drive" : $"{owned} of {entry.Editions.Length} on drive";
-        var logo = BrandIcon.Find(entry.Icon);
+        var logo = entry.Icon=="catalog" ? null : BrandIcon.Find(entry.Icon);
+        if (logo==null) Initials=string.Concat(entry.Title.Where(char.IsLetterOrDigit).Take(2)).ToUpperInvariant();
         Symbol = logo?.Shape; Picture = logo?.Picture;
-        var color = Palette.Logo((Color)ColorConverter.ConvertFromString("#" + (logo?.Color ?? "456584")));
+        var color = Palette.Logo((Color)ColorConverter.ConvertFromString("#" + (logo?.Color ?? Colors[entry.Title.Sum(ch=>(int)ch)%Colors.Length])));
         Brand = new SolidColorBrush(color);
         Tint = new SolidColorBrush(Palette.Dark && entry.Icon is "bunsen" or "aurora" or "zimaos" or "kdelinux"
             or "pikaos" or "biglinux" or "q4os" or "gnomeos" or "fydeos" or "memtest86"
@@ -42,6 +45,7 @@ public partial class MainWindow
 {
     string category = "All";
     readonly Dictionary<string, Release> explored = new();
+    ScrollViewer? ExploreScroll => ExploreCards.Template?.FindName("ExploreScroll",ExploreCards) as ScrollViewer;
     internal Func<Product,CancellationToken,Task<Release>>? ExploreLookup { get; set; }
 
     void ExploreFilterChanged(object sender, RoutedEventArgs e)
@@ -99,14 +103,14 @@ public partial class MainWindow
             cards.Add(new(entry,onDrive,cached,selection));
         }
         int vhds=cards.Sum(c=>c.Entry.Editions.Count(ExploreEntry.FixedVhd));
-        int isos=cards.Sum(c=>c.Entry.Editions.Length)-vhds;
+        int isos=cards.Where(c=>!c.Entry.LocalOnly).Sum(c=>c.Entry.Editions.Length)-vhds;
         ExploreCount.Text=$"{cards.Count} {(cards.Count==1 ? "project" : "projects")}" +
             (isos==0 ? "" : $"   ·   {isos} {(isos==1 ? "ISO" : "ISOs")}") +
             (vhds==0 ? "" : $"   ·   {vhds} {(vhds==1 ? "fixed VHD" : "fixed VHDs")}");
         ExploreContext.Text=collection switch
         {
             "Popular"=>ExploreCatalog.PopularSource,
-            "New to Explore"=>"Recent additions to the catalog. Choose a project to check the latest release.",
+            "New to Explore"=>"Recent additions to the catalog",
             "Fixed VHDs"=>"Mount as a virtual USB disk on iODD.",
             _=>""
         };
@@ -115,18 +119,38 @@ public partial class MainWindow
         ExploreClear.Visibility=Visible(ExploreSearch.Text.Length>0);
         ExploreEmpty.Visibility=Visible(cards.Count==0);
         ExploreMissing.IsEnabled=library!=null;
-        var previous=ExploreCards.ItemsSource as List<ExploreCard>;
-        if (previous==null || previous.Count!=cards.Count || !previous.Zip(cards).All(pair=>
+        var previous=ExploreCards.ItemsSource as ExploreCard[][];
+        if (previous==null || previous.Sum(row=>row.Length)!=cards.Count || !previous.SelectMany(row=>row).Zip(cards).All(pair=>
             pair.First.Entry==pair.Second.Entry && pair.First.Status==pair.Second.Status && pair.First.EditionText==pair.Second.EditionText &&
             pair.First.Brand.ToString()==pair.Second.Brand.ToString()))
-            ExploreCards.ItemsSource=cards;
-        if (top) ExploreScroll.ScrollToTop();
+            ExploreCards.ItemsSource=cards.Chunk(3).ToArray();
+        if (top && ExploreCards.IsLoaded) ExploreScroll?.ScrollToTop();
     }
 
     void ExploreCardClick(object sender, RoutedEventArgs e)
     {
         if (Working || sender is not Button { DataContext: ExploreCard card }) return;
         var entry=card.Entry;
+        if (entry.LocalOnly)
+        {
+            var local=entry.Editions[0];
+            var existing=items.FirstOrDefault(i=>!i.File.Trashed && i.Product.Id==local.Id);
+            ShowDialog(entry.Title);
+            Say(entry.Summary);
+            Say(entry.Stats.Description,"Muted",13);
+            if (local.Site!=entry.Stats.Page)
+                Link("Project website  ↗",()=>OpenWeb(local.Site));
+            Link("DistroWatch  ↗",()=>OpenWeb(entry.Stats.Page));
+            if (existing!=null)
+                ActionButton("Show in library",()=>ShowInLibrary(existing),"Primary");
+            else if (library!=null)
+            {
+                CancelButton();
+                ActionButton("Add local ISO…",()=>Pick(null,local),"Primary");
+            }
+            else ActionButton("Close",()=>{ },"Primary");
+            return;
+        }
         if (entry.MemTest)
         {
             var selected = entry.Editions.Length == 1 ? entry.Editions[0] :
@@ -326,7 +350,8 @@ public partial class MainWindow
 
             var confirm=release.Review is { } source ? ConfirmSource(release,source) : null;
             if (confirm==null && (release.SingleOnly || product.Feed=="unraid" && !replace)) Say(release.Note,"WarnInk",13);
-            var apply=TransferSettings(details,confirm==null,pcOnly:pcOnly);
+            if (release.DistroScope!=null) Say("DistroScope · indexed SHA-256 required","Muted",13);
+            var apply=TransferSettings(details,confirm==null && !release.IndexedHash,pcOnly:pcOnly);
             var keep=replace && !(product.Feed=="unraid" && release.AsVhd) ? KeepBackup(details) : null;
             var notice=new TextBlock{TextWrapping=TextWrapping.Wrap,FontSize=13,Margin=new Thickness(0,3,0,0),
                 Visibility=Visibility.Collapsed}.Tone("WarnInk");

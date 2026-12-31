@@ -9,6 +9,9 @@ public sealed record Product(string Id, string Title, string Edition, string Pat
 {
     // Only the embedded catalog supplies native feed names and directory keys.
     internal IsoDefinition? Definition { get; init; }
+    internal IndexedIso? Indexed { get; init; }
+    internal string Scope { get; init; } = "";
+    internal bool LocalOnly => Format=="local";
     internal string Feed { get; init; } = Id;
     internal string Variant { get; init; } = "";
     internal IReadOnlyDictionary<string,string> Sources { get; init; } = new Dictionary<string,string>();
@@ -24,6 +27,9 @@ public sealed record Product(string Id, string Title, string Edition, string Pat
 
     public string VersionOf(string name)
     {
+        if (Indexed is { } iso)
+            return name.Equals(iso.File,StringComparison.OrdinalIgnoreCase) ? iso.Version :
+                name.Equals(iso.Previous,StringComparison.OrdinalIgnoreCase) ? iso.PreviousVersion : "";
         if (Definition?.Original is { } original && original.Matcher.IsMatch(IsoNames.PublisherName(name)))
             return original.VersionOf(name);
         var m = Matcher.Match(FixedIso ? IsoNames.PublisherName(name) : name);

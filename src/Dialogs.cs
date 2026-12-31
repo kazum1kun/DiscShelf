@@ -228,7 +228,9 @@ public partial class MainWindow
         Field(release.AsVhd ? "Fixed VHD" : DiskImage.IsSource(release.Name) ? "Disk archive" : "Release file", release.TargetName, details);
         if (release.AsVhd) Field("Publisher archive", release.Name, details);
         else if (release.CacheName != release.TargetName) Field("Publisher filename", release.CacheName, details);
-        if (release.Windows != null) Field("Indexed SHA-256", release.Hash, details);
+        if (release.DistroScope is { } scope)
+            Link("View on DistroScope  ↗",()=>OpenWeb("https://www.distroscope.com/en/distro/"+scope+"/"),details);
+        if (release.IndexedHash) Field("Indexed SHA-256", release.Hash, details);
         else if (release.Review?.Md5 is { } md5) Field("Published MD5 · error detection only", md5, details);
         else if (release.Hash != "")
             Field((release.AsVhd ? "Checksum of original archive · " : "Published ") + release.Algorithm, release.Hash, details);
@@ -490,8 +492,10 @@ public partial class MainWindow
         catch (IOException ex) { Alert("Drive unavailable", ex.Message); return; }
         if (many) Body.Children.Add(summary);
         advanced ??= More("Advanced options");
-        var applySettings = TransferSettings(advanced, confirm==null && rows.Any(r => r.Remote!.Windows == null),
-            rows.Any(r => r.Remote?.Package != null), windows);
+        bool indexed=rows.Any(r=>r.Remote!.DistroScope!=null);
+        if (indexed) Say("DistroScope · indexed SHA-256 required", "Muted", 13);
+        var applySettings = TransferSettings(advanced, confirm==null && rows.Any(r => !r.Remote!.IndexedHash),
+            rows.Any(r => r.Remote?.Package != null), windows, indexed:indexed);
         var keep = alongside ? new CheckBox { IsChecked = true } :
             Option("Keep previous " + (many ? "images" : "image") + " in Trash", !many, many ? Body : advanced);
         var storage = new TextBlock { TextWrapping=TextWrapping.Wrap,FontSize=13,Margin=new Thickness(0,5,0,4) }.Tone("Muted");
@@ -617,12 +621,12 @@ public partial class MainWindow
     }
 
     void AddClick(object sender, RoutedEventArgs e) => Pick(null);
-    void Pick(Row? row)
+    void Pick(Row? row, Product? suggested = null)
     {
         if (Working || library == null) return;
-        string pattern = row == null ? "*.iso;*.vhd;*.vhdx;*.img;FydeOS_for_PC_*.bin.zip;steamdeck-*repair-*.img.bz2;unraid-installer-*.img.zip" : "*" + Path.GetExtension(row.File.Name);
+        string pattern = suggested!=null ? "*.iso" : row == null ? "*.iso;*.vhd;*.vhdx;*.img;FydeOS_for_PC_*.bin.zip;steamdeck-*repair-*.img.bz2;unraid-installer-*.img.zip" : "*" + Path.GetExtension(row.File.Name);
         var dialog = new OpenFileDialog { Title = row == null ? "Add local image" : "Choose a replacement image", Filter = "Disk images|" + pattern, Multiselect = false };
-        if (dialog.ShowDialog(this) == true) ReviewFile(row, dialog.FileName);
+        if (dialog.ShowDialog(this) == true) ReviewFile(row, dialog.FileName,suggested);
     }
     void OnDrag(object sender, DragEventArgs e)
     {
@@ -637,7 +641,7 @@ public partial class MainWindow
             ReviewFile(null, file[0]);
     }
 
-    void ReviewFile(Row? row, string path)
+    void ReviewFile(Row? row, string path, Product? project = null)
     {
         if (Working || library == null || inventory == null) return;
         var info = new FileInfo(path);
@@ -646,7 +650,7 @@ public partial class MainWindow
         ShowDialog(convertible ? "Add a local disk archive" : row == null ? "Add local image" : "Replace from file", 565);
         if (row != null) Say("Replace "+row.File.Name,"Muted",13);
         Say(info.Name + "    ·    " + Library.Format(info.Length), "Ink", 14, true);
-        var match = ImportMatch.Supported(info.Name) ? new ImportMatch(info) : null;
+        var match = ImportMatch.Supported(info.Name) ? new ImportMatch(info,project) : null;
         if (match != null) Body.Children.Add(match);
         string dated = IsoNames.Local(info);
         string DriveName() => match?.Choice == null ? dated : info.Name;

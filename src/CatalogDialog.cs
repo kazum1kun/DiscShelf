@@ -125,6 +125,8 @@ public partial class MainWindow
         if (p.Definition is { } rule)
             links = rule.GitHub != "" ? ["github.com/"+rule.GitHub] :
                 new[]{rule.Download,rule.Checksum,rule.Folders,rule.Listing,p.Site}.Where(u=>u!="").Select(u=>new Uri(u).Host);
+        else if (p.Indexed is { } image)
+            links=[new Uri(image.Url).Host,"www.distroscope.com",new Uri(p.Site).Host];
         else
             links = p.Sources.Select(pair=>pair.Key=="gitHub" ? "github.com/"+pair.Value : new Uri(pair.Value).Host)
                 .Append(new Uri(p.Site).Host);

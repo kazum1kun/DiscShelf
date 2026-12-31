@@ -240,22 +240,17 @@
                     <StackPanel Grid.Row="1" Margin="0,19,0,12">
                       <DockPanel>
                         <CheckBox x:Name="ExploreMissing" DockPanel.Dock="Right" Content="Not on drive" FontSize="13" VerticalAlignment="Center"
-                                  VerticalContentAlignment="Center" Click="ExploreFilterChanged" ToolTip="Show direct downloads with no matching edition on this drive"/>
+                                  VerticalContentAlignment="Center" Click="ExploreFilterChanged" ToolTip="Show projects with no matching edition on this drive"/>
                         <WrapPanel x:Name="ExploreTabs"/>
                       </DockPanel>
                       <TextBlock x:Name="ExploreContext" Margin="1,11,0,1" FontSize="13" Foreground="{DynamicResource Muted}"
                                  Visibility="Collapsed" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <ScrollViewer Grid.Row="2" x:Name="ExploreScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-6,0,-6,0" PanningMode="VerticalOnly">
-                        <ItemsControl x:Name="ExploreCards" VerticalAlignment="Top">
+                        <ItemsControl Grid.Row="2" x:Name="ExploreCards" Margin="-6,0,-6,0" VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
                             <ItemsControl.Resources>
                                 <PathGeometry x:Key="RankBars" Figures="M0,10 H4 V14 H0 Z M6,8 H10 V14 H6 Z M12,6 H16 V14 H12 Z M18,3 H22 V14 H18 Z M24,0 H28 V14 H24 Z"/>
-                            </ItemsControl.Resources>
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
+                                <DataTemplate x:Key="ProjectCard">
                                     <Button Height="196" Margin="6,6" Padding="17,15" Background="{DynamicResource Surface}"
                                             BorderBrush="{DynamicResource Line}" FontWeight="Normal" HorizontalContentAlignment="Stretch"
                                             VerticalContentAlignment="Stretch" Click="ExploreCardClick" AutomationProperties.Name="{Binding Entry.Title}"
@@ -267,6 +262,8 @@
                                                     <Grid>
                                                         <Path Width="29" Height="29" Stretch="Uniform" Fill="{Binding Brand}" Data="{Binding Symbol}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                                         <Image Width="31" Height="31" Stretch="Uniform" Source="{Binding Picture}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                        <TextBlock Text="{Binding Initials}" Foreground="{Binding Brand}" FontSize="18" FontWeight="SemiBold"
+                                                                   VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                                     </Grid>
                                                 </Border>
                                                 <StackPanel VerticalAlignment="Center">
@@ -304,9 +301,28 @@
                                         </Grid>
                                     </Button>
                                 </DataTemplate>
+                            </ItemsControl.Resources>
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <ScrollViewer x:Name="ExploreScroll" CanContentScroll="True" VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Focusable="False">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <ItemsControl ItemsSource="{Binding}" ItemTemplate="{StaticResource ProjectCard}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="3" Rows="1"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </ScrollViewer>
                     <StackPanel Grid.Row="2" x:Name="ExploreEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
                         <TextBlock Text="No matching projects" FontSize="18" FontWeight="SemiBold"/>
                         <Button Content="Clear filters" HorizontalAlignment="Center" Margin="0,14,0,0" Click="ExploreResetClick"/>

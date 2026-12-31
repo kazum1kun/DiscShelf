@@ -64,7 +64,7 @@ public sealed partial class Library
         // Check every such file, including cached copies, before touching the library.
         if (r.Review!=null && !r.Accepted)
             throw new InvalidDataException("Review this publisher’s download before continuing.");
-        bool verify = r.Windows != null || r.Review!=null || Options.VerifyDownload;
+        bool verify = r.IndexedHash || r.Review!=null || Options.VerifyDownload;
         var ready = PcFile(r);
         var folder = Path.GetDirectoryName(ready)!;
         var pc=CacheDrive(folder);
@@ -160,6 +160,8 @@ public sealed partial class Library
             throw new InvalidDataException("The Windows download left Internet Archive. Check for updates or choose another source.");
         r.Review?.CheckResponse(response);
         var length = response.Content.Headers.ContentLength ?? r.Size;
+        if (r.DistroScope!=null && length!=r.Size)
+            throw new InvalidDataException("The ISO size differs from the catalog.");
         if (r.Windows != null)
         {
             if (length != null && length != r.Size || response.Content.Headers.ContentType?.MediaType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true)
@@ -186,8 +188,8 @@ public sealed partial class Library
                     var (sent, bytes) = await Pump(source, output, length, verify ? algorithm : null, "Downloading to PC", progress, ct, pc);
                     if (bytes < 1_048_576 || length.HasValue && length != bytes)
                         throw new InvalidDataException("Incomplete download. No library image was changed.");
-                    if (r.Windows != null && !Same(sent, r.Hash))
-                        throw new InvalidDataException("The Windows ISO failed the indexed SHA-256 check. No library image was changed.");
+                    if (r.IndexedHash && !Same(sent, r.Hash))
+                        throw new InvalidDataException("The "+(r.Windows!=null ? "Windows " : "")+"ISO failed the indexed SHA-256 check. No library image was changed.");
                     if (r.Review!=null) localDigest=sent;
                     else if (verify && !Same(sent, r.Hash))
                         throw new InvalidDataException("The download failed its published checksum. No library image was changed.");
@@ -291,10 +293,10 @@ public sealed partial class Library
         await Pause.WaitAsync(ct);
         Guard(folder);
         saved.Check();
-        var expected = r.AsVhd || r.Windows != null || r.Review!=null || Options.VerifyDownload && Options.VerifyCopy ? digest : null;
+        var expected = r.AsVhd || r.IndexedHash || r.Review!=null || Options.VerifyDownload && Options.VerifyCopy ? digest : null;
         var result = await CopyImage(file, folder, r.TargetName, old, expected, keep, progress, ct, ImageSettings.Default);
         // A drive read-back by itself only compares the copy with the PC file.
-        if (r.AsVhd || !Options.VerifyDownload && r.Windows == null || r.Package != null || r.Review!=null) result = result with { Digest = null };
+        if (r.AsVhd || !Options.VerifyDownload && !r.IndexedHash || r.Package != null || r.Review!=null) result = result with { Digest = null };
         // Retain the download on any failure, including loss of the drive after commit.
         if (result.Warning != null) return result;
         Guard(folder);

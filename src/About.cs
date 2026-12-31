@@ -32,12 +32,13 @@ public partial class MainWindow
 
         Say("Acknowledgements", "Ink", 14, true);
         Say("Built with .NET and WPF. SharpZipLib handles archive extraction and CRC checks.", "ValueInk", 13);
-        Say("Thanks to the projects and publishers, Simple Icons, font-logos and DistroWatch for artwork and catalog information.", "ValueInk", 13);
+        Say("Artwork and catalog data from the projects, Simple Icons, font-logos, DistroWatch and DistroScope.", "ValueInk", 13);
         var credits = More("Credits and licenses");
         Say("Names and logos belong to their respective owners. The project README lists individual artwork credits.", "Muted", 13, inPanel: credits);
         Link("Simple Icons  ↗", () => OpenWeb("https://github.com/simple-icons/simple-icons"), credits);
         Link("font-logos  ↗", () => OpenWeb("https://github.com/lukas-w/font-logos"), credits);
         Link("DistroWatch  ↗", () => OpenWeb("https://distrowatch.com/"), credits);
+        Link("DistroScope release data  ↗", () => OpenWeb("https://www.distroscope.com/en/api/"), credits);
         string License(string name)
         {
             using var reader = new StreamReader(assembly.GetManifestResourceStream("DiscShelf." + name)!);

@@ -6,7 +6,7 @@ DiscShelf 1.13 reads both the complete schema 2 catalog and schema 1 files from 
 
 1. Open **Explore** and select the gear beside the heading. You can also choose **About → Distro catalog**.
 2. Choose **Import JSON…** and select [example.json](example.json). Expand **Review editions and sources** and select **Apply catalog**.
-3. Find OpenBSD in Explore. Debian now includes Edu netinst and uses the example rule for regular netinst. The original Debian filenames still match.
+3. Open the existing OpenBSD card to download an ISO. Debian now includes Edu netinst, and its live rule takes precedence over the indexed Debian Edu filename. Reset to the bundled catalog to restore the indexed edition.
 4. Choose **Use built-in catalog…** to disconnect and remove the custom definitions. This leaves the disk images in place. A manually selected custom edition needs its definition to be recognized again.
 
 A local import is a snapshot. Edit the source and import it again to test changes. The program saves a validated copy under `%LOCALAPPDATA%\DiscShelf\catalog-v1.json`. It never loads definitions from a connected image drive automatically. Only accept catalogs from publishers you trust. A definition can change the servers used to find, download and verify an ISO.
@@ -19,17 +19,33 @@ A local import is a snapshot. Edit the source and import it again to test change
 | --- | --- |
 | `editions` | All 285 native image identities in detection order. Each has an ID, display name, edition, icon, publisher site, filename pattern and feed. Optional fields select a variant, initial filename, comparison method, format or dated fallback. |
 | `sources` | Lookup addresses shared by each feed. For ordinary editions, edit an existing URL or GitHub repository here when a publisher moves. Keep the same field names and path conventions. |
-| `projects` | The 109 Explore cards and their ordered edition IDs. The first ID is the default. Edit the summary, category, family, order and `added` flag. Keep the same membership. |
+| `projects` | The 109 original Explore cards and their ordered edition IDs. The first ID is the default. Edit the summary, category, family, order and `added` flag. Keep the same membership. |
 | `rules` | Up to 512 new ISO definitions or replacements. Each uses the fields described below. This is the place to change a filename layout, add an edition or introduce a new distro. |
 | `community` | The snapshot date and DistroWatch statistics. Each record lists one or more Explore titles sharing a rank and rating. The first title is featured in Popular. Missing measurements are null. |
 | `windowsArchive` | The offline identities, sizes, checksums and mirror references for 35 archived Windows images. These records are verified against the executable. |
-| `extensions` | Optional JSON data for other tools. Choose unique keys such as `org.example.notes`. DiscShelf ignores these values. Elsewhere unknown fields and unsupported schemas fail validation. |
+| `extensions.distrowatch` | The 405 additional DistroWatch projects. Each has a local profile or one or more reviewed ISO editions. |
+| Other `extensions` | Optional data for other tools. Choose unique keys such as `org.example.notes`. Unknown fields elsewhere and unsupported schemas fail validation. |
+
+### Maintain the DistroWatch top 500
+
+The three-month [DistroWatch ranking](https://distrowatch.com/dwres.php?resource=popularity) covers projects. A shared entry in `community.projects` can supply multiple cards, with the first one featured. Each additional project under `extensions.distrowatch` holds its own `id`, `title`, `category`, `family`, `summary`, HTTPS `site`, `rank`, `hitsPerDay`, `rating` and `ratings`. Missing measurements are null. Keep the combined ranks complete and unique from 1 to 500. Existing projects may move below 500.
+
+Without `images` the card offers a project link and manual ISO matching. For indexed ISOs, specify the [DistroScope](https://www.distroscope.com/en/api/) slug as `distroScope` and a list of `images`. Each image needs a stable `key`, display `edition`, `version`, exact `file`, HTTPS `url`, lowercase `sha256` and `bytes`. Include `previous` and `previousVersion` together when an earlier release has a distinct filename. Keep filenames unique across editions. Every indexed download checks the catalog size and SHA-256. For live discovery use a rule instead.
+
+Run the following from the repository root with PowerShell 7.5 or later. In the starter kit use the scripts beside `catalog.json` and pass `-CatalogFile ./catalog.json`.
+
+```powershell
+pwsh ./tools/Update-Community.ps1
+pwsh ./tools/Update-IndexedImages.ps1 -Project slax
+```
+
+The first script refreshes ranks and ratings and adds local profiles for new entrants. The second checks existing indexed editions. Omit `-Project` to refresh all of them. Both accept `-CatalogFile` and `-FromFolder`. For offline use, supply `popularity.html` and `ratings.html` with `-Captured yyyy-MM-dd` for the first script and one DistroScope `<slug>.json` per project for the second. Review each new profile, changed release, URL and checksum. Validate the catalog and advance its revision before publishing. The app picks up indexed releases with catalog updates.
 
 ### Common changes
 
 - **A mirror moved.** If Debian’s netinst folder moves, edit `sources.debian.manifest` to point to the new HTTPS checksum list. The existing matcher selects the newest netinst ISO in that directory. For a different folder layout, add a rule with the existing ID, `debian`.
 - **A filename changed.** Copy the last rule in [example.json](example.json) into `rules`, then adjust `file`, `download` and `checksum`. An override preserves the native matcher. Add previous custom filename templates to `aliases` so older media still matches.
-- **A new distro or edition appeared.** Copy the first two entries of the example’s `editions` array into `rules`. OpenBSD becomes a new card and Debian Edu joins Debian. A new project uses the category, family and description from its rules. Leave `projects` and the native `editions` list intact.
+- **A new distro or edition appeared.** Copy the first two entries of the example’s `editions` array into `rules`. The OpenBSD card gains a download and Debian Edu joins Debian. A new project uses the category, family and description from its rules. Leave `projects` and the native `editions` list intact.
 - **Community data changed.** In the source tree, run `pwsh ./tools/Update-Community.ps1 -CatalogFile ./catalog/catalog.json`. Review the changes and increase the revision. The refresh tool uses PowerShell 7.5 or later.
 
 Remote and imported files cannot provide executable code or new native regular expressions. The reader compares the ordered native identities, patterns, icons, formats, handler names and variants against the bundled copy. Keep these fields intact. Ordinary publisher websites, release addresses and the PikaOS fallback filename, size and date can change. Protected publishers and Windows references must match the build. A new installer protocol, conversion type or authentication flow may need an app update.
@@ -81,7 +97,7 @@ An override replaces the built-in publisher selection, including any branch pref
 
 ## Validate from the source tree
 
-The starter ZIP includes `built-in-editions.tsv` with eligible IDs and sample filenames. To regenerate it from the DiscShelf source tree, or to test an unsigned or signed file, run these commands at the repository root.
+The starter ZIP includes `built-in-editions.tsv` with native ISO IDs and sample filenames, plus indexed editions for reference. To regenerate it from the DiscShelf source tree, or to test an unsigned or signed file, run these commands at the repository root.
 
 ```powershell
 dotnet run --project tests -- --catalog-ids

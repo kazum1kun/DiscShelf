@@ -17,8 +17,10 @@ partial class Tests
             (s.Rank!=null || s.Rating!=null)),
             "Ranks and scores have matching counts and independent coverage");
         var popular=ExploreCatalog.Browse("Popular").Select(e=>e.Stats).ToArray();
-        Assert(popular.Length==25 && popular.Select(s=>s.Id).Distinct().Count()==25 &&
-            popular.SequenceEqual(measured.Select(e=>e.Stats).Where(s=>s.Rank!=null).Distinct().OrderBy(s=>s.Rank).Take(25)) &&
+        Assert(popular.Length==500 && popular.Select(s=>s.Id).Distinct().Count()==500 &&
+            popular.Select(s=>s.Rank!.Value).SequenceEqual(Enumerable.Range(1,500)) &&
+            popular[0].Id=="cachyos" && popular[499].Id=="pelicanhpc" &&
+            popular.SequenceEqual(measured.Select(e=>e.Stats).Where(s=>s.Rank!=null).Distinct().OrderBy(s=>s.Rank).Take(500)) &&
             popular.Zip(popular.Skip(1)).All(p=>p.First.HitsPerDay>=p.Second.HitsPerDay),
             "Popular uses the same three-month ranks as the cards and features shared projects once");
         var shared=Community.For("Fedora");
@@ -36,7 +38,7 @@ partial class Tests
             new[]{1,10,11,25,26,50,51,100,101,350}.Select(n=>(rankOnly with {Rank=n}).Bars).SequenceEqual([5,5,4,4,3,3,2,2,1,1]),
             "Show five popularity bands without inventing a score or rank when data is missing");
         var ids=entries.SelectMany(e=>e.Editions).Select(p=>p.Id).ToArray();
-        Assert(ids.Distinct().Count()==ids.Length && ids.All(id=>Catalog.Known.Single(p=>p.Id==id).Check),
+        Assert(ids.Distinct().Count()==ids.Length && ids.All(id=>Catalog.Known.Single(p=>p.Id==id) is {Check:true} or {LocalOnly:true}),
             "Explore lists each supported edition once");
         Assert(!ids.Any(id=>id is "macrium" or "w11"),
             "Local and Windows installers stay outside Explore");
@@ -46,7 +48,28 @@ partial class Tests
             ExploreCatalog.Browse("ISO images").Single(e=>e.MemTest).Editions.Single().Id=="mem" &&
             ExploreCatalog.Browse("Fixed VHDs").Single(e=>e.MemTest).Editions.Single().Id=="mem-vhd",
             "Find both MemTest86 formats under their own Explore filters");
-        await ExerciseDistroFeeds(root,ids);
+        var indexed=Catalog.Known.Where(p=>p.Indexed!=null).ToArray();
+        var offline=new Feeds(CancellationToken.None,(url,_)=>throw new Exception("Unexpected request for "+url));
+        int recognized=0;
+        foreach(var product in indexed)
+        {
+            var iso=product.Indexed!;
+            var release=await offline.Discover(product);
+            if(!release.IndexedHash || !ExploreCatalog.CanAdd(release) || release.Hash!=iso.Sha256 ||
+                release.Size!=iso.Bytes || release.Url!=iso.Url || Catalog.Identify(iso.File)!=product ||
+                product.VersionOf(iso.File)!=iso.Version || ExploreCatalog.CanAdd(release with {Hash=new string('0',64)}))
+                throw new Exception("Indexed ISO mismatch: "+iso.File);
+            if(iso.Previous=="") continue;
+            if (Catalog.Identify(iso.Previous)!=product || product.VersionOf(iso.Previous)!=iso.PreviousVersion)
+                throw new Exception("Previous ISO mismatch: "+iso.Previous);
+            recognized++;
+        }
+        Assert(indexed.Length==417 && recognized==278,"Resolve every indexed release and previous filename offline without accepting a changed hash");
+        var profiles=entries.Where(e=>e.LocalOnly).ToArray();
+        Assert(profiles.Length==119 && profiles.All(e=>e.Stats.Rank!=null && !e.Editions.Single().Check &&
+            e.ForFormat(false)==null && e.ForFormat(true)==null && !e.Editions.Single().Matcher.IsMatch("unrelated.iso")),
+            "Local import profiles never advertise a direct download or capture unrelated images");
+        await ExerciseDistroFeeds(root,entries.SelectMany(e=>e.Editions).Where(p=>p.Indexed==null && !p.LocalOnly).Select(p=>p.Id).ToArray());
         await ExercisePublisherDownloads(root);
         await ExerciseDiskImages(root);
         await ExerciseInstallers(root);
@@ -185,8 +208,8 @@ partial class Tests
         await Fails(()=>mismatch.Discover(Of("mageia")),"Do not bypass a mismatched filename using a mirror");
         Assert(ExploreCatalog.Entries.All(e=>e.Editions.Length>0 && e.Editions.All(ExploreCatalog.Supports)) &&
             ExploreCatalog.Browse("Fixed VHDs").SelectMany(e=>e.Editions).Count()==7,
-            "All projects have direct downloads and fixed VHDs have their own filter");
-        Assert(ExploreCatalog.Browse("Popular").Select(e=>e.Title).Distinct().Count()==25 &&
+            "All projects have recognized editions and fixed VHDs have their own filter");
+        Assert(ExploreCatalog.Browse("Popular").Select(e=>e.Title).Distinct().Count()==500 &&
             ExploreCatalog.Browse("New to Explore").Any(e=>e.Title=="RakuOS"),"Popular and new collections resolve to distinct projects");
         var recent=new Feeds(CancellationToken.None,(url,_)=>Task.FromResult(url switch
         {
@@ -219,7 +242,8 @@ partial class Tests
         var ct = timeout.Token;
         var feeds = new Feeds(ct);
         int failures = 0;
-        var products=ExploreCatalog.Browse(additionsOnly ? "New to Explore" : null).SelectMany(e=>e.Editions).ToArray();
+        var products=ExploreCatalog.Browse(additionsOnly ? "New to Explore" : null)
+            .Where(e=>!e.LocalOnly).SelectMany(e=>e.Editions).ToArray();
         if(selected is { Length: >0 })
             products=selected.Distinct().Select(id=>products.Single(p=>p.Id==id)).ToArray();
         await Parallel.ForEachAsync(products,
@@ -228,9 +252,9 @@ partial class Tests
             try
             {
                 var release = await feeds.Discover(product);
-                if (Catalog.Known.Single(p=>p.Matcher.IsMatch(release.Name))!=product)
+                if (Catalog.Identify(release.Name)!=product)
                     throw new Exception("Filename does not round-trip through the library.");
-                if (release.Version!="Stable" && Catalog.Compare(release.Version,"0")<=0)
+                if (product.Indexed==null && release.Version!="Stable" && Catalog.Compare(release.Version,"0")<=0)
                     throw new Exception("Unusable release number.");
                 if(product.Archive && (!release.AsVhd || Catalog.Identify(release.TargetName)!=product ||
                     product.VersionOf(release.TargetName)!=release.Version || (await feeds.Check(product,release.Name)).AsVhd))
@@ -243,13 +267,22 @@ partial class Tests
                 {
                     using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);
                     deadline.CancelAfter(TimeSpan.FromSeconds(45));
-                    using var head=new HttpRequestMessage(HttpMethod.Head,release.Url);
+                    using var head=new HttpRequestMessage(product.Indexed==null ? HttpMethod.Head : HttpMethod.Get,release.Url);
+                    if (product.Indexed!=null) head.Headers.Range=new System.Net.Http.Headers.RangeHeaderValue(32768,32775);
                     using var r=await Web.Http.SendAsync(head,HttpCompletionOption.ResponseHeadersRead,deadline.Token);
                     Web.Https(r.RequestMessage!.RequestUri!.AbsoluteUri);
-                    if(!r.IsSuccessStatusCode || r.Content.Headers.ContentLength is <= 1048576 || !Web.ImageContent(r))
-                        throw new Exception($"HEAD {(int)r.StatusCode} {r.Content.Headers.ContentType} {release.Url}");
+                    long? length=r.Content.Headers.ContentRange?.Length ?? r.Content.Headers.ContentLength;
+                    if(!r.IsSuccessStatusCode || length is <= 1048576 || !Web.ImageContent(r) ||
+                        product.Indexed!=null && length!=release.Size)
+                        throw new Exception($"{head.Method} {(int)r.StatusCode} {r.Content.Headers.ContentType} {release.Url}");
                     release.Review?.CheckResponse(r);
-                    if(additionsOnly && product.Id!="steamdeck")
+                    if(product.Indexed!=null && r.StatusCode==System.Net.HttpStatusCode.PartialContent)
+                    {
+                        if(r.Content.Headers.ContentRange?.From!=32768 || r.Content.Headers.ContentLength!=8 ||
+                            !(await r.Content.ReadAsByteArrayAsync(deadline.Token)).AsSpan(1,5).SequenceEqual("CD001"u8))
+                            throw new Exception("Incorrect indexed ISO signature.");
+                    }
+                    if(additionsOnly && product.Indexed==null && product.Id!="steamdeck")
                     {
                         var start=product.Archive ? 0 : 32768;
                         using var sample=new HttpRequestMessage(HttpMethod.Get,release.Url);

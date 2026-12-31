@@ -77,7 +77,7 @@ internal sealed class IsoDefinition
         var group = projects.FirstOrDefault(e=>e.Editions.Contains(Original!) || e.Title == Title);
         if (Original != null)
         {
-            Require(group != null && !Original.Archive && !group.MemTest && Original.Icon != "windows" &&
+            Require(group != null && !Original.Archive && !Original.LocalOnly && Original.Indexed==null && !group.MemTest && Original.Icon != "windows" &&
                 Original.CompareContent == Fixed, "Only ordinary ISO editions with the same version scheme can be replaced.");
             Require((Title == "" || Title == Original.Title) && (Edition == "" || Edition == Original.Edition),
                 "Keep the identity of an existing edition.");
@@ -134,8 +134,9 @@ internal sealed class DefinitionSet
     public int Revision { get; }
     public bool Full { get; }
     internal CommunitySnapshot Community { get; }
-    public string Summary => $"Revision {Revision}   ·   {Index.Entries.Length} projects   ·   {Known.Length} images";
+    public string Summary => $"Revision {Revision}   ·   {Index.Entries.Length} projects   ·   {Known.Count(p=>!p.LocalOnly)} images";
     readonly Product[] originals;
+    readonly Dictionary<string,Product> indexed = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string,Product> Replacements { get; } = new();
     public Product[] Known { get; }
     public Product[] Fixed { get; }
@@ -144,7 +145,7 @@ internal sealed class DefinitionSet
     {
         var before = previous.Known.ToDictionary(p=>p.Id);
         return Known.Where(p=>!before.TryGetValue(p.Id, out var old) ||
-            p.Site!=old.Site || p.Fallback!=old.Fallback || p.Sources.Count!=old.Sources.Count ||
+            p.Site!=old.Site || p.Fallback!=old.Fallback || p.Indexed!=old.Indexed || p.Scope!=old.Scope || p.Sources.Count!=old.Sources.Count ||
             p.Sources.Any(s=>old.Sources.GetValueOrDefault(s.Key)!=s.Value) ||
             JsonSerializer.Serialize(p.Definition,Options)!=JsonSerializer.Serialize(old.Definition,Options));
     }
@@ -177,7 +178,7 @@ internal sealed class DefinitionSet
         Revision = revision;
         Full = full;
         Community = community;
-        originals = products;
+        originals = products.Where(p=>p.Indexed==null && !p.LocalOnly).ToArray();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var definition in rules)
         {
@@ -186,16 +187,36 @@ internal sealed class DefinitionSet
             foreach (string name in definition.Aliases.Prepend(definition.File))
             {
                 string sample = name.Replace("{version}", "1.2").Replace("{build}", "1");
-                if (!names.Add(name) || products.Any(p=>p.Id != product.Id && p.Matcher.IsMatch(sample)))
+                if (!names.Add(name) || originals.Any(p=>p.Id != product.Id && p.Matcher.IsMatch(sample)))
                     throw new InvalidDataException("Conflicting filename: " + name);
             }
         }
         var added = Replacements.Values.Where(p=>p.Definition!.Original == null).ToArray();
-        Known = [..products.Select(p=>Replacements.GetValueOrDefault(p.Id,p)), ..added];
+        // Existing user rules can already cover a newly indexed file (e.g. Debian Edu).
+        // Preserve those rules. An overlapping snapshot must never compete for replacement.
+        var active=new Dictionary<string,Product>(Replacements);
+        foreach(var p in products)
+        {
+            if (p.Indexed is not { } image) continue;
+            if (Replacements.Values.Any(rule=>rule.Matcher.IsMatch(image.File) ||
+                image.Previous!="" && rule.Matcher.IsMatch(image.Previous)))
+            {
+                active.Add(p.Id,new Product(p.Id,p.Title,p.Edition,"(?!)",p.Site,p.Icon,false){Format="local",Scope=p.Scope});
+                continue;
+            }
+            indexed.Add(image.File,p);
+            if (image.Previous!="") indexed.Add(image.Previous,p);
+        }
+        Known = [..products.Select(p=>active.GetValueOrDefault(p.Id,p)), ..added];
         Fixed = Known.Where(p=>p.FixedIso).ToArray();
-        var entries = projects.Select(e=>new ExploreEntry(e.Category, e.Family, e.Summary,
-            [..e.Editions.Select(p=>Replacements.GetValueOrDefault(p.Id,p)), ..added.Where(p=>p.Title==e.Title)],
-            e.NewToExplore, community.For(e.Title))).ToList();
+        var entries=new List<ExploreEntry>();
+        foreach (var project in projects)
+        {
+            var choices=project.Editions.Select(p=>active.GetValueOrDefault(p.Id,p))
+                .Concat(added.Where(p=>p.Title==project.Title)).ToArray();
+            if (choices.Any(p=>!p.LocalOnly)) choices=choices.Where(p=>!p.LocalOnly).ToArray();
+            entries.Add(new(project.Category,project.Family,project.Summary,choices,project.NewToExplore,community.For(project.Title)));
+        }
         foreach (var group in added.GroupBy(p=>p.Title).Where(g=>!entries.Any(e=>e.Title==g.Key)))
         {
             var first = group.First();
@@ -210,11 +231,13 @@ internal sealed class DefinitionSet
         if (community.Titles.Except(entries.Select(e=>e.Title)).Any())
             throw new InvalidDataException("A community rating references a missing Explore project.");
         Index = new(entries.ToArray());
+        foreach (var local in Known.Where(p=>p.LocalOnly)) Index.Products.TryAdd(local.Id,local);
     }
 
     // An ambiguous filename must never become an automatic replacement.
     internal Product? Identify(string name)
     {
+        if (indexed.TryGetValue(name,out var exact)) return exact;
         var native = originals.FirstOrDefault(p=>p.Matcher.IsMatch(name));
         if (native != null) return Replacements.GetValueOrDefault(native.Id, native);
         Product? found = null;

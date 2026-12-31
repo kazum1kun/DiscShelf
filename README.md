@@ -10,18 +10,23 @@ DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the origina
 
 DiscShelf opens in **Explore**. While you browse, the app checks supported images already in your library. Watch the progress at the bottom of the window or select **Stop checking**. The **Updates** count changes as results arrive. Select **Updates** to review and start transfers.
 
-1. Browse **109 projects**. All offer direct downloads. Choose from **264 ISOs and 7 fixed VHD choices** for 64-bit PCs. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see direct downloads for projects missing from your library.
+1. Browse **514 projects** in [14 families](docs/guide.html#catalog). Choose from **681 ISOs and 7 fixed VHDs** across 395 projects. Another 119 have project links and local import. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see projects missing from your library.
 2. Open a card to choose an edition. A search for a specific edition takes priority. Otherwise, the picker prefers an edition on the drive. For new downloads, Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track that branch on later updates.
 3. For a new image, choose **Save to** and select **Download & install**. The suggested folder is **Linux** or **Utilities** for recovery tools. A cached image offers **Add to drive**. The arrow beside the main action includes **Download to PC only**.
 4. A current image shows its version, size and folder. Choose **Show in library** to find it, or **More** for another copy, a PC download or a reinstall. For an available update, review the version change and choose **Update**. The arrow includes **Keep both versions…**. Pinned images and multiple copies open in the library for individual review.
 
-**New to Explore** shows 30 recent additions. **Popular** shows the 25 highest-ranked projects in the catalog, with one card per DistroWatch project.
+Choose **Popular** for the [DistroWatch top 500](https://distrowatch.com/dwres.php?resource=popularity), in order by three-month page hits. Each ranked project appears once. **All projects** also includes separate editions and utilities. **New to Explore** includes the 405 additions.
+
+- **View details** or **View editions** opens a download. For 286 new projects, the catalog lists 417 ISOs from [DistroScope](https://www.distroscope.com/en/api/). These downloads require the recorded size and SHA-256, even with **Verify download** off. Catalog revisions bring new versions. DiscShelf recognizes the listed filename and, when available, its predecessor.
+- **Local import** means there's no indexed download. Choose **View project** for the project links or **Add local ISO…** to match an existing file. Some projects only offer source code, device-specific images or account-based downloads. Local matches for these projects stay out of automatic updates.
+
+![DistroWatch Popular showing a local import, an indexed ISO and existing editions](docs/popular.png)
 
 ### Update the distro catalog
 
-Every release contains the [complete JSON catalog](catalog/catalog.json) in the executable. It covers 285 image definitions, including all 271 Explore editions, the 12 Windows families, Macrium Rescue and the Unraid installer ISO. The file also includes Explore descriptions, source links, dated PikaOS fallback builds, DistroWatch data and 35 archived Windows references.
+The executable includes the [complete JSON catalog](catalog/catalog.json) with 702 image definitions and 119 local profiles. It includes the 12 Windows families, Macrium Rescue, the Unraid installer ISO, source links, dated PikaOS builds, DistroWatch data and 35 archived Windows references.
 
-Select the gear next to **Explore** or choose **About → Distro catalog**. Choose **Import JSON…** and try [the sample catalog](catalog/example.json). It adds OpenBSD, adds Debian Edu to the Debian card and supplies a new lookup for Debian netinst. Review the affected editions and publisher sites before applying. Changes also reach local imports, existing image matches and update checks.
+Select the gear next to **Explore** or choose **About → Distro catalog**. Choose **Import JSON…** and try [the sample catalog](catalog/example.json). It enables direct downloads on the OpenBSD card and adds Edu to Debian. Its live Debian Edu rule takes precedence over the indexed ISO. Review the affected editions and publisher sites before applying. Changes also reach local imports, existing image matches and update checks.
 
 For online updates, paste a GitHub file link or direct HTTPS URL for a **signed** catalog. Choose **Preview**, verify the signing key fingerprint and select **Connect**. When a new revision is available, review the changes and choose **Update catalog** or **Later**. **Check now** runs a manual check. The last approved copy works offline, with the built-in catalog as a fallback.
 
@@ -33,7 +38,7 @@ For online updates, paste a GitHub file link or direct HTTPS URL for a **signed*
 - **★** shows the [average reader rating](https://distrowatch.com/dwres.php?resource=ranking&sort=votes) out of 10. The count in parentheses tells you how many ratings contributed. **Unranked** and **No ratings** indicate missing data.
 - Hover over the numbers for the project, page hits, rating count and snapshot date. Open **Details** or **Advanced options** for the DistroWatch link. Editions such as Fedora Server share their project’s figures. Distributions with their own listings, such as Kubuntu, have separate scores.
 
-The 31 December 2026 snapshot ships with DiscShelf and works offline. Browsing Explore sends no requests to DistroWatch. Release checks still use the publishers’ download sites.
+The 31 December 2026 snapshot works offline. DiscShelf uses local initials for projects without bundled artwork. The original release checks still use publisher download sites.
 
 ### Downloads
 
@@ -45,11 +50,11 @@ Filter by **ISO images** or **Fixed VHDs** to choose a format. DiscShelf never f
 - **GNOME OS** offers separate Preview and Nightly ISOs. **SteamOS** provides Valve’s compressed Steam Deck recovery image. Read and accept Valve’s current license in DiscShelf to download it. Neither project supplies a usable SHA-256 here.
 - **PikaOS** uses live Full and Minimal releases when reachable. If the release page refuses access, DiscShelf offers the catalog builds from 30 December 2026 and labels them accordingly. It checks the published SHA-256 when available. If the server denies access to the checksum, review the limited checks before downloading. A malformed checksum or mismatched filename stops the operation.
 
-Downloads without publisher SHA-256 or SHA-512 require individual approval and stay out of **Update all**. The app checks the file size, format and source. Where no checksum is available, it also checks the server’s file identifier. A local SHA-256 protects each cached copy against later changes. This tells you whether the PC copy has changed since download. Keep the adjacent `.sha256` file with the cached copy. The original archive option is available for use with other imaging tools.
+Downloads without a publisher or indexed SHA-256 or SHA-512 require individual approval and stay out of **Update all**. The app checks the file size, format and source. Where no checksum is available, it also checks the server’s file identifier. A local SHA-256 protects each cached copy against later changes. This tells you whether the PC copy has changed since download. Keep the adjacent `.sha256` file with the cached copy. The original archive option is available for use with other imaging tools.
 
 Review aerynOS alpha and KDE Linux testing images individually. Both stay out of Update all. For projects without a comparable build date or version, use the checksum comparison before replacing anything.
 
-Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. The app resolves releases live and never reads these test records. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers from the download links. Add one or more product IDs after `--explore-links` to test individual editions. Use `--explore-additions` to check the **New to Explore** collection, including small file signature samples where supported. The optional `--explore-install-live`, `--explore-trisquel-live` and `--explore-mini-live` tests download Alpine Virtual, Trisquel Net install or the Ubuntu Mini ISO into a disposable library, verify the copy and remove the test image.
+Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. Indexed releases are checked against the bundled catalog. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers or a small byte range from the download links. Add one or more product IDs after `--explore-links` to test individual editions. Use `--explore-additions` to check the **New to Explore** collection, including small file signature samples where supported. The optional `--explore-install-live`, `--explore-trisquel-live` and `--explore-mini-live` tests download Alpine Virtual, Trisquel Net install or the Ubuntu Mini ISO into a disposable library, verify the copy and remove the test image.
 
 ## Bazzite and Unraid installer updates
 
@@ -225,9 +230,11 @@ The catalog targets common x86-64 editions, including the original mix of deskto
 
 Unrecognized Windows editions, custom rescue images and some utilities use local replacement. Publisher URL or page changes may interrupt automatic checking. The app will show a review or retry action when it cannot establish a match.
 
-## Refresh the Explore statistics
+## Refresh the Explore catalog
 
-For a new release, run `pwsh ./tools/Update-Community.ps1` from the repository root. It reads the two public DistroWatch tables with a delay between requests. To reuse local copies, add `-FromFolder <directory> -Captured yyyy-MM-dd` and supply `popularity.html` and `ratings.html`. Review the `community` changes in [catalog.json](catalog/catalog.json) and run the tests. The first Explore title for each record represents that project in Popular. Use `-CatalogFile` to refresh another full catalog.
+Run `pwsh ./tools/Update-Community.ps1` to refresh DistroWatch page hits and ratings. To reuse saved pages, pass `-FromFolder <directory> -Captured yyyy-MM-dd` with `popularity.html` and `ratings.html`. New top 500 projects start with a local profile. Review their details and keep the first title of each shared record as the featured card.
+
+Run `pwsh ./tools/Update-IndexedImages.ps1` to check indexed releases. Use `-Project slax` for one project. Both tools accept `-CatalogFile`. Follow the [review and publishing steps](catalog/README.md) before distributing a new revision. Run the checks project with `--catalog-guide` to generate the family list between the catalog markers in the guide.
 
 ## Rebuilding
 

@@ -131,7 +131,7 @@ public partial class MainWindow
         if (!equal) Say("The file may be older, modified or incomplete.", "WarnInk", 13);
         var details = More("Compare checksums");
         Field("Local " + release.Algorithm, digest!, details);
-        Field((release.Windows == null ? "Published " : "Indexed ") + release.Algorithm, release.Hash, details);
+        Field((release.IndexedHash ? "Indexed " : "Published ") + release.Algorithm, release.Hash, details);
         ActionButton("Close", () => { }, equal ? "Primary" : "");
         if (!equal) ActionButton(row.Pinned ? "Add alongside…" : "Review update", () => ReviewUpdates([row]), "Primary");
     }
@@ -338,7 +338,8 @@ public partial class MainWindow
             var releases = completed.Select(item => item.release).ToList();
             int windows = releases.Count(r => r.Windows != null);
             bool package = releases.Any(r => r.Package != null);
-            bool checksum = releases.Any(r => r.Windows == null && r.Package == null && r.Review == null);
+            bool checksum = releases.Any(r => !r.IndexedHash && r.Package == null && r.Review == null);
+            if (releases.Any(r=>r.DistroScope!=null)) checks.Add("DistroScope SHA-256 verified");
             if (windows > 0) checks.Add(windows == 1 ? "Windows ISO matched the indexed SHA-256" :
                 $"{windows} Windows ISOs matched their indexed SHA-256 checksums");
             bool skipBoth = !pcOnly && !options.VerifyCopy && !options.VerifyDownload && windows == 0 && (checksum || package);

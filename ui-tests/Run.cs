@@ -141,14 +141,23 @@ public partial class MainWindow
         string Report() => Summary()+" "+string.Join(" ", SectionContent().Children.OfType<TextBlock>().Select(t=>t.Text))
             +" "+string.Join(" ", Fields().Select(t=>t.Text));
         ComboBox FormatPicker() => Body.Children.OfType<ComboBox>().Single(c=>System.Windows.Automation.AutomationProperties.GetName(c)=="Image format");
-        ExploreCard[] Cards()=>ExploreCards.Items.Cast<ExploreCard>().ToArray();
-        void PickProject(string title)
+        ExploreCard[] Cards()=>ExploreCards.Items.Cast<ExploreCard[]>().SelectMany(row=>row).ToArray();
+        Button CardButton(string title)
         {
             ExploreCards.UpdateLayout();
-            var card=Cards().Single(c=>c.Entry.Title==title);
-            var presenter=(ContentPresenter)ExploreCards.ItemContainerGenerator.ContainerFromItem(card);
-            Click((Button)VisualTreeHelper.GetChild(presenter,0));
+            var row=ExploreCards.Items.Cast<ExploreCard[]>().Single(row=>row.Any(c=>c.Entry.Title==title));
+            var index=ExploreCards.Items.IndexOf(row);
+            if (ExploreCards.ItemContainerGenerator.ContainerFromIndex(index)==null)
+            {
+                ExploreScroll!.ScrollToVerticalOffset(index*208);
+                ExploreCards.UpdateLayout();
+            }
+            var holder=(ContentPresenter)ExploreCards.ItemContainerGenerator.ContainerFromIndex(index);
+            var cards=(ItemsControl)VisualTreeHelper.GetChild(holder,0);
+            var presenter=(ContentPresenter)cards.ItemContainerGenerator.ContainerFromItem(row.Single(c=>c.Entry.Title==title));
+            return (Button)VisualTreeHelper.GetChild(presenter,0);
         }
+        void PickProject(string title) => Click(CardButton(title));
         async Task WindowsTheme(bool dark)
         {
             setWindowsDark(dark);
@@ -209,7 +218,7 @@ public partial class MainWindow
                 Run("Apply catalog");
                 Click(navigation["explore"].button);
                 ExploreSearch.Text="OpenBSD";
-                Test(Cards().Single().Entry.Title=="OpenBSD" && Cards().Single().Symbol!=null && Catalog.Active?.Revision==1 &&
+                Test(Cards().Single(c=>c.Entry.Title=="OpenBSD") is {Initials:"OP",Entry.LocalOnly:false} && Catalog.Active?.Revision==1 &&
                     File.Exists(cachePath),"Show custom definitions and fallback artwork immediately in Explore");
                 Click(CatalogSettings);
                 Test(DialogTitle.Text=="Distro catalog" && Report().Contains("OpenBSD") && Report().Contains("debian.org"),
@@ -225,7 +234,7 @@ public partial class MainWindow
                 using var publisher=ECDsa.Create(ECCurve.NamedCurves.nistP256);
                 byte[] SignedCatalog(int revision, string? payload=null)
                 {
-                    var body=(payload ?? json).Replace("\"revision\": 1","\"revision\": "+revision);
+                    var body=(payload ?? json).Replace("\"revision\": "+(payload==null ? 1 : FullCatalog.Bundled.Set.Revision),"\"revision\": "+revision);
                     var signature=publisher.SignData(System.Text.Encoding.UTF8.GetBytes(body),HashAlgorithmName.SHA256);
                     return System.Text.Encoding.UTF8.GetBytes("{\"publicKey\":\""+Convert.ToBase64String(publisher.ExportSubjectPublicKeyInfo())+
                         "\",\"signature\":\""+Convert.ToBase64String(signature)+"\",\"catalog\":"+body+"}");
@@ -273,7 +282,7 @@ public partial class MainWindow
                 await Capture("catalog-update113",Dialog);
                 Run("Update catalog");
                 LoadDefinitions();
-                Test(Catalog.Active is { Full:true,Revision:3 } && Cards().Length==109 &&
+                Test(Catalog.Active is { Full:true,Revision:3 } && Cards().Length==514 &&
                     ExploreCatalog.IsoEdition("debian")!.Sources["manifest"].Contains("updates.example.org"),
                     "Reopen a reviewed full catalog with its changed release source offline");
                 using var bad=new HttpClient(new Fake("broken"u8.ToArray()));
@@ -284,11 +293,11 @@ public partial class MainWindow
                 CatalogDialog();
                 Click(Body.Children.OfType<Button>().Single(b=>(string)b.Content=="Use built-in catalog…"));
                 Run("Use built-in");
-                Test(Catalog.Active==null && !File.Exists(cachePath) && Cards().Length==109,
+                Test(Catalog.Active==null && !File.Exists(cachePath) && Cards().Length==514,
                     "Remove a subscription and restore all bundled cards without restarting");
                 File.WriteAllText(cachePath,"corrupt");
                 LoadDefinitions();
-                Test(Catalog.Active==null && Catalog.Known.Length==285 && !ExploreCatalog.IsoEdition("debian")!.Sources["manifest"].Contains("updates.example.org") &&
+                Test(Catalog.Active==null && Catalog.Known.Length==821 && !ExploreCatalog.IsoEdition("debian")!.Sources["manifest"].Contains("updates.example.org") &&
                     catalogStatus.Contains("couldn’t be loaded"), "Corrupt cache falls back to the embedded JSON and its original sources");
                 File.Delete(cachePath);
                 LoadDefinitions();
@@ -373,6 +382,9 @@ public partial class MainWindow
                 await Capture("explore-fixed");
                 ExploreCollection.SelectedItem="Popular";
                 await Capture("explore-popular");
+                ExploreScroll!.ScrollToVerticalOffset(11*208);
+                await Capture("explore-discover");
+                ExploreScroll!.ScrollToTop();
                 ExploreCollection.SelectedIndex=0;
                 ExploreFamily.SelectedItem="Ubuntu";
                 await Capture("explore-family");
@@ -754,6 +766,11 @@ public partial class MainWindow
                 Test(match.Title.Text.Contains("Windows 11") && match.Title.Text.Contains("EN-US") && match.Source.Text.Contains("25H2"),
                     "Recognized Windows media still show the language and version from the filename");
                 Run("Cancel");
+                ReviewFile(null, unnamedIso, ExploreCatalog.Entries.Single(e=>e.Stats.Id=="chromeos").Editions.Single());
+                match = Preview();
+                Test(match.Ready && match.Choice?.LocalOnly==true && match.Title.Text.Contains("ChromeOS"),
+                    "Suggest the selected project when importing an unrecognized ISO from Explore");
+                Run("Cancel");
                 LightTheme.IsChecked = true;
                 ReviewFile(null, unnamedIso);
                 match = Preview();
@@ -762,7 +779,7 @@ public partial class MainWindow
                 await Capture("unknown180", Dialog);
                 Click(match.Change);
                 var choices = new HashSet<string>();
-                foreach (var project in ExploreCatalog.Browse("ISO images"))
+                foreach (var project in ExploreCatalog.Browse("ISO images").Concat(ExploreCatalog.Entries.Where(e=>e.LocalOnly)))
                 {
                     match.Distro.SelectedItem = project.Title;
                     foreach (var edition in project.Editions)
@@ -772,7 +789,7 @@ public partial class MainWindow
                     }
                 }
                 Test(choices.SetEquals(Catalog.Known.Where(p => ExploreCatalog.IsoEdition(p.Id) != null).Select(p => p.Id)),
-                    "Every ISO edition has an unambiguous choice in the picker");
+                    "Every ISO edition and local profile has an unambiguous choice in the picker");
                 match.Distro.SelectedItem = "Linux Mint";
                 match.Edition.SelectedItem = "MATE · 64-bit";
                 Test(match.Choice?.Id == "mintmate" && match.Ready && match.Title.Text.Contains("MATE"),
@@ -1286,13 +1303,13 @@ public partial class MainWindow
             await Start(exploreRoot, choose:true, preserve:true, openExplore:true);
             Test(checks==null && exploreFake.Calls==0 && !ExploreStopCheck.IsVisible,
                 "An empty library starts Explore without publisher requests");
-            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==109 &&
-                Cards().Sum(c=>c.Entry.Editions.Length)==271 && Cards().All(c=>c.Picture!=null || c.Symbol!=null),
-                "Explore groups editions by project and uses the embedded artwork");
+            Test(ExplorePanel.IsVisible && !LibraryTable.IsVisible && Cards().Length==514 &&
+                Cards().Where(c=>!c.Entry.LocalOnly).Sum(c=>c.Entry.Editions.Length)==688 &&
+                Cards().All(c=>c.Picture!=null || c.Symbol!=null || c.Initials!=""),
+                "Explore groups download editions by project and gives every project a logo or initials");
             ExploreCards.UpdateLayout();
             var measuredCard=Cards().Single(c=>c.Entry.Title=="Linux Mint");
-            var holder=(ContentPresenter)ExploreCards.ItemContainerGenerator.ContainerFromItem(measuredCard);
-            var projectButton=(Button)VisualTreeHelper.GetChild(holder,0);
+            var projectButton=CardButton(measuredCard.Entry.Title);
             var statsRow=((Grid)projectButton.Content).Children.OfType<DockPanel>().Single(p=>Grid.GetRow(p)==2);
             var bars=statsRow.Children.OfType<Grid>().Single().Children.OfType<System.Windows.Shapes.Path>().Last();
             var labels=statsRow.Children.OfType<StackPanel>().Single().Children.OfType<TextBlock>().Select(t=>t.Text);
@@ -1308,12 +1325,28 @@ public partial class MainWindow
                 noStats.Stats.RankLabel=="Unranked" && noStats.Stats.Description.Contains("No matching"),
                 "Unlisted utilities have explicit missing values instead of zero stars");
             ExploreCollection.SelectedItem="New to Explore";
-            Test(Cards().Length==30 && Cards().All(c=>c.Entry.NewToExplore) &&
+            Test(Cards().Length==435 && Cards().All(c=>c.Entry.NewToExplore) &&
                 Cards().Any(c=>c.Entry.Title=="Omarchy"),"New to Explore lists the latest additions");
             ExploreCollection.SelectedItem="Popular";
-            Test(Cards().Length==25 && Cards().First().Entry.Title=="CachyOS" &&
+            Test(Cards().Length==500 && Cards().First().Entry.Title=="CachyOS" &&
                 ExploreContext.Text.Contains("DistroWatch") && ExploreContext.Text.Contains(Community.Date) &&
-                Cards().First().Stats.Rank==1,"Popular shows the dated page-hit collection");
+                Cards().Select(c=>c.Stats.Rank!.Value).SequenceEqual(Enumerable.Range(1,500)),
+                "Popular displays all 500 ranks in order without edition duplicates");
+            ExploreCards.UpdateLayout();
+            Test(ExploreCards.ItemContainerGenerator.ContainerFromIndex(166)==null,
+                "Explore defers offscreen rows of the large catalog");
+            PickProject("PelicanHPC");
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download & install"));
+            Test(Report().Contains("DistroScope") && !Preferences().Children.OfType<WrapPanel>().Single().Children.OfType<CheckBox>().Any(b=>(string)b.Content=="Verify download") && exploreFake.Calls==0,
+                "The final ranked project opens offline and requires an indexed checksum");
+            await Capture("indexed-review",Dialog);
+            Dismiss();
+            ExploreSearch.Text="ChromeOS";
+            PickProject("ChromeOS");
+            Test(ActionNamed("Add local ISO…").IsEnabled && !Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download & install") &&
+                !ExploreCount.Text.Contains(" ISO") && exploreFake.Calls==0,"A local project offers import without a fictitious ISO");
+            Dismiss();
+            ExploreSearch.Clear();
             Test(ExploreCollection.Items.Cast<string>().SequenceEqual(["All projects","New to Explore","Popular","ISO images","Fixed VHDs"]),
                 "Explore lists the project, popularity and format filters");
             ExploreCollection.SelectedIndex=0;
@@ -1324,16 +1357,16 @@ public partial class MainWindow
             Test(Cards().Length==4 && Cards().All(c=>c.Entry.Editions.All(ExploreEntry.FixedVhd)) && Cards().Any(c=>c.Entry.Title=="Unraid Installer"),
                 "Separate fixed VHD downloads from ISOs");
             ExploreCollection.SelectedItem="ISO images";
-            Test(Cards().Length==106 && Cards().Sum(c=>c.Entry.Editions.Length)==264,"Filter by ISO format");
+            Test(Cards().Length==392 && Cards().Sum(c=>c.Entry.Editions.Length)==681,"Filter by ISO format");
             ExploreCollection.SelectedIndex=0;
             Click(ExploreTabs.Children.OfType<Button>().Single(b=>(string)b.Content=="Gaming"));
-            Test(Cards().All(c=>c.Entry.Category=="Gaming") && Cards().Length==7,"Browse Explore categories");
+            Test(Cards().All(c=>c.Entry.Category=="Gaming") && Cards().Length==16,"Browse Explore categories");
             ExploreFamily.SelectedItem="Arch";
-            Test(Cards().Select(c=>c.Entry.Title).SequenceEqual(["Garuda Linux","ChimeraOS","SteamOS"]),"Combine collection, family and category filters");
+            Test(Cards().Select(c=>c.Entry.Title).SequenceEqual(["Garuda Linux","ChimeraOS","SteamOS","Caelaris"]),"Combine collection, family and category filters");
             ExploreSearch.Text="Alpine";
             Test(ExploreEmpty.IsVisible && Cards().Length==0,"Search works alongside categories");
             ExploreResetClick(this,new RoutedEventArgs());
-            Test(ExploreFamily.SelectedIndex==0 && ExploreCollection.SelectedIndex==0 && Cards().Length==109,"Clear filters resets family and collection");
+            Test(ExploreFamily.SelectedIndex==0 && ExploreCollection.SelectedIndex==0 && Cards().Length==514,"Clear filters resets family and collection");
             ExploreSearch.Text="Debian Live Xfce";
             Test(Cards().Single(c=>c.Entry.Title=="Debian").EditionText=="Live · Xfce","Show the matching desktop before opening a project");
             ExploreSearch.Text="Alpine Virtual";

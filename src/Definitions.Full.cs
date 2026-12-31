@@ -35,7 +35,7 @@ internal sealed class FullCatalog
     {
         var doc = JsonSerializer.Deserialize<Document>(json, DefinitionSet.Options);
         if (doc is not { Schema:2, Revision:>0, Editions.Length:>0 and <=1024, Projects.Length:>0 and <=512,
-            Sources.Count:>0, Community:not null, WindowsArchive.Length:>0, Rules.Length:<=512 } || doc.Rules.Any(r=>r==null))
+            Sources.Count:>0, Community.Projects:not null, WindowsArchive.Length:>0, Rules.Length:<=512 } || doc.Rules.Any(r=>r==null))
             throw new InvalidDataException("Expected a complete schema 2 catalog with a positive revision.");
         if (baseline != null && doc.Revision < baseline.Set.Revision)
             throw new InvalidDataException("This catalog predates the one included with DiscShelf.");
@@ -148,6 +148,21 @@ internal sealed class FullCatalog
         }
         if (baseline != null)
             Require(seen.SetEquals(baseline.document.Projects.SelectMany(e=>e.Editions)), "Keep all Explore projects and editions.");
-        Set = new DefinitionSet(doc.Revision, doc.Rules, ById.Values.ToArray(), entries.ToArray(), new CommunitySnapshot(doc.Community), full:true);
+        var directory=DirectoryProject.Read(doc.Extensions);
+        var files=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var native=ById.Values.ToArray();
+        var products=native.ToList();
+        foreach(var item in directory)
+        {
+            if (item.Category!="Other" && !entries.Any(e=>e.Category==item.Category))
+                throw new InvalidDataException("Unknown category for "+item.Title+".");
+            entries.Add(item.Build(products,baseline?.Set.Index.Products,files,native));
+        }
+        if (products.Count>4096 || products.Select(p=>p.Id).Distinct().Count()!=products.Count)
+            throw new InvalidDataException("Invalid or repeated directory edition.");
+        var community = doc.Community with { Projects=[..doc.Community.Projects, ..directory.Select(p=>p.Stats)] };
+        Set = new DefinitionSet(doc.Revision, doc.Rules, products.ToArray(), entries.ToArray(), new CommunitySnapshot(community), full:true);
+        if (directory.Length>0 && !Set.Index.Popular.Select(e=>e.Stats.Rank!.Value).SequenceEqual(Enumerable.Range(1,500)))
+            throw new InvalidDataException("Expected one project for each DistroWatch rank from 1 to 500.");
     }
 }

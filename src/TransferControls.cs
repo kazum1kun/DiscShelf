@@ -51,13 +51,13 @@ public partial class MainWindow
         }, "Primary");
     }
 
-    Action TransferSettings(Panel advanced, bool downloads, bool memTest = false, bool windows = false, bool pcOnly = false)
+    Action TransferSettings(Panel advanced, bool downloads, bool memTest = false, bool windows = false, bool pcOnly = false, bool indexed = false)
     {
-        var read = TransferEditor(advanced, downloads, memTest, windows, pcOnly);
+        var read = TransferEditor(advanced, downloads, memTest, windows, pcOnly, indexed);
         return () => library!.Options = read();
     }
 
-    Func<TransferOptions> TransferEditor(Panel destination, bool downloads, bool memTest = false, bool windows = false, bool pcOnly = false)
+    Func<TransferOptions> TransferEditor(Panel destination, bool downloads, bool memTest = false, bool windows = false, bool pcOnly = false, bool indexed = false)
     {
         var panel = new StackPanel();
         var choices = new WrapPanel();
@@ -83,7 +83,7 @@ public partial class MainWindow
             choices.Children.Add(c);
             return c;
         }
-        var checkDownload = downloads ? CheckOption(windows ? "Verify non-Windows downloads" : "Verify download", transferOptions.VerifyDownload,
+        var checkDownload = downloads ? CheckOption(indexed ? "Verify other downloads" : windows ? "Verify non-Windows downloads" : "Verify download", transferOptions.VerifyDownload,
             memTest ? "Check the MemTest86 ZIP CRC and compare the PC file to the extracted image. Other images use publisher checksums."
                     : "Check downloaded and cached PC files against the publisher’s checksum.") : null;
         var checkDrive = CheckOption("Verify drive copy", transferOptions.VerifyCopy,
@@ -99,6 +99,8 @@ public partial class MainWindow
             hint.Visibility = Visible(skipDownload || skipCopy);
             hint.Text = (skipDownload, skipCopy) switch
             {
+                (true, true) when indexed => "Only indexed downloads are checked. Drive checks are off.",
+                (true, false) when indexed => "Only indexed downloads are checked before copying.",
                 (true, true) when windows => "Only Windows downloads are checked. Drive checks are off.",
                 (true, false) when windows => "Only Windows downloads are checked before copying.",
                 (true, true) => "Download and drive verification are off.",
