@@ -8,14 +8,18 @@ namespace DiscShelf;
 
 public sealed record DiskFile(string FullName, string Folder, string Name, long Length, DateTime Modified, bool Trashed = false, bool Partial = false)
 {
-    public Product Product { get; } = Catalog.Identify(Name);
+    public Product Product { get; private init; } = Catalog.Identify(Name);
+    public bool ManualMatch { get; private init; }
+    internal DiskFile WithMatch(Product choice) => this with { Product = choice, ManualMatch = true, BazziteBuild = null };
     public string DirectoryName => Path.GetDirectoryName(FullName)!;
-    public string Version => Product.VersionOf(Name);
+    public string Version => ManualMatch ? "" : Product.VersionOf(Name);
     public DateTimeOffset? BazziteBuild { get; init; }
     public static DiskFile Read(string path, string folder = "", string? original = null, bool partial = false)
     {
         var f = new FileInfo(path);
         var file = new DiskFile(f.FullName, folder, original ?? f.Name, f.Length, f.LastWriteTimeUtc, original != null, partial);
+        if (folder != "" && Library.ReadMatch(file) is { } choice)
+            return file.WithMatch(choice);
         return original == null && file.Product.Bazzite && !f.Attributes.HasFlag(FileAttributes.ReparsePoint)
             ? file with { BazziteBuild = BazziteIso.ReadLocal(f.FullName) } : file;
     }
@@ -219,6 +223,7 @@ public sealed partial class Library
     {
         CheckItem(f, true);
         File.Delete(f.FullName);
+        if (f.ManualMatch) RemoveMatch(MatchPath(f.DirectoryName, f.Name, f.Length, f.Modified), f.Product);
     }
 
     public void CheckSpace(long bytes)
@@ -248,14 +253,18 @@ public sealed partial class Library
 
     static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    public async Task<Installed> Import(string path, string folder, DiskFile? old, string? expected, bool keep, IProgress<Meter> progress, CancellationToken ct)
+    public async Task<Installed> Import(string path, string folder, DiskFile? old, string? expected, bool keep, IProgress<Meter> progress, CancellationToken ct,
+        Product? choice = null)
     {
         await Pause.WaitAsync(ct);
         string name = Path.GetFileName(path);
+        if (choice != null && (!Same(Path.GetExtension(name), ".iso") || ExploreCatalog.IsoEdition(choice.Id) != choice))
+            throw new InvalidDataException("Choose an ISO edition from Explore.");
+        if (choice != null && Catalog.Identify(name) == choice) choice = null;
         var dest = Destination(folder, name, old);
         if (Same(Path.GetFullPath(path), dest)) throw new IOException("That file is already in this folder.");
         await using var source = OpenRead(path);
-        return await Stage(source, source.Length, folder, name, old, expected, keep, progress, ct);
+        return await Stage(source, source.Length, folder, name, old, expected, keep, progress, ct, choice);
     }
 
     static FileStream OpenRead(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 64, FileOptions.SequentialScan | FileOptions.Asynchronous);
@@ -306,7 +315,7 @@ public sealed partial class Library
     }
 
     async Task<Installed> Stage(Stream source, long length, string folder, string name, DiskFile? old, string? expected,
-        bool keep, IProgress<Meter> progress, CancellationToken ct)
+        bool keep, IProgress<Meter> progress, CancellationToken ct, Product? choice = null)
     {
         if (length is <= 0) throw new InvalidDataException("Empty file.");
         if (!string.IsNullOrWhiteSpace(expected) && !Regex.IsMatch(expected, @"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z"))
@@ -319,6 +328,7 @@ public sealed partial class Library
         HashAlgorithmName? algorithm = !verifyCopy && string.IsNullOrWhiteSpace(expected) ? null :
             expected?.Length == 128 ? HashAlgorithmName.SHA512 : HashAlgorithmName.SHA256;
         bool own = false;
+        string? match = null;
         try
         {
             string? sent, readback = null;
@@ -366,6 +376,10 @@ public sealed partial class Library
             // Never suspend between publishing the image and moving the old one.
             await Pause.WaitAsync(ct);
             CheckConnection();
+            if (Same(Path.GetExtension(name), ".iso"))
+                match = StageMatch(staged, name, old, choice);
+            ct.ThrowIfCancellationRequested();
+            CheckConnection();
             if (old != null && Same(old.FullName, dest))
             {
                 File.Replace(temp, old.FullName, archive!);
@@ -396,6 +410,7 @@ public sealed partial class Library
         {
             if (own)
             {
+                if (match != null) RemoveMatch(match, choice!);
                 try { Guard(Path.GetDirectoryName(temp)!); File.Delete(temp); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* Visible as an unfinished transfer in Trash on reconnect. */ }
             }

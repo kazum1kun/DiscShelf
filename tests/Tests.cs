@@ -160,6 +160,7 @@ partial class Tests
             await ExerciseMemTest(path);
             await ExerciseWindows(path);
             await ExerciseExplore(path);
+            await ExerciseMatches(path);
             Console.WriteLine(pass + " tests passed");
         }
         finally

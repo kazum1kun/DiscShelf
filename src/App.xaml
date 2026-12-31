@@ -1,6 +1,15 @@
 <Application x:Class="DiscShelf.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
+        <DataTemplate x:Key="ImageLogo">
+            <Border Background="{Binding Tint}" Width="36" Height="36" CornerRadius="9" HorizontalAlignment="Left">
+                <Grid>
+                    <Path Width="23" Height="23" Stretch="Uniform" Data="{Binding Symbol}" Fill="{Binding Brand}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    <Image Width="25" Height="25" Stretch="Uniform" Source="{Binding Picture}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" FontWeight="Bold" Text="{Binding Monogram}" Foreground="{Binding Brand}"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
         <Style x:Key="ThemeChoice" TargetType="RadioButton">
             <Setter Property="Height" Value="30"/>
             <Setter Property="Cursor" Value="Hand"/>

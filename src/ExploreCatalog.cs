@@ -187,6 +187,8 @@ internal static class ExploreCatalog
     public static readonly string[] Categories = Entries.Select(e => e.Category).Distinct().Prepend("All").ToArray();
     public static readonly string[] Families = Entries.Select(e => e.Family).Distinct().Order().Prepend("All families").ToArray();
     static readonly Dictionary<string,Product> Products = Entries.SelectMany(e => e.Editions).ToDictionary(p => p.Id);
+    internal static Product? IsoEdition(string id) =>
+        Products.TryGetValue(id, out var product) && !ExploreEntry.FixedVhd(product) ? product : null;
     public static bool Supports(Product product) => Products.GetValueOrDefault(product.Id) == product;
     public static bool CanAdd(Release release) => release.ExploreId is { } id &&
         Products.TryGetValue(id, out var product) && product.Matcher.IsMatch(release.Name) &&

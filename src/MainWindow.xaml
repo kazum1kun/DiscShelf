@@ -160,13 +160,7 @@
                                                 </Grid.ColumnDefinitions>
                                                 <Grid Margin="17,0,10,0" ToolTip="{Binding File.FullName}">
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="37"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                    <Border Background="{Binding Tint}" Width="36" Height="36" CornerRadius="9" HorizontalAlignment="Left">
-                                                        <Grid>
-                                                            <Path Width="23" Height="23" Stretch="Uniform" Data="{Binding Symbol}" Fill="{Binding Brand}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                                            <Image Width="25" Height="25" Stretch="Uniform" Source="{Binding Picture}" RenderOptions.BitmapScalingMode="HighQuality"/>
-                                                            <TextBlock HorizontalAlignment="Center" FontSize="14" FontWeight="Bold" Text="{Binding Monogram}" Foreground="{Binding Brand}"/>
-                                                        </Grid>
-                                                    </Border>
+                                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ImageLogo}" VerticalAlignment="Center"/>
                                                     <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14"/>
                                                         <TextBlock Text="{Binding ListDetail}" Margin="0,3,0,0" Style="{StaticResource Small}"/>

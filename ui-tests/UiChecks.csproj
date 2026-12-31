@@ -15,6 +15,7 @@
     <Compile Include="../tests/DiskFixture.cs" Link="DiskFixture.cs"/>
     <ApplicationDefinition Include="../src/App.xaml" Link="App.xaml"/>
     <Page Include="../src/MainWindow.xaml" Link="MainWindow.xaml"/>
+    <Page Include="../src/ImportMatch.xaml" Link="ImportMatch.xaml"/>
     <Resource Include="../src/DiscShelf.ico" Link="DiscShelf.ico"/>
     <EmbeddedResource Include="../src/Icons.json" LogicalName="DiscShelf.Icons.json"/>
     <EmbeddedResource Include="../src/WindowsArchive.tsv" LogicalName="DiscShelf.WindowsArchive.tsv"/>

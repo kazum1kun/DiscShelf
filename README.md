@@ -1,4 +1,4 @@
-# DiscShelf 1.7.0
+# DiscShelf 1.8.0
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -68,6 +68,14 @@ DiscShelf saves your theme choice on this PC in `%LOCALAPPDATA%\DiscShelf\appear
 5. **Add local image** copies a local file into a library folder. You can also drag one file onto the window. **Replace from file** copies an image of the same format and keeps the source file. The selected filename becomes the new name on the drive.
 
 The scan skips the top-level backup folder, hidden and system entries, folders starting with a dot or dollar sign, and file-system links. Keep standard publisher filenames for automatic matching. Unrecognized images remain available for local operations.
+
+### Match a local ISO
+
+Before copying, DiscShelf shows the distro, edition and any version it recognizes from the filename. Choose **Change** to correct the match or **Choose distro** for an unrecognized ISO. Pick a project and one of its ISO editions from Explore. You can type the first letters of a project to find it. **Reset** restores filename detection. You can also copy an unrecognized ISO without choosing a match.
+
+DiscShelf keeps the original filename and saves a manual choice in the adjacent `.DiscShelf` folder. The match follows the ISO through Trash and Restore. It is tied to its folder, filename, size and modification time. Moving or renaming an ISO outside DiscShelf can break the match. Windows media still need a recognizable filename for edition and language checks.
+
+A manual match leaves the installed version **Unknown**. DiscShelf checks the selected edition using Explore’s default release branch and puts it under **Needs review**. Use **Verify checksum** when available to compare the ISO with the published build. These copies stay out of **Update all** until you replace them with a recognized release.
 
 ## Windows installation media
 

@@ -414,7 +414,9 @@ public partial class MainWindow
             var r = rows[0]; var release = r.Remote!;
             Say(r.Title + "   ·   " + r.Detail, "Ink", 15, true);
             Say(r.Local + "  →  " + r.Latest + "    ·    " + new Uri(release.Url).Host, "ValueInk", 14);
-            if (r.Local == r.Latest || r.State is Mode.Different or Mode.Compare)
+            if (r.File.ManualMatch)
+                Say("Check the edition before replacing " + r.File.Name + ". The installed version could be newer.", "WarnInk", 13);
+            else if (r.Local == r.Latest || r.State is Mode.Different or Mode.Compare)
                 Say(r.File.Name, "Muted", 13);
             var details = More(release.Hash == "" ? "File details" : "Files and checksum");
             Field("Current file", r.File.FullName, details);
@@ -638,9 +640,12 @@ public partial class MainWindow
         ShowDialog(convertible ? "Add a local disk archive" : row == null ? "Add local image" : "Replace from file", 565);
         if (row != null) Field("Current file", row.File.FullName);
         Say((row == null ? "" : "Replace with   ") + info.Name + "    ·    " + Library.Format(info.Length), "Ink", 14, true);
+        var match = info.Extension.Equals(".iso", StringComparison.OrdinalIgnoreCase) ? new ImportMatch(info) : null;
+        if (match != null) Body.Children.Add(match);
         CheckBox? convert=convertible ? Option("Extract and create a fixed VHD for iODD",true) : null;
         if (convertible) Say("Converts on this PC and keeps the archive.","Muted",13);
         string folder = row?.File.DirectoryName ?? library.Root;
+        TextBlock? editionWarning = null;
         if (row == null)
         {
             Say("Destination folder", "Muted", 12, true);
@@ -653,9 +658,13 @@ public partial class MainWindow
             folder = (string)combo.SelectedItem;
             combo.SelectionChanged += (_, _) => folder = (string)combo.SelectedItem;
         }
-        else if (row.Product.Id != "other" && (!row.Product.Matcher.IsMatch(info.Name) ||
-            row.Product.Icon == "windows" && !WindowsMedia.Compatible(row.Product, row.File.Name, info.Name)))
-            Say("Filename differs from this edition. Check the hardware, language and format.", "WarnInk", 13, true);
+        else if (row.Product.Id != "other")
+        {
+            editionWarning = new TextBlock { Text = "Different edition. Check the hardware, language and format.",
+                FontWeight = FontWeights.SemiBold, FontSize = 13, TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0,0,0,9) }.Tone("WarnInk");
+            Body.Children.Add(editionWarning);
+        }
         var checks = More("File details and optional checksum", out var section);
         Field("Source file", path, checks);
         string label = convertible ? "Original archive SHA-256 or SHA-512" : "Expected SHA-256 or SHA-512";
@@ -670,14 +679,19 @@ public partial class MainWindow
             section.Header = title;
             System.Windows.Automation.AutomationProperties.SetName(section, title);
         };
-        if (row?.Remote is { Available: true } remote && remote.Name.Equals(info.Name, StringComparison.OrdinalIgnoreCase)) digest.Text = remote.Hash;
+        var suggested = row?.Remote is { Available: true } remote && remote.Name.Equals(info.Name, StringComparison.OrdinalIgnoreCase)
+            ? remote.Hash : "";
+        digest.Text = suggested;
+        bool edited = false, suggesting = false;
+        digest.TextChanged += (_, _) => { if (!suggesting) edited = true; };
         var applySettings = TransferSettings(false);
         CheckBox? keep = row != null ? KeepBackup() : null;
         var warning = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Visibility = Visibility.Collapsed }.Tone("ErrorInk");
         Body.Children.Add(warning);
         CancelButton();
-        ActionButton(row == null ? "Copy to library" : "Replace image", () =>
+        var copy = ActionButton(row == null ? "Copy to library" : "Replace image", () =>
         {
+            if (match is { Ready: false }) return;
             var expected = digest.Text.Trim();
             try
             {
@@ -693,9 +707,27 @@ public partial class MainWindow
                 bool save = keep?.IsChecked == true;
                 applySettings();
                 Dismiss();
-                _ = CopyLocal(row, path, folder, expected, save, create);
+                _ = CopyLocal(row, path, folder, expected, save, create, match?.Choice);
             }
             catch (Exception e) { warning.Text = e.Message; warning.Visibility = Visibility.Visible; }
         }, "Primary", false);
+        void UpdateMatch()
+        {
+            copy.IsEnabled = match?.Ready ?? true;
+            if (editionWarning != null && row != null)
+            {
+                bool same = match?.Choice is { } choice ? choice == row.Product : row.Product.Matcher.IsMatch(info.Name) &&
+                    (row.Product.Icon != "windows" || WindowsMedia.Compatible(row.Product, row.File.Name, info.Name));
+                editionWarning.Visibility = Visible(copy.IsEnabled && !same);
+            }
+            if (!edited && suggested != "")
+            {
+                suggesting = true;
+                digest.Text = match?.Choice == null ? suggested : "";
+                suggesting = false;
+            }
+        }
+        if (match != null) match.Changed += UpdateMatch;
+        UpdateMatch();
     }
 }

@@ -136,7 +136,7 @@ public partial class MainWindow
         if (!equal) ActionButton("Review update", () => ReviewUpdates([row]), "Primary");
     }
 
-    async Task CopyLocal(Row? row, string path, string folder, string expected, bool keep, bool convert=false)
+    async Task CopyLocal(Row? row, string path, string folder, string expected, bool keep, bool convert=false, Product? choice=null)
     {
         if (Working || library == null) return;
         var lib = library;
@@ -147,7 +147,7 @@ public partial class MainWindow
         try
         {
             result = await Task.Run(() => convert ? lib.ConvertArchive(path,folder,expected,progress,op.Token)
-                : lib.Import(path, folder, row?.File, expected, keep, progress, op.Token));
+                : lib.Import(path, folder, row?.File, expected, keep, progress, op.Token, choice));
         }
         catch (OperationCanceledException) { error = "Copy canceled before installation."; }
         catch (Exception ex) { error = ex.Message; }

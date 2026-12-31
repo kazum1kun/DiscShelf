@@ -11,7 +11,8 @@ public sealed class Row : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public DiskFile File { get; }
     public Product Product => File.Product;
-    public string Local => File.BazziteBuild?.ToString("yyyy-MM-dd") ?? Catalog.Pretty(Product, File.Version);
+    public string Local => File.ManualMatch ? State == Mode.Current ? Latest : "Unknown" :
+        File.BazziteBuild?.ToString("yyyy-MM-dd") ?? Catalog.Pretty(Product, File.Version);
     public string Title => File.Partial ? "Unfinished transfer" : Product.Title;
     public string Detail { get; }
     public string ListDetail => cached != null && cached == Remote ? "On PC   ·   " + Detail : Detail;
@@ -39,7 +40,7 @@ public sealed class Row : INotifyPropertyChanged
     public bool Review => State is Mode.Review or Mode.Compare or Mode.Error or Mode.Different;
     public bool CanVerify => Remote is { Available: true, Package: null, Review: null, AsVhd:false } &&
         (Remote.Windows != null ? File.Name.Equals(Remote.Name, StringComparison.OrdinalIgnoreCase) :
-            Product.CompareContent || File.Version == Remote.Version);
+            File.ManualMatch || Product.CompareContent || File.Version == Remote.Version);
     public string Status => State switch
     {
         Mode.Pending => "Checking",
@@ -73,6 +74,7 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Current when LastDigest != null => "Verified against the published checksum.",
         Mode.Current when Remote?.BazziteBuild!=null => "The embedded build date and size match. Compare SHA-256 to verify the whole ISO.",
         Mode.Current => "The filename matches the latest version. Open details to verify the file.",
+        Mode.Review when File.ManualMatch => "You chose this edition. The local version is unknown. Review the release before replacing this ISO.",
         Mode.Different => "The file differs from the published image. Review before replacing.",
         Mode.Compare when Product.Bazzite => "Could not compare both ISO build dates. Compare the published SHA-256 before replacing this image.",
         Mode.Review or Mode.Site or Mode.Compare => Remote?.Note ?? "Check the publisher’s site.",
@@ -121,6 +123,9 @@ public sealed class Row : INotifyPropertyChanged
         else if (!Product.Check) State = Mode.Manual;
         else if (error != null) State = Mode.Error;
         else if (remote == null) State = Mode.Pending;
+        else if (File.ManualMatch)
+            State = !CanVerify || LastDigest == null ? Mode.Review :
+                LastDigest == remote.Hash ? Mode.Current : Mode.Different;
         else if (remote.Windows != null && (!remote.Available || remote.Version == "")) State = Mode.Review;
         else if (remote.Windows != null && File.Name.Equals(remote.Name, StringComparison.OrdinalIgnoreCase))
             State = remote.Size != File.Length || LastDigest != null && LastDigest != remote.Hash ? Mode.Different : Mode.Current;
@@ -199,6 +204,7 @@ public sealed class Row : INotifyPropertyChanged
         if (date.Success && p.Icon != "windows") detail = detail.Split(" · ")[0] + " · " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(date.Groups[1].Value) + " " + date.Groups[2].Value;
         if (p.Id == "nob" && f.Name.Contains("-Official-")) detail = "Official · x86_64";
         if (p.Id == "ubuntu" && int.TryParse(f.Version.Split('.')[0], out int yr) && yr % 2 == 0 && f.Version.Contains(".04")) detail = "Desktop LTS · amd64";
+        if (f.ManualMatch) detail = ExploreEntry.Label(p);
         if (p.Id == "other" || f.Trashed) detail = f.Partial ? "Incomplete" : f.Trashed ? f.Name : f.Folder + "  ·  " + p.Edition;
         Detail = detail;
         var logo = BrandIcon.Find(p.Icon);

@@ -47,7 +47,7 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.7.0<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.8.0<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
 <p>Connect the drive and open <strong>DiscShelf.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives.</p>
@@ -373,6 +373,12 @@ a{color:#086b99}
 <p>Trashed files still use space. <strong>Empty trash</strong> frees that space and permanently deletes the selected copies. Keep the drive connected until all transfers finish.</p>
 </article>
 </section>
+<div class="panel">
+<h2>Match an ISO before copying</h2>
+<p>Check the distro, edition and version detected from the filename. Select <strong>Change</strong> to fix a match, or <strong>Choose distro</strong> if the ISO is unrecognized. Pick a project and edition from Explore’s ISO catalog. Use <strong>Reset</strong> to return to filename detection. An unrecognized ISO can also be copied without a match.</p>
+<img src="import-match.png" width="565" alt="Changing a Linux Mint ISO from the detected Cinnamon edition to Xfce before copying">
+<p>DiscShelf keeps the filename and saves your choice in the adjacent <code>.DiscShelf</code> folder. The choice survives rescans and restores from Trash. A manual match leaves the local version unknown. Look in <strong>Needs review</strong> to compare the latest release or verify its checksum. Installing a recognized release restores normal version checks.</p>
+</div>
 <div class="panel">
 <h2>Choose the transfer speed and checks</h2>
 <p><strong>Drive speed</strong> starts at <strong>Unlimited</strong> with both checks on. You can cap drive reads and writes at 6, 12, 24 or 48 MiB/s. The app remembers your selection for this session once you start a transfer. Network downloads run uncapped.</p>

@@ -505,7 +505,8 @@ public partial class MainWindow
             ReviewFile(null,local);
             await Capture("local13");
             var checksum = SectionContent().Children.OfType<TextBox>().Single();
-            Test(!checksum.IsVisible && !Section().IsExpanded, "Local checksum is optional and initially collapsed");
+            Test(!checksum.IsVisible && !Section().IsExpanded && !Body.Children.OfType<ImportMatch>().Any(),
+                "Non-ISO imports keep their compact settings without ISO options");
             checksum.Text="wrong";
             Run("Copy to library");
             Test(Section().IsExpanded && Summary().Contains("64 or 128") && !Working,
@@ -526,6 +527,116 @@ public partial class MainWindow
             Test(!File.Exists(Path.Combine(folder,"sample.img")) && !items.Any(r=>r.File.Partial) &&
                 !library.Pause.Paused && DialogTitle.Text=="Copy not completed","Cancel while paused cleans temporary copy");
             Dismiss();
+            {
+                var testFolder = Directory.CreateDirectory(Path.Combine(root, "ISO match")).FullName;
+                using var publisher = new HttpClient(new MemTestFixture());
+                library = new Library(testFolder, () => "match-test") { Client=publisher, DownloadFolder=Path.Combine(root, "MatchPC") };
+                transferOptions = new TransferOptions(0);
+                items = [];
+                inventory = new Inventory([], [@"E:\Linux"], 0); // Display only, no writes.
+                ImportMatch Preview() => Body.Children.OfType<ImportMatch>().Single();
+                var named = Path.Combine(root, "linuxmint-22.2-cinnamon-64bit.iso");
+                var unnamedIso = Path.Combine(root, "my-installer.ISO");
+                File.WriteAllBytes(named, bytes);
+                File.WriteAllBytes(unnamedIso, bytes);
+                DarkTheme.IsChecked = true;
+                ReviewFile(null, named);
+                var match = Preview();
+                Test(match.Title.Text.Contains("Linux Mint") && match.Title.Text.Contains("Cinnamon") &&
+                    match.Source.Text.Contains("22.2") && !match.Editor.IsVisible && match.Choice == null,
+                    "Preview the detected ISO project, edition and version before copying");
+                await Capture("detected180", Dialog);
+                Click(match.Change);
+                Test((string)match.Distro.SelectedItem == "Linux Mint" && match.Edition.SelectedIndex > 0 &&
+                    match.Choice == null && match.Ready, "Open the picker at the detected edition without overriding it");
+                match.Edition.SelectedItem = "Xfce · 64-bit";
+                Test(match.Choice?.Id == "mintxfce" && match.Source.Text.Contains("unknown") &&
+                    !match.Source.Text.Contains("22.2") && match.Title.Text.Contains("Xfce"), "Correct just the edition without guessing a version");
+                await Capture("corrected180", Dialog);
+                match.Distro.SelectedItem = "Fedora";
+                Test(!match.Ready && match.Choice == null && match.Title.Text == "Fedora" && !Actions.Children.OfType<Button>().Last().IsEnabled,
+                    "Choosing a different distro clears the previous edition and blocks incomplete matches");
+                Click(match.Change);
+                Test(match.Choice == null && match.Ready && match.Title.Text.Contains("Cinnamon") &&
+                    match.Source.Text.Contains("22.2"), "Reset restores automatic detection");
+                Run("Cancel");
+                var mint = new Row(new DiskFile(Path.Combine(testFolder, Path.GetFileName(named)), "", Path.GetFileName(named),
+                    bytes.Length, DateTime.UtcNow));
+                mint.Set(arch with { Name = mint.File.Name, Version = "22.2" });
+                ReviewFile(mint, named);
+                var expected = SectionContent().Children.OfType<TextBox>().Single();
+                match = Preview();
+                Click(match.Change);
+                match.Distro.SelectedItem = "Arch Linux";
+                Test(match.Choice?.Id == "arch" && expected.Text == "" && Summary().Contains("Different edition"),
+                    "Replacing with a different project clears the suggested checksum and shows the warning");
+                Click(match.Change);
+                Test(expected.Text == sha && !Summary().Contains("Different edition"), "Reset restores the suggested checksum");
+                expected.Text = new string('b', 64);
+                Click(match.Change);
+                match.Distro.SelectedItem = "Arch Linux";
+                Test(expected.Text == new string('b', 64), "Changing the match keeps a user-entered checksum");
+                Run("Cancel");
+                var windowsIso = Path.Combine(root, "Win11_25H2_English_x64.iso");
+                File.WriteAllBytes(windowsIso, bytes);
+                ReviewFile(null, windowsIso);
+                match = Preview();
+                Test(match.Title.Text.Contains("Windows 11") && match.Title.Text.Contains("EN-US") && match.Source.Text.Contains("25H2"),
+                    "Recognized Windows media still show the language and version from the filename");
+                Run("Cancel");
+                LightTheme.IsChecked = true;
+                ReviewFile(null, unnamedIso);
+                match = Preview();
+                Test(match.Title.Text.Contains("Unrecognized") && match.Ready && match.Choice == null,
+                    "Allow unknown ISOs to be imported without a match");
+                await Capture("unknown180", Dialog);
+                Click(match.Change);
+                var choices = new HashSet<string>();
+                foreach (var project in ExploreCatalog.Browse("ISO images"))
+                {
+                    match.Distro.SelectedItem = project.Title;
+                    foreach (var edition in project.Editions)
+                    {
+                        match.Edition.SelectedItem = ExploreEntry.Label(edition);
+                        if (match.Choice == edition && match.Ready) choices.Add(edition.Id);
+                    }
+                }
+                Test(choices.SetEquals(Catalog.Known.Where(p => ExploreCatalog.IsoEdition(p.Id) != null).Select(p => p.Id)),
+                    "Every ISO edition has an unambiguous choice in the picker");
+                match.Distro.SelectedItem = "Linux Mint";
+                match.Edition.SelectedItem = "MATE · 64-bit";
+                Test(match.Choice?.Id == "mintmate" && match.Ready && match.Title.Text.Contains("MATE"),
+                    "Assign a distro and edition to an unrecognized ISO");
+                await Capture("selected180", Dialog);
+                Run("Cancel");
+                Test(!Directory.EnumerateFileSystemEntries(testFolder).Any(), "Canceling preview writes no metadata");
+                inventory = library.Scan();
+                ReviewFile(null, unnamedIso);
+                match = Preview();
+                Click(match.Change);
+                match.Distro.SelectedItem = "MemTest86";
+                Test(match.Choice?.Id == "mem" && !match.Edition.IsEnabled && match.Edition.Items.Count == 2 &&
+                    !match.Distro.Items.Contains("SteamOS"), "Offer only matching ISO formats and preselect the sole edition");
+                Run("Copy to library");
+                await Until(() => !Working && checks == null && items.Count == 1);
+                var added = items.Single();
+                Test(added.File.ManualMatch && added.File.Name == Path.GetFileName(unnamedIso) && added.Product.Id == "mem" &&
+                    added.Remote?.ExploreId == "mem" && added.Local == "Unknown" && !added.Bulk && added.State == Mode.Review &&
+                    !added.CanVerify && BulkRows().Count == 0, "Imported match survives refresh and checks its edition without joining Update all");
+                ReviewUpdates([added]);
+                Test(Summary().Contains("could be newer") && Summary().Contains(added.File.Name),
+                    "Review warns about unknown installed version before replacement");
+                Dismiss();
+                var manual = new Row(added.File.WithMatch(Catalog.Known.Single(p=>p.Id=="arch")));
+                manual.Set(arch);
+                Test(manual.CanVerify && manual.State == Mode.Review && !manual.Bulk, "A published checksum can confirm a renamed ISO");
+                manual.LastDigest = sha;
+                manual.Set(arch);
+                Test(manual.State == Mode.Current && !manual.Bulk && manual.Local == arch.Version, "Matching checksum confirms a manual match");
+                manual.Set(arch with { Hash = new string('a', 64) });
+                Test(manual.State == Mode.Different && !manual.Bulk && manual.Local == "Unknown", "A different release never proves a manual ISO is older");
+                DarkTheme.IsChecked = true;
+            }
             var packages = new MemTestFixture();
             using var packageClient = new HttpClient(packages);
             string memFolder = Directory.CreateDirectory(Path.Combine(root, "Utility")).FullName;

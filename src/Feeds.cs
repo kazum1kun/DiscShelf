@@ -152,6 +152,11 @@ public sealed partial class Feeds(CancellationToken token, Func<string, Cancella
         return result.Groups["hash"].Value;
     }
 
+    // A corrected filename can describe an entirely different release branch.
+    // Resolve the chosen edition exactly as Explore would for a fresh install.
+    internal Task<Release> Check(DiskFile file) =>
+        file.ManualMatch ? Discover(file.Product) : Check(file.Product, file.Name);
+
     internal async Task<Release> Discover(Product product)
     {
         if (!ExploreCatalog.Supports(product)) throw new InvalidDataException("This edition is not in Explore.");

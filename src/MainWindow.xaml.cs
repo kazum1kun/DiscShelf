@@ -168,7 +168,7 @@ public partial class MainWindow : Window
             await gate.WaitAsync(ct);
             try
             {
-                var release = await Task.Run(() => feeds.Check(row.Product, row.File.Name), ct);
+                var release = await Task.Run(() => feeds.Check(row.File), ct);
                 // A foreground MemTest86 check may have populated the row while
                 // this older background check was waiting for the publisher.
                 if (!ct.IsCancellationRequested && row.State == Mode.Pending) row.Set(release);

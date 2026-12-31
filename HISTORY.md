@@ -6,6 +6,7 @@ The signed tags from `v1.0.0` through `v1.3.1` each point to an imported source 
 
 | Tag | Build date | Changes |
 | --- | --- | --- |
+| `v1.8.0` | 2026-12-30 | Preview ISO matches before copying. Choose a distro and edition from Explore, keep the original filename and review updates individually when the installed version is unknown. |
 | `v1.7.0` | 2026-12-30 | Added time estimates for transfer steps, an About page and a clearer Add local image action. Moved MemTest86 Free to Explore with independent ISO and fixed VHD downloads, installs and updates. |
 | `v1.6.2` | 2026-12-30 | Simplified prompts throughout DiscShelf. Transfer reports show outcomes and warnings first, with expandable file lists, checksums and copyable error details. |
 | `v1.6.1` | 2026-12-30 | Added one-time Windows link capture from the browser, direct link entry and per-ISO source selection in batch updates. Windows size and SHA-256 checks remain mandatory. |
