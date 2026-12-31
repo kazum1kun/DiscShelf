@@ -2,13 +2,12 @@ namespace DiscShelf;
 
 // Browse locally. Resolve an exact release only when someone chooses an edition.
 internal sealed class ExploreEntry(string category, string family, string summary,
-    Product[] products, bool Added=false, bool NowDirect=false, ProjectStats? stats=null)
+    Product[] products, bool Added=false, ProjectStats? stats=null)
 {
     public string Category { get; } = category;
     public string Family { get; } = family;
     public string Summary { get; } = summary;
     public bool NewToExplore { get; } = Added;
-    public bool NewlyDirect { get; } = NowDirect;
     public Product[] Editions { get; } = products;
     public bool Archive => Editions[0].Archive;
     public bool MemTest => Editions[0].Id is "mem" or "mem-vhd";
@@ -21,7 +20,7 @@ internal sealed class ExploreEntry(string category, string family, string summar
         var choices = Editions.Where(p => FixedVhd(p) == vhd).ToArray();
         if (choices.Length == 0) return null;
         if (choices.Length == Editions.Length) return this;
-        return new ExploreEntry(Category, Family, Summary, choices, NewToExplore, NewlyDirect, Stats);
+        return new ExploreEntry(Category, Family, Summary, choices, NewToExplore, Stats);
     }
     public string Title => Editions[0].Title;
     public ProjectStats Stats { get; } = stats ?? Community.Unlisted;
@@ -51,12 +50,11 @@ internal static class ExploreCatalog
     public static string PopularSource => $"DistroWatch  ·  Three-month page hit rank and reader ratings  ·  {Community.Date}";
     static ExploreIndex Index => Catalog.Current.Index;
     public static ExploreEntry[] Entries => Index.Entries;
-    public static readonly string[] Collections = ["All projects","New to Explore","Popular","Now direct","ISO images","Fixed VHDs"];
+    public static readonly string[] Collections = ["All projects","New to Explore","Popular","ISO images","Fixed VHDs"];
     public static IEnumerable<ExploreEntry> Browse(string? collection) => collection switch
     {
         "New to Explore" => Entries.Where(e=>e.NewToExplore),
         "Popular" => Index.Popular,
-        "Now direct" => Entries.Where(e=>e.NewlyDirect),
         "ISO images" => Index.IsoEntries,
         "Fixed VHDs" => Index.VhdEntries,
         _ => Entries

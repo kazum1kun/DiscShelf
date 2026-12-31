@@ -4139,8 +4139,7 @@
         "pika-full",
         "pika-minimal"
       ],
-      "added": true,
-      "nowDirect": true
+      "added": true
     },
     {
       "category": "Desktop",
@@ -4151,8 +4150,7 @@
         "big-612",
         "big-72"
       ],
-      "added": true,
-      "nowDirect": true
+      "added": true
     },
     {
       "category": "Lightweight",
@@ -4163,8 +4161,7 @@
         "q4-tde",
         "q4-instcd"
       ],
-      "added": true,
-      "nowDirect": true
+      "added": true
     },
     {
       "category": "Desktop",
@@ -4176,8 +4173,7 @@
         "pcl-mate",
         "pcl-xfce"
       ],
-      "added": true,
-      "nowDirect": true
+      "added": true
     },
     {
       "category": "Desktop",
@@ -4187,8 +4183,7 @@
         "gnomeos",
         "gnomeos-nightly"
       ],
-      "added": true,
-      "nowDirect": true
+      "added": true
     },
     {
       "category": "Gaming",
@@ -4197,8 +4192,7 @@
       "editions": [
         "steamdeck"
       ],
-      "added": true,
-      "nowDirect": true
+      "added": true
     },
     {
       "category": "Desktop",
@@ -4209,8 +4203,7 @@
         "fyde-slim",
         "fyde-apu"
       ],
-      "added": true,
-      "nowDirect": true
+      "added": true
     },
     {
       "category": "Desktop",
@@ -4219,8 +4212,7 @@
       "editions": [
         "slack"
       ],
-      "added": true,
-      "nowDirect": true
+      "added": true
     }
   ],
   "community": {

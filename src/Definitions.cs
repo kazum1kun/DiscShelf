@@ -154,7 +154,7 @@ internal sealed class DefinitionSet
         var before = previous.Index.Entries.ToDictionary(e=>e.Title);
         foreach (var entry in Index.Entries)
             if (before.TryGetValue(entry.Title,out var old) && (entry.Stats!=old.Stats || entry.Summary!=old.Summary || entry.Family!=old.Family ||
-                entry.Category!=old.Category || entry.NewToExplore!=old.NewToExplore || entry.NewlyDirect!=old.NewlyDirect ||
+                entry.Category!=old.Category || entry.NewToExplore!=old.NewToExplore ||
                 !entry.Editions.Select(p=>p.Id).SequenceEqual(old.Editions.Select(p=>p.Id))))
                 yield return entry.Title;
     }
@@ -195,7 +195,7 @@ internal sealed class DefinitionSet
         Fixed = Known.Where(p=>p.FixedIso).ToArray();
         var entries = projects.Select(e=>new ExploreEntry(e.Category, e.Family, e.Summary,
             [..e.Editions.Select(p=>Replacements.GetValueOrDefault(p.Id,p)), ..added.Where(p=>p.Title==e.Title)],
-            e.NewToExplore, e.NewlyDirect, community.For(e.Title))).ToList();
+            e.NewToExplore, community.For(e.Title))).ToList();
         foreach (var group in added.GroupBy(p=>p.Title).Where(g=>!entries.Any(e=>e.Title==g.Key)))
         {
             var first = group.First();

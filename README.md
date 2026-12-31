@@ -15,7 +15,7 @@ DiscShelf opens in **Explore**. While you browse, the app checks supported image
 3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the file without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
 4. Open **All images** to see each check result. If you already have an edition, **Show in library** locates it for updates. Find MemTest86 under **Recovery**. Existing Windows images and manual replacements remain in the library.
 
-**New to Explore** groups the 30 recent additions, including all eight projects in **Now direct**. **Popular** shows the 25 highest-ranked projects in the catalog, with one card per DistroWatch project.
+**New to Explore** shows 30 recent additions. **Popular** shows the 25 highest-ranked projects in the catalog, with one card per DistroWatch project.
 
 ### Update the distro catalog
 
@@ -37,7 +37,7 @@ The 31 December 2026 snapshot ships with DiscShelf and works offline. Browsing E
 
 ### Downloads
 
-**Now direct** collects the eight projects that previously opened a website. Filter by **ISO images** or **Fixed VHDs** to choose a format. DiscShelf never flashes a disk.
+Filter by **ISO images** or **Fixed VHDs** to choose a format. DiscShelf never flashes a disk.
 
 - **Slackware** uses a 64-bit installation DVD and SHA-256 from Slackware’s mirror service.
 - **FydeOS** offers the Intel Modern, Intel Slim and AMD graphics ZIPs. DiscShelf checks for the expected BIN inside the archive. The publisher provides a SHA-256 for each ZIP.
@@ -49,7 +49,7 @@ Downloads without publisher SHA-256 or SHA-512 require individual approval and s
 
 Review aerynOS alpha and KDE Linux testing images individually. Both stay out of Update all. For projects without a comparable build date or version, use the checksum comparison before replacing anything.
 
-Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. The app resolves releases live and never reads these test records. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers from the download links. Add one or more product IDs after `--explore-links` to test individual editions. Use `--explore-additions` for the 19 new choices, with small file signature samples except for SteamOS. The optional `--explore-install-live`, `--explore-trisquel-live` and `--explore-mini-live` tests download Alpine Virtual, Trisquel Net install or the Ubuntu Mini ISO into a disposable library, verify the copy and remove the test image.
+Offline tests scan the public sample filenames in `tests/ExploreSamples.tsv`. The app resolves releases live and never reads these test records. Run the checks project with `--explore-live` to check discovery and update metadata for every edition, or `--explore-links` to also request headers from the download links. Add one or more product IDs after `--explore-links` to test individual editions. Use `--explore-additions` to check the **New to Explore** collection, including small file signature samples where supported. The optional `--explore-install-live`, `--explore-trisquel-live` and `--explore-mini-live` tests download Alpine Virtual, Trisquel Net install or the Ubuntu Mini ISO into a disposable library, verify the copy and remove the test image.
 
 ## Bazzite and Unraid installer updates
 

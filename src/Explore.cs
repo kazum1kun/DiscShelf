@@ -107,7 +107,6 @@ public partial class MainWindow
         {
             "Popular"=>ExploreCatalog.PopularSource,
             "New to Explore"=>"Recent additions to the catalog. Choose a project to check the latest release.",
-            "Now direct"=>"These eight projects now download in DiscShelf. Review any verification limits before saving.",
             "Fixed VHDs"=>"DiscShelf creates a fixed VHD on your PC for use as a virtual USB disk on iODD.",
             _=>""
         };

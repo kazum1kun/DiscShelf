@@ -12,7 +12,7 @@ internal sealed record ProjectStats(string Id, string FeaturedTitle, int? Rank, 
     public string Reviews => "https://distrowatch.com/dwres.php?resource=ratings&distro=" + Id;
     public int Bars => Rank switch { null => 0, <= 10 => 5, <= 25 => 4, <= 50 => 3, <= 100 => 2, _ => 1 };
     public string RankLabel => Rank is int rank ? $"Popularity #{rank}" : "Unranked";
-    public string Score => Rating is decimal value ? $"{value:0.00}/10" : "No ratings";
+    public string Score => Rating is decimal value ? $"{value:0.00}" : "No ratings";
     public string Count => Ratings is int votes ? $" ({votes:N0})" : "";
     public string Description
     {

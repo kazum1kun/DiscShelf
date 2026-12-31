@@ -31,7 +31,8 @@ partial class Tests
         var scoreOnly=none with {Id="test",FeaturedTitle="Test",Rating=8.9m,Ratings=1};
         var rankOnly=none with {Id="test",FeaturedTitle="Test",Rank=15,HitsPerDay=50};
         Assert(none.Bars==0 && none.Count=="" && none.Score=="No ratings" && none.RankLabel=="Unranked" &&
-            scoreOnly.Bars==0 && scoreOnly.Description.EndsWith("1 reader rating") && rankOnly.Score=="No ratings" && rankOnly.Count=="" &&
+            scoreOnly.Bars==0 && scoreOnly.Score==8.9m.ToString("0.00") && scoreOnly.Description.EndsWith("1 reader rating") &&
+            rankOnly.Score=="No ratings" && rankOnly.Count=="" &&
             new[]{1,10,11,25,26,50,51,100,101,350}.Select(n=>(rankOnly with {Rank=n}).Bars).SequenceEqual([5,5,4,4,3,3,2,2,1,1]),
             "Show five popularity bands without inventing a score or rank when data is missing");
         var ids=entries.SelectMany(e=>e.Editions).Select(p=>p.Id).ToArray();
@@ -182,7 +183,7 @@ partial class Tests
             _=>throw new Exception("Unexpected fallback after conflicting data")
         }));
         await Fails(()=>mismatch.Discover(Of("mageia")),"Do not bypass a mismatched filename using a mirror");
-        Assert(ExploreCatalog.Entries.All(e=>e.Editions.Length>0) && ExploreCatalog.Browse("Now direct").Count()==8 &&
+        Assert(ExploreCatalog.Entries.All(e=>e.Editions.Length>0 && e.Editions.All(ExploreCatalog.Supports)) &&
             ExploreCatalog.Browse("Fixed VHDs").SelectMany(e=>e.Editions).Count()==7,
             "All projects have direct downloads and fixed VHDs have their own filter");
         Assert(ExploreCatalog.Browse("Popular").Select(e=>e.Title).Distinct().Count()==25 &&
@@ -218,8 +219,7 @@ partial class Tests
         var ct = timeout.Token;
         var feeds = new Feeds(ct);
         int failures = 0;
-        var products=ExploreCatalog.Entries.SelectMany(e=>e.Editions)
-            .Where(p=>!additionsOnly || Additional.Contains(p.Id)).ToArray();
+        var products=ExploreCatalog.Browse(additionsOnly ? "New to Explore" : null).SelectMany(e=>e.Editions).ToArray();
         if(selected is { Length: >0 })
             products=selected.Distinct().Select(id=>products.Single(p=>p.Id==id)).ToArray();
         await Parallel.ForEachAsync(products,
@@ -274,8 +274,6 @@ partial class Tests
         if (failures != 0) throw new Exception($"{failures} catalog lookups failed.");
     }
 
-    static readonly HashSet<string> Additional = ExploreCatalog.Browse("Now direct").SelectMany(e=>e.Editions)
-        .Select(p=>p.Id).ToHashSet();
     internal static async Task ExploreInstallLive(string id="virt")
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));

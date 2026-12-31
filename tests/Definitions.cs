@@ -44,6 +44,12 @@ partial class Tests
             !copy.ChangedFrom(bundled).Any() && !copy.ProjectChanges(bundled).Any(),
             "The embedded file reimports with all 285 image definitions, 109 projects and 271 Explore editions");
         var doc=JsonNode.Parse(json)!;
+        Assert(!doc["projects"]!.AsArray().Any(p=>p!.AsObject().ContainsKey("nowDirect")),
+            "Project metadata omits the retired download flag");
+        doc["projects"]![0]!["nowDirect"]=true;
+        var legacy=DefinitionSet.Parse(doc.ToJsonString());
+        Assert(!legacy.ProjectChanges(bundled).Any() && legacy.Index.Products.Count==271,
+            "Existing catalogs with the legacy flag retain every edition and show no project changes");
         doc["revision"]=bundled.Revision+1;
         doc["sources"]!["debian"]!["manifest"]="https://mirror.example.org/new/SHA256";
         doc["projects"]![0]!["summary"]="Updated desktop.";

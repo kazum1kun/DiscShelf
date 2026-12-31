@@ -13,6 +13,7 @@ internal sealed class FullCatalog
     sealed record Native(string Id, string Title, string Edition, string Pattern, string Site,
         string Icon, string Feed, string Variant = "", bool Check = true, string Seed = "",
         string Format = "iso", string Versioning = "version", CatalogBuild? Fallback = null);
+    // Accept the retired flag in saved and signed schema 2 catalogs. It no longer affects Explore.
     sealed record Project(string Category, string Family, string Summary, string[] Editions,
         bool Added = false, bool NowDirect = false);
     sealed record Document(int Schema, int Revision, Native[] Editions, Project[] Projects,
@@ -143,7 +144,7 @@ internal sealed class FullCatalog
                 throw new InvalidDataException("Missing, duplicate or invalid Explore edition.");
             var members = project.Editions.Select(id=>ById[id]).ToArray();
             Require(members.All(p=>p.Title==members[0].Title), "A project can only contain its own editions.");
-            entries.Add(new(project.Category,project.Family,project.Summary,members,project.Added,project.NowDirect));
+            entries.Add(new(project.Category,project.Family,project.Summary,members,project.Added));
         }
         if (baseline != null)
             Require(seen.SetEquals(baseline.document.Projects.SelectMany(e=>e.Editions)), "Keep all Explore projects and editions.");

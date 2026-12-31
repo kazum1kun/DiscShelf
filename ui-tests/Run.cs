@@ -351,8 +351,6 @@ public partial class MainWindow
                 Width=previousWidth;
                 ExploreCollection.SelectedItem="New to Explore";
                 await Capture("explore-new");
-                ExploreCollection.SelectedItem="Now direct";
-                await Capture("explore-direct");
                 ExploreCollection.SelectedItem="Fixed VHDs";
                 await Capture("explore-fixed");
                 ExploreCollection.SelectedItem="Popular";
@@ -1234,7 +1232,7 @@ public partial class MainWindow
             var labels=statsRow.Children.OfType<StackPanel>().Single().Children.OfType<TextBlock>().Select(t=>t.Text);
             Test(measuredCard.Stats.Rank>0 && measuredCard.Stats.Ratings>0 && measuredCard.Stats.Rating>0 &&
                 statsRow.Children.OfType<TextBlock>().Single().Text==measuredCard.Stats.RankLabel &&
-                labels.SequenceEqual(["★",measuredCard.Stats.Score,measuredCard.Stats.Count]) &&
+                labels.SequenceEqual(["★",measuredCard.Stats.Rating.Value.ToString("0.00"),measuredCard.Stats.Count]) &&
                 ((RectangleGeometry)bars.Clip).Rect.Width==6*measuredCard.Stats.Bars &&
                 statsRow.ToolTip.ToString()==measuredCard.Stats.Description &&
                 System.Windows.Automation.AutomationProperties.GetHelpText(projectButton)==measuredCard.Stats.Description,
@@ -1250,9 +1248,9 @@ public partial class MainWindow
             Test(Cards().Length==25 && Cards().First().Entry.Title=="CachyOS" &&
                 ExploreContext.Text.Contains("DistroWatch") && ExploreContext.Text.Contains(Community.Date) &&
                 Cards().First().Stats.Rank==1,"Popular shows the dated page-hit collection");
-            ExploreCollection.SelectedItem="Now direct";
-            Test(Cards().Length==8 && Cards().Sum(c=>c.Entry.Editions.Length)==19 &&
-                Cards().All(c=>c.Entry.Editions.Length>0),"All eight former website cards have direct downloads");
+            Test(ExploreCollection.Items.Cast<string>().SequenceEqual(["All projects","New to Explore","Popular","ISO images","Fixed VHDs"]),
+                "Explore lists the project, popularity and format filters");
+            ExploreCollection.SelectedIndex=0;
             ExploreSearch.Text="PikaOS Minimal";
             Test(Cards().Single().EditionText.StartsWith("Minimal"),"Find PikaOS Minimal by edition");
             ExploreSearch.Clear();

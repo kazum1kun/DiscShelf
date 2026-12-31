@@ -19,7 +19,7 @@ A local import is a snapshot. Edit the source and import it again to test change
 | --- | --- |
 | `editions` | All 285 native image identities in detection order. Each has an ID, display name, edition, icon, publisher site, filename pattern and feed. Optional fields select a variant, initial filename, comparison method, format or dated fallback. |
 | `sources` | Lookup addresses shared by each feed. For ordinary editions, edit an existing URL or GitHub repository here when a publisher moves. Keep the same field names and path conventions. |
-| `projects` | The 109 Explore cards and their ordered edition IDs. The first ID is the default. Edit the summary, category, family, order and collection flags. Keep the same membership. |
+| `projects` | The 109 Explore cards and their ordered edition IDs. The first ID is the default. Edit the summary, category, family, order and `added` flag. Keep the same membership. |
 | `rules` | Up to 512 new ISO definitions or replacements. Each uses the fields described below. This is the place to change a filename layout, add an edition or introduce a new distro. |
 | `community` | The snapshot date and DistroWatch statistics. Each record lists one or more Explore titles sharing a rank and rating. The first title is featured in Popular. Missing measurements are null. |
 | `windowsArchive` | The offline identities, sizes, checksums and mirror references for 35 archived Windows images. These records are verified against the executable. |
