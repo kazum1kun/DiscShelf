@@ -218,7 +218,14 @@
                                   SelectionChanged="ExploreFilterChanged" AutomationProperties.Name="Explore collection"
                                   ToolTip="Browse popular projects, new additions or download options"/>
                         <StackPanel>
-                            <TextBlock Text="Explore" FontSize="28" FontWeight="SemiBold"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Explore" FontSize="28" FontWeight="SemiBold"/>
+                                <Button x:Name="CatalogSettings" Style="{StaticResource Plain}" Click="CatalogClick"
+                                        ToolTip="Manage distro catalog" AutomationProperties.Name="Manage distro catalog"
+                                        Width="32" Height="32" Padding="0" Margin="6,3,0,0">
+                                    <TextBlock Text="&#xE713;" Style="{StaticResource Glyph}" FontSize="16" Foreground="{DynamicResource Muted}"/>
+                                </Button>
+                            </StackPanel>
                             <TextBlock x:Name="ExploreCount" Margin="1,5,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
                         </StackPanel>
                     </DockPanel>

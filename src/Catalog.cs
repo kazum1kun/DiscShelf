@@ -7,17 +7,20 @@ namespace DiscShelf;
 
 public sealed record Product(string Id, string Title, string Edition, string Pattern, string Site, string Icon = "", bool Check = true)
 {
-    // Only the embedded catalog supplies feed names and publisher directory keys.
+    // Only the embedded catalog supplies native feed names and directory keys.
+    internal IsoDefinition? Definition { get; init; }
     internal string Feed { get; init; } = Id;
     internal string Variant { get; init; } = "";
     internal bool Archive => Feed is "steamdeck" or "fyde" or "unraid";
     internal bool Bazzite => Feed is "baz" or "baznv" or "bazdeck";
-    internal bool FixedIso => Bazzite || Feed is "bluefin" or "aurora" or "raku" or "pepper";
+    internal bool FixedIso => Definition?.Fixed ?? (Bazzite || Feed is "bluefin" or "aurora" or "raku" or "pepper");
     internal bool CompareContent => FixedIso || Feed == "nitrux";
     public Regex Matcher { get; } = new(@"^(?:" + Pattern + @")$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
 
     public string VersionOf(string name)
     {
+        if (Definition?.Original is { } original && original.Matcher.IsMatch(IsoNames.PublisherName(name)))
+            return original.VersionOf(name);
         var m = Matcher.Match(FixedIso ? IsoNames.PublisherName(name) : name);
         if (!m.Success) return "";
         string v = m.Groups["v"].Value, build = m.Groups["b"].Value;
@@ -37,7 +40,11 @@ public static class Catalog
     private const string Fedora = "https://fedoraproject.org/";
     private const string Pop = "https://system76.com/download-pop/";
     private const string Bazzite = "https://bazzite.gg/";
-    public static readonly Product[] Known =
+    // Swap fully validated catalogs between scans. A failed download or parse
+    // never changes the set the library and Explore are using.
+    internal static DefinitionSet? Active { get; set; }
+    public static Product[] Known => Active?.Known ?? BuiltIn;
+    internal static readonly Product[] BuiltIn =
     [
         new("alma","AlmaLinux","DVD · x86_64", @"AlmaLinux-(?<v>\d+\.\d+)-x86_64-dvd\.iso","https://almalinux.org/get-almalinux/","almalinux"),
         new("alpine","Alpine Linux","Extended · x86_64", @"alpine-extended-(?<v>[\d.]+)-x86_64\.iso","https://alpinelinux.org/downloads/","alpinelinux"),
@@ -94,7 +101,9 @@ public static class Catalog
     public static Product Identify(string name)
     {
         string original = IsoNames.PublisherName(name);
-        return Known.FirstOrDefault(p => p.Matcher.IsMatch(original)) ??
+        var builtIn = BuiltIn.FirstOrDefault(p => p.Matcher.IsMatch(original));
+        if (builtIn != null) return Active?.Replacements.GetValueOrDefault(builtIn.Id) ?? builtIn;
+        return Active?.Identify(original) ??
             new Product("other", Path.GetFileNameWithoutExtension(name), Path.GetExtension(name).TrimStart('.').ToUpperInvariant() + " image", @"[^\\]+", "", "", false);
     }
 

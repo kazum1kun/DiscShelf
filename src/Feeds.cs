@@ -190,6 +190,8 @@ public sealed partial class Feeds(CancellationToken token, Func<string, Cancella
         {
             var uri = Web.Https(link);
             var remote = Path.GetFileName(uri.AbsolutePath);
+            if (p.Definition != null && remote == "download")
+                remote = Path.GetFileName(uri.AbsolutePath[..^"/download".Length]);
             name = localName ?? remote;
             if (!p.Matcher.IsMatch(remote) || !p.Matcher.IsMatch(name) || p.VersionOf(remote) != p.VersionOf(name) ||
                 !Regex.IsMatch(checksum, @"\A(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{128})\z") ||
@@ -229,6 +231,16 @@ public sealed partial class Feeds(CancellationToken token, Func<string, Cancella
                 Note="This filename has no sortable release number. Compare the checksum before replacing an existing image.",
                 Size=size, FileDate=date
             };
+        }
+        if (p.Definition is { } rule)
+        {
+            var (link, checksum) = await ResolveDefinition(p, rule);
+            var release = Found(link, checksum);
+            if (Catalog.Identify(release.Name) != p)
+                throw new InvalidDataException("This filename matches a different edition. Review the catalog.");
+            if (p.Bazzite && (fetch == null || client != null))
+                return await BazziteIso.Probe(release, client ?? Web.Http, token);
+            return rule.Fixed ? await CompareRelease(release) : release;
         }
         switch (p.Feed)
         {

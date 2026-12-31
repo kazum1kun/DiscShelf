@@ -2,14 +2,14 @@ namespace DiscShelf;
 
 // Browse locally. Resolve an exact release only when someone chooses an edition.
 internal sealed class ExploreEntry(string category, string family, string preferred, string summary,
-    bool Added=false, bool NowDirect=false)
+    bool Added=false, bool NowDirect=false, Product[]? products=null)
 {
     public string Category { get; } = category;
     public string Family { get; } = family;
     public string Summary { get; } = summary;
     public bool NewToExplore { get; } = Added;
     public bool NewlyDirect { get; } = NowDirect;
-    public Product[] Editions { get; private init; } = Group(preferred);
+    public Product[] Editions { get; } = products ?? Group(preferred);
     public bool Archive => Editions[0].Archive;
     public bool MemTest => Editions[0].Id is "mem" or "mem-vhd";
     public static bool FixedVhd(Product product) => product.Archive || product.Id == "mem-vhd";
@@ -21,12 +21,12 @@ internal sealed class ExploreEntry(string category, string family, string prefer
         var choices = Editions.Where(p => FixedVhd(p) == vhd).ToArray();
         if (choices.Length == 0) return null;
         if (choices.Length == Editions.Length) return this;
-        return new ExploreEntry(Category, Family, choices[0].Id, Summary, NewToExplore, NewlyDirect) { Editions = choices };
+        return new ExploreEntry(Category, Family, choices[0].Id, Summary, NewToExplore, NewlyDirect, choices);
     }
     static Product[] Group(string id)
     {
-        var first = Catalog.Known.Single(p => p.Id == id);
-        return [first, .. Catalog.Known.Where(p => p.Title == first.Title && p.Id != first.Id)];
+        var first = Catalog.BuiltIn.Single(p => p.Id == id);
+        return [first, .. Catalog.BuiltIn.Where(p => p.Title == first.Title && p.Id != first.Id)];
     }
     public string Title => Editions[0].Title;
     public ProjectStats Stats => Community.For(Title);
@@ -51,7 +51,7 @@ internal sealed class ExploreEntry(string category, string family, string prefer
 
 internal static class ExploreCatalog
 {
-    public static readonly ExploreEntry[] Entries =
+    internal static readonly ExploreEntry[] BuiltIn =
     [
         new("Desktop", "Ubuntu", "ubuntu", "A GNOME desktop with a long-term support release."),
         new("Desktop", "Ubuntu", "mint", "A familiar desktop with a choice of Cinnamon, MATE or Xfce."),
@@ -165,24 +165,23 @@ internal static class ExploreCatalog
     ];
 
     public static string PopularSource => $"DistroWatch  ·  Three-month page hit rank and reader ratings  ·  {Community.Date}";
-    static readonly ExploreEntry[] Popular = Entries.Where(e => e.Stats.Rank != null && e.Title == e.Stats.FeaturedTitle)
-        .OrderBy(e => e.Stats.Rank).Take(25).ToArray();
+    static readonly ExploreIndex Original = new(BuiltIn);
+    static ExploreIndex Index => Catalog.Active?.Index ?? Original;
+    public static ExploreEntry[] Entries => Index.Entries;
     public static readonly string[] Collections = ["All projects","New to Explore","Popular","Now direct","ISO images","Fixed VHDs"];
-    static readonly ExploreEntry[] IsoEntries = Entries.Select(e=>e.ForFormat(false)).OfType<ExploreEntry>().ToArray();
-    static readonly ExploreEntry[] VhdEntries = Entries.Select(e=>e.ForFormat(true)).OfType<ExploreEntry>().ToArray();
     public static IEnumerable<ExploreEntry> Browse(string? collection) => collection switch
     {
         "New to Explore" => Entries.Where(e=>e.NewToExplore),
-        "Popular" => Popular,
+        "Popular" => Index.Popular,
         "Now direct" => Entries.Where(e=>e.NewlyDirect),
-        "ISO images" => IsoEntries,
-        "Fixed VHDs" => VhdEntries,
+        "ISO images" => Index.IsoEntries,
+        "Fixed VHDs" => Index.VhdEntries,
         _ => Entries
     };
 
-    public static readonly string[] Categories = Entries.Select(e => e.Category).Distinct().Prepend("All").ToArray();
-    public static readonly string[] Families = Entries.Select(e => e.Family).Distinct().Order().Prepend("All families").ToArray();
-    static readonly Dictionary<string,Product> Products = Entries.SelectMany(e => e.Editions).ToDictionary(p => p.Id);
+    public static string[] Categories => Index.Categories;
+    public static string[] Families => Index.Families;
+    static Dictionary<string,Product> Products => Index.Products;
     internal static Product? IsoEdition(string id) =>
         Products.TryGetValue(id, out var product) && !ExploreEntry.FixedVhd(product) ? product : null;
     internal static Product? ImageEdition(string id) => Products.GetValueOrDefault(id);
@@ -193,4 +192,16 @@ internal static class ExploreCatalog
         release.Windows == null && (id is "mem" or "mem-vhd"
             ? release.Package is { } package && !release.AsVhd && package.Vhd == (id == "mem-vhd") && package.Matches(release)
             : release.Package == null && release.ValidImage);
+}
+
+internal sealed class ExploreIndex(ExploreEntry[] entries)
+{
+    public ExploreEntry[] Entries { get; } = entries;
+    public string[] Categories { get; } = entries.Select(e=>e.Category).Distinct().Prepend("All").ToArray();
+    public string[] Families { get; } = entries.Select(e=>e.Family).Distinct().Order().Prepend("All families").ToArray();
+    public ExploreEntry[] IsoEntries { get; } = entries.Select(e=>e.ForFormat(false)).OfType<ExploreEntry>().ToArray();
+    public ExploreEntry[] VhdEntries { get; } = entries.Select(e=>e.ForFormat(true)).OfType<ExploreEntry>().ToArray();
+    public ExploreEntry[] Popular { get; } = entries.Where(e=>e.Stats.Rank!=null && e.Title==e.Stats.FeaturedTitle)
+        .OrderBy(e=>e.Stats.Rank).Take(25).ToArray();
+    public Dictionary<string,Product> Products { get; } = entries.SelectMany(e=>e.Editions).ToDictionary(p=>p.Id);
 }

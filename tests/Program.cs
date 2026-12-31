@@ -1,5 +1,9 @@
 // Default tests are offline and operate exclusively on temporary files in ./work.
-if (args.Length == 1 && args[0] == "--live-test")
+if (args is ["--catalog-ids"])
+    Tests.CatalogIds();
+else if (args.Length == 2 && args[0] is "--catalog" or "--catalog-live")
+    await Tests.CheckCatalog(args[1], args[0]=="--catalog-live");
+else if (args.Length == 1 && args[0] == "--live-test")
     await Live.Run();
 else if (args.Length == 1 && args[0] == "--explore-live")
     await Tests.ExploreLive();

@@ -19,3 +19,6 @@ TestResults/
 *.[vV][hH][dD][xX]
 *.part
 *.etl
+
+# Publisher signing keys belong outside the project
+*.pem

@@ -1,4 +1,4 @@
-# DiscShelf 1.11.0
+# DiscShelf 1.12.0
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -16,6 +16,14 @@ DiscShelf opens in **Explore**. While you browse, the app checks supported image
 4. Open **All images** to see each check result. If you already have an edition, **Show in library** locates it for updates. Find MemTest86 under **Recovery**. Existing Windows images and manual replacements remain in the library.
 
 **New to Explore** groups the 30 recent additions, including all eight projects in **Now direct**. **Popular** shows the 25 highest-ranked projects in the catalog, with one card per DistroWatch project.
+
+### Update the distro catalog
+
+Select the gear next to **Explore** or choose **About → Distro catalog**. Choose **Import JSON…** and try [the sample catalog](catalog/example.json). It adds OpenBSD, adds Debian Edu to the Debian card and supplies a new lookup for Debian netinst. Review the affected editions and publisher sites before applying. Changes also reach local imports, existing image matches and update checks.
+
+For automatic updates, paste a public GitHub file link or a direct HTTPS URL for a **signed** catalog. Verify the signing key fingerprint on first connection. DiscShelf checks at startup, caches the last accepted revision and waits for transfers and dialogs to finish. **Check now** lets you review a refresh. An invalid response leaves the previous catalog in use. No remote catalog is configured by default.
+
+[Write, test and publish definitions](catalog/README.md) for ISO listings, version folders, per-file checksums and GitHub release assets. The app accepts data only. New conversion formats and specialized publisher workflows can still require an app update.
 
 ### Read the Explore cards
 

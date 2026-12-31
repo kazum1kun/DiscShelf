@@ -46,7 +46,7 @@ public partial class MainWindow
 
     void ExploreFilterChanged(object sender, RoutedEventArgs e)
     {
-        if (view == "explore") RefreshExplore(true);
+        if (view == "explore" && !resettingCatalog) RefreshExplore(true);
     }
     void ExploreClearClick(object sender, RoutedEventArgs e) { ExploreSearch.Clear(); ExploreSearch.Focus(); }
     void ExploreResetClick(object sender, RoutedEventArgs e)
@@ -240,6 +240,11 @@ public partial class MainWindow
             DriveFilename(release);
             var details=More("Download details");
             Say(entry.Summary, "ValueInk", 13, inPanel: details);
+            if (product.Definition is { } rule)
+            {
+                Field("Catalog edition", product.Id, details);
+                Field("Release source", rule.GitHub != "" ? "github.com/" + rule.GitHub : rule.Checksum, details);
+            }
             if (existing!=null) Field("On drive", string.Join("\n", copies.Select(i=>i.File.FullName)), details);
             ReleaseFields(release, details);
             Publisher(details);

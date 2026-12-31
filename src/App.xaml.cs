@@ -15,7 +15,12 @@ public partial class App : Application
         var window = new MainWindow();
         MainWindow = window;
 
-        window.Loaded += async (_, _) => await window.Start(openExplore:true);
+        window.Loaded += async (_, _) =>
+        {
+            window.LoadDefinitions();
+            await window.Start(openExplore:true);
+            await window.CheckDefinitions();
+        };
         window.Show();
     }
 }

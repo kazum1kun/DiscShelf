@@ -171,6 +171,81 @@ public partial class MainWindow
             await Capture("aboutLight170", Dialog);
             Run("Close");
             Test(Shade.Visibility==Visibility.Collapsed && Shell.IsEnabled, "Close About returns to the current view");
+            {
+                var cachePath=Path.Combine(root,"offline-catalog.json");
+                catalogStore=new DefinitionStore(cachePath);
+                var examplePath=Path.Combine(root,"example.json");
+                using var source=typeof(App).Assembly.GetManifestResourceStream("DiscShelf.Example.json")!;
+                using var reader=new StreamReader(source);
+                string json=reader.ReadToEnd().Trim().Replace("\r\n","\n");
+                File.WriteAllText(examplePath,json);
+                Click(About);
+                Run("Distro catalog…");
+                Test(Summary().Contains("Built-in catalog") && !Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Preview").IsEnabled,
+                    "Catalog management works offline without a drive or URL");
+                await Capture("catalog112",Dialog);
+                await PreviewCatalog(examplePath,true);
+                Test(!Section().IsExpanded && Report().Contains("openbsd.org") && Summary().Contains("2 added") &&
+                    Catalog.Active==null && !File.Exists(cachePath),"Preview catalog publishers before activating new matches");
+                await Capture("catalog-review112",Dialog);
+                Run("Apply catalog");
+                Click(navigation["explore"].button);
+                ExploreSearch.Text="OpenBSD";
+                Test(Cards().Single().Entry.Title=="OpenBSD" && Cards().Single().Symbol!=null && Catalog.Active?.Revision==1 &&
+                    File.Exists(cachePath),"Show custom definitions and fallback artwork immediately in Explore");
+                Click(CatalogSettings);
+                Test(DialogTitle.Text=="Distro catalog" && Report().Contains("OpenBSD") && Report().Contains("debian.org"),
+                    "The Explore gear shows the installed catalog and the hosts used for releases");
+                Dismiss();
+                await Capture("catalog-project112");
+                ExploreSearch.Clear();
+                var customFile=new DiskFile(Path.Combine(root,"install79.iso"),"Linux","install79.iso",3,DateTime.UtcNow);
+                var matchPreview=new ImportMatch(customFile,false);
+                Test(matchPreview.Title.Text.Contains("OpenBSD") && matchPreview.Distro.Items.Contains("OpenBSD"),
+                    "The local image picker uses added editions for detection and manual selection");
+
+                using var publisher=ECDsa.Create(ECCurve.NamedCurves.nistP256);
+                byte[] SignedCatalog(int revision)
+                {
+                    var body=json.Replace("\"revision\": 1","\"revision\": "+revision);
+                    var signature=publisher.SignData(System.Text.Encoding.UTF8.GetBytes(body),HashAlgorithmName.SHA256);
+                    return System.Text.Encoding.UTF8.GetBytes("{\"publicKey\":\""+Convert.ToBase64String(publisher.ExportSubjectPublicKeyInfo())+
+                        "\",\"signature\":\""+Convert.ToBase64String(signature)+"\",\"catalog\":"+body+"}");
+                }
+                const string catalogAddress="https://github.com/example/defs/blob/main/releases.json";
+                using var first=new HttpClient(new Fake(SignedCatalog(1)));
+                catalogStore=new(cachePath,first);
+                await PreviewCatalog(catalogAddress,false);
+                Test(DialogTitle.Text=="Review distro catalog" && Body.Children.OfType<Border>().Any(),
+                    "Review the fingerprint on first connection even for identical local definitions");
+                Run("Connect");
+                var refresh=new Fake(SignedCatalog(2));
+                using var http=new HttpClient(refresh);
+                catalogStore=new(cachePath,http);
+                LoadDefinitions();
+                CatalogDialog();
+                var background=CheckDefinitions();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Test(refresh.Calls==1 && Catalog.Active?.Revision==1 && !background.IsCompleted,
+                    "Background checks defer catalog changes while a review is open");
+                Dismiss();
+                await background;
+                Test(Catalog.Active?.Revision==2 && Store.Load()?.Set.Revision==2 &&
+                    refresh.LastUrl=="https://raw.githubusercontent.com/example/defs/main/releases.json",
+                    "A trusted newer catalog activates after the review and survives a restart");
+                using var bad=new HttpClient(new Fake("broken"u8.ToArray()));
+                catalogStore=new(cachePath,bad);
+                await CheckDefinitions();
+                Test(Catalog.Active?.Revision==2 && Store.Load()?.Set.Revision==2 && catalogStatus.Contains("refresh"),
+                    "Keep the active cache after a bad startup response");
+                CatalogDialog();
+                Click(Body.Children.OfType<Button>().Single(b=>(string)b.Content=="Use built-in catalog…"));
+                Run("Use built-in");
+                Test(Catalog.Active==null && !File.Exists(cachePath) && Cards().Length==109,
+                    "Remove a subscription and restore all bundled cards without restarting");
+                Click(navigation["all"].button);
+                catalogStore=null;
+            }
             Test(Estimate(new("Copy", 50, 170, 2))=="ETA 1m 00s" && Estimate(new("Copy",1,3723,1))=="ETA 1h 02m" &&
                 Estimate(new("Copy",1,2,5))=="ETA 1s" && Estimate(new("Copy",1,90001,1))=="ETA 1d 01h",
                 "ETA rounds short steps up and formats seconds, minutes, hours and days");

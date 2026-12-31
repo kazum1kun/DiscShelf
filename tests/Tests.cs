@@ -162,6 +162,7 @@ partial class Tests
             await ExerciseExplore(path);
             await ExerciseMatches(path);
             await ExerciseVersions(path);
+            await ExerciseDefinitions(path);
             Console.WriteLine(pass + " tests passed");
         }
         finally

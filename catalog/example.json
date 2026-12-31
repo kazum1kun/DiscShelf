@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "editions": [
+    {
+      "id": "openbsd-amd64",
+      "title": "OpenBSD",
+      "edition": "Install CD · amd64",
+      "category": "Server",
+      "family": "BSD",
+      "summary": "A security-focused BSD system with an offline installer for 64-bit PCs.",
+      "site": "https://www.openbsd.org/faq/faq4.html",
+      "file": "install{version}.iso",
+      "folders": "https://cdn.openbsd.org/pub/OpenBSD/",
+      "download": "https://cdn.openbsd.org/pub/OpenBSD/{folder}/amd64/{file}",
+      "checksum": "https://cdn.openbsd.org/pub/OpenBSD/{folder}/amd64/SHA256"
+    },
+    {
+      "id": "debian-edu",
+      "title": "Debian",
+      "edition": "Edu netinst · amd64",
+      "file": "debian-edu-{version}-amd64-netinst.iso",
+      "download": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/{file}",
+      "checksum": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS"
+    },
+    {
+      "id": "debian",
+      "file": "debian-{version}-amd64-netinst.iso",
+      "download": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/{file}",
+      "checksum": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS"
+    }
+  ]
+}

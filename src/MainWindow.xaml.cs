@@ -111,7 +111,7 @@ public partial class MainWindow : Window
         bool online = library != null;
         ExploreCards.IsEnabled = !Working;
         Add.IsEnabled = online && !Working;
-        About.IsEnabled = !Working;
+        About.IsEnabled = CatalogSettings.IsEnabled = !Working;
         Browse.IsEnabled = Rescan.IsEnabled = !Working;
         Open.IsEnabled = online;
         Check.IsEnabled = online && !Working;
@@ -496,6 +496,6 @@ public partial class MainWindow : Window
             StopClick(this, new RoutedEventArgs());
             Note("Stopping safely. Close the window when the transfer ends.", true);
         }
-        else { checks?.Cancel(); previewSizes?.Cancel(); }
+        else { checks?.Cancel(); previewSizes?.Cancel(); catalogRefresh?.Cancel(); }
     }
 }

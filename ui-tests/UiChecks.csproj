@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="SharpZipLib" Version="1.4.2" />
     <Compile Include="../src/*.cs" Exclude="../src/App.xaml.cs"/>
+    <EmbeddedResource Include="../catalog/example.json" LogicalName="DiscShelf.Example.json"/>
     <Compile Include="../tests/MemTestFixture.cs" Link="MemTestFixture.cs"/>
     <Compile Include="../tests/DiskFixture.cs" Link="DiskFixture.cs"/>
     <ApplicationDefinition Include="../src/App.xaml" Link="App.xaml"/>

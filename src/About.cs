@@ -45,6 +45,7 @@ public partial class MainWindow
         }
         Field("SharpZipLib · MIT", License("SharpZipLib-LICENSE.txt"), credits);
         Field("Simple Icons · CC0 1.0", License("Simple-Icons-LICENSE.md"), credits);
+        ActionButton("Distro catalog…", () => CatalogDialog());
         ActionButton("Close", () => { }, "Primary");
     }
 }
