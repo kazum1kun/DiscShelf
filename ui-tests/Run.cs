@@ -601,14 +601,18 @@ public partial class MainWindow
             Toggle(backup);
             Test((string)Speed().SelectedItem == "Unlimited" && OptionBox("Verify download").IsChecked==true &&
                 OptionBox("Verify drive copy").IsChecked==true,"Unlimited by default with both verification options enabled");
+            var speedLabel = ((WrapPanel)Speed().Parent).Children.OfType<TextBlock>().Single(t=>t.Text=="Drive speed");
             Speed().SelectedItem = "12 MiB/s";
             await WindowsTheme(false);
             Test(!Palette.Dark && Dialog.Background==Palette.Get("Surface") && Speed().Foreground==Palette.Get("Ink")
                 && (string)Speed().SelectedItem=="12 MiB/s", "Auto follows a Windows change in an open dialog and keeps selections");
+            Test(speedLabel.IsVisible && speedLabel.Foreground==Palette.Get("Ink"), "Drive speed uses the light theme in Advanced options");
+            await Capture("settings-light", (FrameworkElement)Preferences().Parent);
             Speed().SelectedItem = "Unlimited";
             await WindowsTheme(true);
             Test(Palette.Dark && OptionBox("Verify download").Foreground==Palette.Get("Ink") &&
                 ((Border)Preferences().Parent).Background==Palette.Get("Panel"), "Dark dialog, checkboxes and transfer card");
+            Test(speedLabel.IsVisible && speedLabel.Foreground==Palette.Get("Ink"), "Drive speed follows a switch to dark mode in Advanced options");
             await Capture("settings13", (FrameworkElement)Preferences().Parent);
             Toggle(OptionBox("Verify download")); Toggle(OptionBox("Verify drive copy"));
             await Capture("skip13");
