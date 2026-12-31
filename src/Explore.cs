@@ -107,7 +107,7 @@ public partial class MainWindow
         {
             "Popular"=>ExploreCatalog.PopularSource,
             "New to Explore"=>"Recent additions to the catalog. Choose a project to check the latest release.",
-            "Fixed VHDs"=>"DiscShelf creates a fixed VHD on your PC for use as a virtual USB disk on iODD.",
+            "Fixed VHDs"=>"Mount as a virtual USB disk on iODD.",
             _=>""
         };
         ExploreContext.Visibility=Visible(ExploreContext.Text.Length>0);
@@ -135,7 +135,7 @@ public partial class MainWindow
             return;
         }
         var match=!entry.IsEditionSearch(ExploreSearch.Text) ?
-            entry.Editions.FirstOrDefault(p=>!items.Any(i=>!i.File.Trashed && i.Product.Id==p.Id)) :
+            entry.Editions.FirstOrDefault(p=>items.Any(i=>!i.File.Trashed && i.Product.Id==p.Id)) :
             entry.Match(ExploreSearch.Text);
         _ = ExploreDetails(entry,match ?? entry.Editions[0]);
     }
@@ -159,36 +159,26 @@ public partial class MainWindow
         return box;
     }
 
-    async Task ExploreDetails(ExploreEntry entry, Product product, string? folder = null, bool vhd=true, Release? resolved=null)
+    enum ExploreIntent { Browse, Copy, Reinstall, PcOnly }
+
+    async Task ExploreDetails(ExploreEntry entry, Product product, string? folder = null, bool vhd=true,
+        Release? resolved=null, ExploreIntent intent=ExploreIntent.Browse)
     {
         if (Working) return;
         var lib=library;
-        ShowDialog(entry.Title,595);
+        ShowDialog(entry.Title,530);
         var owned=items.Where(i=>!i.File.Trashed).ToLookup(i=>i.Product.Id);
         string Edition(Product p) => ExploreEntry.Label(p).Replace(" · Fixed VHD","") +
-            (owned.Contains(p.Id) ? "    ·    On drive" : "");
+            (p!=product && owned.Contains(p.Id) ? "    ·    On drive" : "");
         var picker=entry.Editions.Length > 1
             ? ExplorePicker("Edition",entry.Editions.Select(Edition).ToArray(),Array.IndexOf(entry.Editions,product)) : null;
-        if (picker == null) Say(ExploreEntry.Label(product).Replace(" · Fixed VHD",""), "ValueInk", 14, true);
-        ComboBox? format=entry.Archive ? ExplorePicker("Save as",
+        if (picker == null) Say(Edition(product),"ValueInk",14);
+        ComboBox? format=entry.Archive ? ExplorePicker("Image format",
             ["Fixed VHD · iODD virtual USB",product.Feed switch { "steamdeck"=>"Original archive · IMG.BZ2",
                 "unraid"=>"Original archive · IMG.ZIP", _=>"Original archive · BIN.ZIP" }],vhd ? 0 : 1) : null;
         var copies=owned[product.Id].Where(i=>!entry.Archive || DiskImage.IsVhd(i.File.Name)==vhd).ToArray();
         var existing=copies.FirstOrDefault();
-        if(entry.Archive && vhd && existing==null && owned[product.Id].FirstOrDefault(i=>DiskImage.IsSource(i.File.Name)) is { } saved)
-            Link("Convert the archive on this drive instead…",()=>ReviewFile(null,saved.File.FullName));
         ComboBox? target=null;
-        if (lib!=null && inventory!=null)
-        {
-            var folders=inventory.Folders.Order(StringComparer.OrdinalIgnoreCase).ToArray();
-            string defaultFolder=entry.Category=="Recovery" ? "Utilities" : "Linux";
-            folder ??= existing?.File.DirectoryName ?? folders.FirstOrDefault(d=>Path.GetFileName(d).Equals(defaultFolder,StringComparison.OrdinalIgnoreCase)) ?? lib.Root;
-            if (existing != null) Say(copies.Length == 1 ? "On drive   ·   " + existing.Local +
-                (existing.Pinned ? "   ·   Pinned" : "") : $"{copies.Length} copies on drive", "GoodInk", 13);
-            target=ExplorePicker("Destination folder",folders,Array.IndexOf(folders,folder));
-            target.ToolTip=target.SelectedItem;
-            target.SelectionChanged+=(_,_)=>target.ToolTip=target.SelectedItem;
-        }
         string? SelectedFolder()=>target?.SelectedItem as string ?? folder;
         if (picker != null) picker.SelectionChanged += (_,_) =>
         {
@@ -200,20 +190,18 @@ public partial class MainWindow
                 _=ExploreDetails(entry,product,SelectedFolder(),format.SelectedIndex==0,resolved);
         };
         void Publisher(Panel? panel = null) =>
-            Link("Visit "+new Uri(product.Site).Host+"  ↗",()=>OpenWeb(product.Site), panel);
-        if (lib==null)
+            Link("Visit "+new Uri(product.Site).Host+"  ↗",()=>OpenWeb(product.Site),panel);
+        if (lib==null || inventory==null)
         {
             Publisher();
-            Say("Choose a library folder to save images to your PC or drive.","WarnInk",13);
+            Say("Choose a library folder to download images.","Muted",13);
             CancelButton();
             ActionButton("Choose folder…",()=>BrowseClick(this,new RoutedEventArgs()),"Primary");
             return;
         }
-        var loading=new TextBlock{Text="Checking the publisher’s current download…",Margin=new Thickness(0,8,0,6)}.Tone("Muted");
+        var loading=new TextBlock { Text="Checking release…",Margin=new Thickness(0,8,0,6) }.Tone("Muted");
         Body.Children.Add(loading);
         CancelButton();
-        if (existing!=null)
-            ActionButton("Show in library",()=>ShowInLibrary(existing));
         using var operation = new CancellationTokenSource();
         previewSizes=operation;
         var ct=operation.Token;
@@ -222,7 +210,10 @@ public partial class MainWindow
             var release=resolved ?? await Task.Run(async () =>
             {
                 if(ExploreLookup!=null) return await ExploreLookup(product,ct);
-                var found=await new Feeds(ct,client:lib.Client).Discover(product);
+                var feeds=new Feeds(ct,client:lib.Client);
+                // Preserve the installed release channel when offering an in-place update.
+                var found=copies.Length==1 ? (await feeds.Check(copies[0].File)) with { ExploreId=product.Id }
+                    : await feeds.Discover(product);
                 return found.Size!=null ? found : found with { Size=await Web.Size(found.Url,ct) };
             },ct);
             if (ct.IsCancellationRequested || lib!=library) return;
@@ -232,65 +223,152 @@ public partial class MainWindow
             previewSizes=null;
             explored[product.Id]=release;
             Body.Children.Remove(loading);
-            string size=release.Size is long bytes ? Library.Format(bytes) : "Size unavailable";
-            string host=Web.Https(release.Url).Host;
+            Actions.Children.Clear();
+            var size=release.Size is long bytes ? Library.Format(bytes) : "Size unavailable";
             var build=release.BazziteBuild?.ToString("yyyy-MM-dd") ?? Catalog.Pretty(product,release.Version);
-            Say(build+"   ·   "+size+(release.AsVhd ? " download" : "")+"   ·   "+host,"Ink",14,true);
-            DriveFilename(release);
-            var details=More("Download details");
-            Say(entry.Summary, "ValueInk", 13, inPanel: details);
+            var cached=File.Exists(lib.PcFile(release));
+            bool pcOnly=intent==ExploreIntent.PcOnly;
+            bool copy=intent==ExploreIntent.Copy;
+            bool reinstall=intent==ExploreIntent.Reinstall;
+            // A fresh lookup must not overwrite the state of a concurrent library scan.
+            Mode Compare(Row row)
+            {
+                var probe=new Row(row.File) { LastDigest=row.LastDigest };
+                probe.Set(release);
+                if (probe.State==Mode.Current && release.TargetSize is long expected && row.File.Length!=expected)
+                    return Mode.Different;
+                return probe.State;
+            }
+            var current=copies.FirstOrDefault(i=>Compare(i)==Mode.Current);
+            existing=current ?? existing;
+            var state=existing==null ? Mode.Manual : Compare(existing);
+            bool single=copies.Length==1 && existing is { Pinned:false } && !existing.File.ManualMatch;
+            bool update=single && (state==Mode.Update ||
+                state==Mode.Review && !release.Snapshot && !product.CompareContent &&
+                Catalog.Compare(release.Version,existing!.File.Version)>0);
+            bool replace=(update || reinstall && single) && !copy && !pcOnly;
+            bool installed=existing!=null && !replace && !copy && !pcOnly;
+            string label=build+"   ·   "+size+(release.AsVhd ? " download" : "");
+            void Open(ExploreIntent next) => _=ExploreDetails(entry,product,SelectedFolder(),vhd,resolved,next);
+
+            if (installed)
+            {
+                var status = copies.Length>1 ? $"{copies.Length} copies on drive" : state switch
+                {
+                    Mode.Current => "✓  Up to date",
+                    Mode.Ahead => "Newer version on drive",
+                    Mode.Compare => "Compare checksums to confirm this version",
+                    Mode.Different => "The installed image differs from this release",
+                    Mode.Site when release.Snapshot => "Saved catalog build",
+                    _ => "On drive"
+                };
+                Say(status+(existing!.Pinned ? "   ·   Pinned" : ""),state==Mode.Current ? "GoodInk" : "ValueInk",14,true);
+                Say(state==Mode.Current && copies.Length==1 ? label :
+                    (copies.Length==1 ? existing.Local+" on drive   ·   " : "")+"Available   "+label, "Ink",14);
+                if(copies.Length==1) Say(existing.File.DirectoryName,"Muted",13);
+            }
+            else
+            {
+                if (replace && !reinstall) label=existing!.Local+"  →  "+label;
+                Say(label,"Ink",15,true);
+                if (replace)
+                {
+                    Say(existing!.File.DirectoryName,"Muted",13);
+                    if (reinstall) Say("Replace "+existing.File.Name+"?", "WarnInk",13);
+                    if (product.Feed=="unraid" && release.AsVhd)
+                        Say("Unmount Unraid first. Settings reset. The original VHD goes to Trash.","WarnInk",13);
+                }
+                else if (!pcOnly)
+                {
+                    var folders=inventory.Folders.Order(StringComparer.OrdinalIgnoreCase).ToArray();
+                    string preferred=entry.Category=="Recovery" ? "Utilities" : "Linux";
+                    folder ??= existing?.File.DirectoryName ?? folders.FirstOrDefault(d=>Path.GetFileName(d).Equals(preferred,StringComparison.OrdinalIgnoreCase)) ?? lib.Root;
+                    target=ExplorePicker(copy ? "Save another copy to" : "Save to",folders,Array.IndexOf(folders,folder));
+                    target.ToolTip=target.SelectedItem;
+                }
+                DriveFilename(release);
+                if (entry.Archive) ArchiveNotice(release);
+                if (cached) Say("Saved on this PC","GoodInk",13);
+                else if(release.AsVhd && File.Exists(lib.PcFile(release with { AsVhd=false })))
+                    Say("Converts the saved archive on this PC.","GoodInk",13);
+            }
+            var details=More(installed || pcOnly ? "Details" : "Advanced options");
+            Say(entry.Summary,"ValueInk",13,inPanel:details);
             if (product.Definition is { } rule)
             {
-                Field("Catalog edition", product.Id, details);
-                Field("Release source", rule.GitHub != "" ? "github.com/" + rule.GitHub : rule.Checksum, details);
+                Field("Catalog edition",product.Id,details);
+                Field("Release source",rule.GitHub!="" ? "github.com/"+rule.GitHub : rule.Checksum,details);
             }
-            if (existing!=null) Field("On drive", string.Join("\n", copies.Select(i=>i.File.FullName)), details);
-            ReleaseFields(release, details);
+            if (existing!=null) Field("On drive",string.Join("\n", copies.Select(i=>i.File.FullName)),details);
+            ReleaseFields(release,details);
             Publisher(details);
-            if (entry.Stats.Id != "")
+            if (entry.Stats.Id!="")
             {
-                Say(entry.Stats.Description, "ValueInk", 13, inPanel: details);
-                Link("View on DistroWatch  ↗", () => OpenWeb(entry.Stats.Rating == null ? entry.Stats.Page : entry.Stats.Reviews), details);
+                Say(entry.Stats.Description,"ValueInk",13,inPanel:details);
+                Link("View on DistroWatch  ↗",()=>OpenWeb(entry.Stats.Rating==null ? entry.Stats.Page : entry.Stats.Reviews),details);
             }
-            if (entry.Archive) ArchiveNotice(release);
-            var cached=File.Exists(lib.PcFile(release));
-            if(cached) Say("Saved on this PC. Ready to reuse.","GoodInk",13);
-            else if(release.AsVhd && File.Exists(lib.PcFile(release with { AsVhd=false })))
-                Say("Converts the saved archive on this PC and keeps the original.","GoodInk",13);
-            if (cached) Link("Open PC downloads  ↗",()=>OpenDownloads(lib.DownloadFolder), existing != null ? null : details);
+            if (cached) Link("Open PC downloads  ↗",()=>OpenDownloads(lib.DownloadFolder),details);
+            if (installed)
+            {
+                InstalledActions(existing!,
+                    cached ? MenuChoice("Open PC downloads",()=>OpenDownloads(lib.DownloadFolder)) :
+                        DownloadChoice(()=>
+                        {
+                            if (release.Review!=null || release.SingleOnly || !transferOptions.VerifyDownload)
+                                Open(ExploreIntent.PcOnly);
+                            else { Dismiss(); _=Install([(null,release)],true,true); }
+                        }),
+                    MenuChoice("Add another copy…",()=>Open(ExploreIntent.Copy)),
+                    single && state is Mode.Current or Mode.Different or Mode.Compare
+                        ? MenuChoice("Reinstall…",()=>Open(ExploreIntent.Reinstall)) : null);
+                return;
+            }
+
             var confirm=release.Review is { } source ? ConfirmSource(release,source) : null;
-            if (confirm==null && (release.SingleOnly || product.Feed=="unraid")) Say(release.Note,"WarnInk",13);
-            var apply=TransferSettings(confirm==null);
+            if (confirm==null && (release.SingleOnly || product.Feed=="unraid" && !replace)) Say(release.Note,"WarnInk",13);
+            var apply=TransferSettings(details,confirm==null,pcOnly:pcOnly);
+            var keep=replace && !(product.Feed=="unraid" && release.AsVhd) ? KeepBackup(details) : null;
             var notice=new TextBlock{TextWrapping=TextWrapping.Wrap,FontSize=13,Margin=new Thickness(0,3,0,0),
                 Visibility=Visibility.Collapsed}.Tone("WarnInk");
             Body.Children.Add(notice);
-            void StartDownload(bool pcOnly)
+            void StartDownload(bool pc)
             {
-                if (library!=lib || Working) return;
-                if (confirm!=null && confirm.IsChecked!=true) return;
+                if (library!=lib || Working || confirm!=null && confirm.IsChecked!=true) return;
+                if (replace && (existing!.Pinned || !items.Contains(existing))) return;
                 apply();
-                _=Install([(null,release with { Accepted=confirm?.IsChecked==true })],true,pcOnly,SelectedFolder());
+                Dismiss();
+                _=Install([(replace ? existing : null,release with { Accepted=confirm?.IsChecked==true })],
+                    keep?.IsChecked!=false,pc,SelectedFolder());
             }
-            var pc=cached ? null : ActionButton("Download to PC only",()=>StartDownload(true));
-            var add=ActionButton(existing==null ? "Add to drive" : "Add alongside",()=>StartDownload(false),"Primary");
+            CancelButton();
+            var pc=cached || pcOnly ? null : DownloadChoice(()=>StartDownload(true));
+            var caption=pcOnly ? "Download to PC" : replace ? reinstall ? "Reinstall" : "Update" :
+                copy ? "Add another copy" : cached ? "Add to drive" : "Download & install";
+            var add=ActionButton(caption,()=>StartDownload(pcOnly),"Primary",false);
+            var alternate=replace && !reinstall ? MenuChoice("Keep both versions…",()=>Open(ExploreIntent.Copy)) : null;
+            var convert=entry.Archive && vhd && existing==null && owned[product.Id].FirstOrDefault(i=>DiskImage.IsSource(i.File.Name)) is { } saved
+                ? MenuChoice("Convert existing archive…",()=>ReviewFile(null,saved.File.FullName)) : null;
+            TransferActions(add,confirm!=null,pc,alternate,convert,existing!=null ? MenuChoice("Show in library",()=>{ Dismiss(); ShowInLibrary(existing); }) : null);
             void ValidateTarget()
             {
                 bool accepted=confirm==null || confirm.IsChecked==true;
-                if(pc!=null) pc.IsEnabled=accepted;
-                add.IsEnabled=false;
+                if (pc!=null) pc.IsEnabled=accepted;
+                add.IsEnabled=accepted;
+                if (pcOnly) return;
                 try
                 {
-                    if (SelectedFolder() is not { } path) return;
-                    lib.Destination(path,release.TargetName,null);
+                    string path=replace ? existing!.File.DirectoryName : SelectedFolder() ?? throw new IOException("Choose a folder.");
+                    if (target!=null) target.ToolTip=path;
+                    lib.Destination(path,release.TargetName,replace ? existing!.File : null);
                     if (release.TargetSize is long length) lib.CheckSpace(length);
                     notice.Visibility=Visibility.Collapsed;
-                    add.IsEnabled=accepted;
                 }
                 catch(Exception e) when(e is IOException or UnauthorizedAccessException)
                 {
-                    notice.Text=existing != null && SelectedFolder() is { } path &&
-                        copies.Any(i=>i.File.FullName.Equals(Path.Combine(path,release.TargetName), StringComparison.OrdinalIgnoreCase))
-                        ? "This filename is already here. Choose another folder to keep both copies." : e.Message;
+                    add.IsEnabled=false;
+                    notice.Text=copy && SelectedFolder() is { } path &&
+                        copies.Any(i=>i.File.FullName.Equals(Path.Combine(path,release.TargetName),StringComparison.OrdinalIgnoreCase))
+                        ? "Choose another folder for this copy." : e.Message;
                     notice.Visibility=Visibility.Visible;
                 }
             }
@@ -308,6 +386,7 @@ public partial class MainWindow
             Body.Children.Remove(loading);
             Problem(e.Message);
             Publisher();
+            if (existing!=null) ActionButton("Show in library",()=>ShowInLibrary(existing));
             ActionButton("Retry",()=>_=ExploreDetails(entry,product,SelectedFolder(),vhd),"Primary");
         }
         finally { if (previewSizes==operation) previewSizes=null; }

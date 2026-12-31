@@ -15,7 +15,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        var settings = Path.GetFullPath(Path.Combine("work", $"appearance-{Guid.NewGuid():N}.txt"));
+        var preferences=Directory.CreateDirectory(Path.GetFullPath(Path.Combine("work",$"settings-{Guid.NewGuid():N}")));
+        var settings = Path.Combine(preferences.FullName,"appearance.txt");
         bool windowsDark = false;
         var w = new MainWindow(settings, () => windowsDark) { ShowActivated = false, ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.Manual, Top = -16000, Left = -16000 };
@@ -23,7 +24,12 @@ public partial class App : Application
         {
             try { await w.Exercise(e.Args.Contains("--screenshots"), dark => windowsDark = dark); Shutdown(0); }
             catch (Exception ex) { Console.Error.WriteLine(ex); Shutdown(1); }
-            finally { File.Delete(settings); }
+            finally
+            {
+                File.Delete(settings);
+                File.Delete(Path.Combine(preferences.FullName,"transfers.json"));
+                preferences.Delete();
+            }
         };
         w.Show();
     }
@@ -107,8 +113,20 @@ public partial class MainWindow
             encoder.Save(stream);
         }
         void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        void Run(string label) => Click(Actions.Children.OfType<Button>().Single(b => (string)b.Content == label));
-        StackPanel Preferences() => Body.Children.OfType<Border>().Select(b=>b.Child).OfType<StackPanel>().Single();
+        IEnumerable<MenuItem> MenuActions() => Actions.Children.OfType<Button>().Where(b=>b.ContextMenu!=null)
+            .SelectMany(b=>b.ContextMenu.Items.OfType<MenuItem>());
+        Control ActionNamed(string label) => (Control?)Actions.Children.OfType<Button>().SingleOrDefault(b=>b.Content.ToString()==label)
+            ?? MenuActions().Single(item=>item.Header.ToString()==label);
+        void Run(string label)
+        {
+            var action=ActionNamed(label);
+            if (!action.IsEnabled || action.Visibility!=Visibility.Visible) throw new Exception("Unavailable action: "+label);
+            if (action is Button button) Click(button);
+            else action.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        }
+        StackPanel Preferences() => Body.Children.OfType<Border>()
+            .Concat(Body.Children.OfType<Expander>().SelectMany(e=>((StackPanel)e.Content).Children.OfType<Border>()))
+            .Select(b=>b.Child).OfType<StackPanel>().Single();
         ComboBox Speed() => Preferences().Children.OfType<WrapPanel>().Single().Children.OfType<ComboBox>().Single();
         CheckBox OptionBox(string label) => Preferences().Children.OfType<WrapPanel>().Single().Children.OfType<CheckBox>().Single(c=>(string)c.Content==label);
         void Toggle(CheckBox c)
@@ -122,7 +140,7 @@ public partial class MainWindow
         string Summary() => string.Join(" ", Body.Children.OfType<TextBlock>().Where(t=>t.Visibility==Visibility.Visible).Select(x=>x.Text));
         string Report() => Summary()+" "+string.Join(" ", SectionContent().Children.OfType<TextBlock>().Select(t=>t.Text))
             +" "+string.Join(" ", Fields().Select(t=>t.Text));
-        ComboBox FormatPicker() => Body.Children.OfType<ComboBox>().Single(c=>System.Windows.Automation.AutomationProperties.GetName(c)=="Save as");
+        ComboBox FormatPicker() => Body.Children.OfType<ComboBox>().Single(c=>System.Windows.Automation.AutomationProperties.GetName(c)=="Image format");
         ExploreCard[] Cards()=>ExploreCards.Items.Cast<ExploreCard>().ToArray();
         void PickProject(string title)
         {
@@ -363,6 +381,30 @@ public partial class MainWindow
                 await Capture("explore-light");
                 DarkTheme.IsChecked=true;
                 inventory = new Inventory([], [@"K:\Utilities"], 0);
+                const string rescueName="systemrescue-13.04-amd64.iso";
+                var rescue=new Row(new DiskFile(Path.Combine(@"K:\Utilities",rescueName),"Utilities",rescueName,
+                    (long)(1.35*1073741824),DateTime.UtcNow));
+                items.Add(rescue);
+                var found=new Release("13.04",rescueName,"https://fastly-cdn.system-rescue.org/"+rescueName,
+                    new string('a',64),Size:rescue.File.Length){ ExploreId=rescue.Product.Id };
+                var rescueEntry=ExploreCatalog.Entries.Single(e=>e.Title=="SystemRescue");
+                await ExploreDetails(rescueEntry,rescue.Product,resolved:found);
+                Test(Summary().Contains("Up to date") && Summary().Split("13.04").Length==2 &&
+                    !Summary().Contains("system-rescue.org") && Report().Contains("system-rescue.org") &&
+                    !Body.Children.OfType<ComboBox>().Any() && !Section().IsExpanded &&
+                    ActionNamed("Show in library").IsEnabled,"SystemRescue shows one version, its location and a single primary action");
+                await Capture("systemrescue-current",Dialog);
+                Dismiss();
+                items.Remove(rescue);
+                const string oldRescueName="systemrescue-13.03-amd64.iso";
+                var oldRescue=new Row(new DiskFile(Path.Combine(@"K:\Utilities",oldRescueName),"Utilities",oldRescueName,
+                    rescue.File.Length,DateTime.UtcNow));
+                oldRescue.Set(found);
+                ReviewUpdates([oldRescue]);
+                Test(Summary().Contains("13.03  →  13.04") && Summary().Contains("1.35 GiB") &&
+                    !Section().IsExpanded && ActionNamed("Update").IsEnabled,"Updates show both versions and the size together");
+                await Capture("systemrescue-update",Dialog);
+                Dismiss();
                 Click(ExploreTabs.Children.OfType<Button>().Single(b=>(string)b.Content=="Recovery"));
                 await Capture("recovery170");
                 ExploreSearch.Text="MemTest86 VHD";
@@ -397,14 +439,17 @@ public partial class MainWindow
                 }
                 view="d:Windows"; BuildNav(); Refresh(true);
                 await Capture("windows15");
-                ReviewWindows(items.Single(r=>r.File.Name.Contains("11_consumer") && r.File.Name.Contains("march")));
+                var demoWinRow=items.Single(r=>r.File.Name.Contains("11_consumer") && r.File.Name.Contains("march"));
+                ReviewWindows(demoWinRow);
+                // The guide uses the sample drive rather than the local test folder.
+                Body.Children.OfType<TextBlock>().Single(t=>t.Text==demoWinRow.File.DirectoryName).Text=@"K:\Windows";
                 await Capture("winDownload15"); Dismiss(); view="all";
                 var sampleArch = Example("archlinux-2026.09.01-x86_64.iso",1.50,"2026.12.01");
                 sampleArch.Set(sampleArch.Remote! with { Name="archlinux-2026.12.01-x86_64.iso", Size=1610612736 });
                 items.Add(sampleArch); BuildNav(); Refresh();
                 Click(Batch);
                 // Use the example iodd capacity from the sidebar in the guide.
-                var estimate = Body.Children.OfType<TextBlock>().Single(t=>t.Text.Contains(" free on "));
+                var estimate = SectionContent().Children.OfType<TextBlock>().Single(t=>t.Text.Contains(" free on "));
                 estimate.Text = estimate.Text[..estimate.Text.LastIndexOf("    ·    ",StringComparison.Ordinal)] +
                     "    ·    148.2 GiB free on K:";
                 await Capture("winBatch152", Dialog);
@@ -534,7 +579,10 @@ public partial class MainWindow
             await Capture("single162", Dialog);
             Test(!Section().IsExpanded && Fields().Any(t=>t.Text==arch.Name) && Summary().Contains(items[0].Latest),
                 "Review shows the version change with full release data available on demand");
-            var backup = Body.Children.OfType<CheckBox>().Single();
+            var backup = SectionContent().Children.OfType<CheckBox>().Single();
+            Test(!Speed().IsVisible && !backup.IsVisible,"Single update hides transfer controls and backup under Advanced options");
+            Section().IsExpanded=true;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Test(!Summary().Contains("permanently") && backup.IsChecked==true, "Safe backup selection avoids a redundant warning");
             Toggle(backup);
             Test(Summary().Contains("permanently"),"Declining a backup exposes the permanent deletion warning");
@@ -554,6 +602,12 @@ public partial class MainWindow
             await Capture("skip13");
             Dismiss();
             Test(transferOptions == new TransferOptions(), "Dismissing a dialog does not silently change the settings");
+            Click(TransferDefaults);
+            await Capture("transfer-defaults",Dialog);
+            Speed().SelectedItem="12 MiB/s";
+            Run("Save");
+            Test(LoadTransfers(TransferFile)==new TransferOptions(12) && library.Options==transferOptions,
+                "Save global transfer defaults for the next window and the open library");
             ReviewUpdates(items);
             // Leave time to pause the small simulated copy even on a fast SSD.
             Speed().SelectedItem="12 MiB/s";
@@ -592,7 +646,7 @@ public partial class MainWindow
             var row=items.Single(i=>i.File.Name==arch.Name);
             row.Set(newer); Refresh();
             ReviewUpdates([row]);
-            Test((string)Speed().SelectedItem=="12 MiB/s","The chosen drive cap survives a rescan in the same session");
+            Test((string)Speed().SelectedItem=="12 MiB/s","Saved speed survives a rescan");
             Speed().SelectedItem="Unlimited";
             Toggle(OptionBox("Verify download")); Toggle(OptionBox("Verify drive copy"));
             Run("Download to PC only");
@@ -600,9 +654,17 @@ public partial class MainWindow
             Test(row.ListDetail.StartsWith("On PC") && row.File.Name==arch.Name && Summary().Contains("Download verification skipped")
                 && !Report().Contains("Drive copy verified"),"PC-only list label, no false verification");
             Dismiss(); ReviewUpdates([row]);
+            Test((string)Speed().SelectedItem=="12 MiB/s" && OptionBox("Verify download").IsChecked==true &&
+                library.Options==new TransferOptions(12), "A one-time override leaves global settings unchanged");
+            Dismiss(); Click(TransferDefaults);
+            Speed().SelectedItem="Unlimited";
+            Toggle(OptionBox("Verify download")); Toggle(OptionBox("Verify drive copy"));
+            Run("Save");
+            ReviewUpdates([row]);
+            Test(!Section().IsExpanded && Summary().Contains("verification are off"),"Verification warning stays visible outside Advanced options");
             Test((string)Speed().SelectedItem=="Unlimited" && OptionBox("Verify download").IsChecked==false &&
-                OptionBox("Verify drive copy").IsChecked==false, "Selections remembered during the session");
-            Run("Update drive");
+                OptionBox("Verify drive copy").IsChecked==false, "Explicit settings apply to every transfer");
+            Run("Update");
             await Until(()=>!Working && Shade.Visibility==Visibility.Visible);
             Test(items.Any(i=>i.File.Name==newer.Name && i.LastDigest==null && i.State==Mode.Current) &&
                 Summary().Contains("Download and drive verification skipped") &&
@@ -784,7 +846,7 @@ public partial class MainWindow
                 TextBox LabelBox() => Body.Children.OfType<TextBox>().Single();
                 CheckBox PinBox() => Body.Children.OfType<CheckBox>().Single(c => (string)c.Content == "Pin this version");
                 Details(added);
-                Click(Body.Children.OfType<WrapPanel>().SelectMany(p => p.Children.OfType<Button>()).Single(b=>(string)b.Content=="Edit image…"));
+                Run("Edit image…");
                 match = Preview();
                 Test(match.Choice?.Id == "mem" && match.Ready && (string)match.Distro.SelectedItem == "MemTest86",
                     "Edit image reopens the saved match in place");
@@ -806,10 +868,10 @@ public partial class MainWindow
                     !pinned.CanInstall && pinned.CanAddVersion && !pinned.Review && BulkRows().Count == 0 &&
                     !InView(pinned,"updates") && !InView(pinned,"review"), "Pin keeps a chosen version visible without offering replacement");
                 Details(pinned);
-                Test(!Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Replace from file…"),
+                Test(!MenuActions().Any(b=>(string)b.Header=="Replace from file…"),
                     "Pinned image details protect against local replacement");
                 Run("Add alongside…");
-                Test(DialogTitle.Text == "Add another version" && Summary().Contains("stay on the drive") &&
+                Test(DialogTitle.Text == "Add another version" && Summary().Contains("Keep ") &&
                     !Body.Children.OfType<CheckBox>().Any(), "Adding another version never offers to delete the old one");
                 Run("Add alongside");
                 await Until(()=>!Working && checks == null && DialogTitle.Text=="Image added");
@@ -869,7 +931,7 @@ public partial class MainWindow
                 Test(BulkRows().Single()==second, "Removing the latest version makes the remaining update available again");
                 inventory = library.Scan();
                 ReviewUpdates([second]);
-                Click(Body.Children.OfType<Button>().Single(b=>(string)b.Content=="Keep both versions…"));
+                Run("Keep both versions…");
                 Test(DialogTitle.Text=="Add another version" && Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add alongside"),
                     "Switch a normal update to adding a second version");
                 await Capture("alongside190",Dialog);
@@ -897,7 +959,7 @@ public partial class MainWindow
             Run("Check release");
             await Until(()=>DialogTitle.Text.Contains("UEFI ISO"));
             await Capture("memIsoReview");
-            Run("Add to drive");
+            Run("Download & install");
             await Until(()=>!Working && DialogTitle.Text=="Image added");
             Test(items.Single().File.Name=="memtest86-12.0.1008.iso" && !items[0].CanVerify &&
                 Report().Contains("ZIP CRC") && !Report().Contains("Publisher checksum") &&
@@ -923,7 +985,7 @@ public partial class MainWindow
             Test(Body.Children.OfType<ComboBox>().First().SelectedIndex==0, "Search results retain the requested MemTest86 format");
             Run("Check release");
             await Until(()=>DialogTitle.Text.Contains("Fixed VHD"));
-            Test(Summary().Contains("Ready to reuse") && !Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download to PC only"),
+            Test(Summary().Contains("Saved on this PC") && !MenuActions().Any(b=>(string)b.Header=="Download to PC only"),
                 "Reuse the saved VHD when adding to the drive");
             Run("Add to drive");
             await Until(()=>!Working && DialogTitle.Text=="Image added");
@@ -962,16 +1024,16 @@ public partial class MainWindow
             ExploreSearch.Text="MemTest86 VHD";
             PickProject("MemTest86");
             Run("Check release");
-            await Until(()=>DialogTitle.Text=="Review update");
+            await Until(()=>DialogTitle.Text=="MemTest86");
             Test(Summary().Contains("12.0 b1011") && Summary().Contains("12.0 b1010") &&
-                Body.Children.OfType<CheckBox>().Any(c=>c.IsChecked==true),
+                SectionContent().Children.OfType<CheckBox>().Any(c=>c.IsChecked==true),
                 "Explore routes an existing older VHD to update review with its backup selected");
             Dismiss();
             ExploreResetClick(this,new RoutedEventArgs());
             Click(navigation["all"].button);
             ReviewUpdates(BulkRows());
             await Capture("memUpdate");
-            Run("Update drive");
+            Run("Update");
             await Until(()=>!Working && DialogTitle.Text=="Update complete");
             Test(items.Count(r=>r.File.Trashed)==1 && items.Any(r=>r.File.Name=="memtest86-12.0.1011.vhd" && r.State==Mode.Current)
                 && items.Any(r=>r.File.Name=="memtest86-12.0.1008.iso" && !r.File.Trashed),
@@ -999,14 +1061,17 @@ public partial class MainWindow
             var automatic=winNew with { Url=WindowsMirror.DownloadUrl("MVS_Dec_2026_26200.10251_x64_SVFSFX",winNew.Name) };
             selectedWindows.Set(automatic);
             ReviewUpdates([selectedWindows]);
-            var picker=Body.Children.OfType<WindowsLinkBox>().Single();
+            var picker=SectionContent().Children.OfType<WindowsLinkBox>().Single();
+            Test(!picker.IsVisible && !Summary().Contains("archive.org"),"Direct Windows sources stay under Advanced options");
+            Section().IsExpanded=true;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Test(picker.IsVisible && picker.Children.OfType<TextBlock>().First().Text.Contains("Internet Archive") &&
-                Actions.Children.OfType<Button>().Count(b=>b.IsEnabled && (string)b.Content is "Update drive" or "Download to PC only")==2,
+                ActionNamed("Update").IsEnabled && ActionNamed("Download to PC only").IsEnabled,
                 "Direct Windows downloads need no pasted link for either destination");
-            var winBackup = Body.Children.OfType<CheckBox>().Single();
+            var winBackup = SectionContent().Children.OfType<CheckBox>().Single();
             Toggle(winBackup);
             Test(Summary().Contains("permanently") && Summary().Contains("indexed SHA-256") && picker.Paste.IsVisible
-                && !Section().IsExpanded && Fields().Any(t=>t.Text==automatic.Name), "Windows keeps source controls and safety information visible");
+                && Section().IsExpanded && Fields().Any(t=>t.Text==automatic.Name), "Windows keeps source controls and safety information visible");
             Toggle(winBackup);
             uint sequence=7;
             int reads=0;
@@ -1054,8 +1119,9 @@ public partial class MainWindow
             selectedWindows.Set(winNew);
             ReviewUpdates([selectedWindows]);
             var address=Body.Children.OfType<WindowsLinkBox>().Single().Input;
-            var update=Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Update drive");
-            Test(!update.IsEnabled && Summary().Contains("same ISO") && Summary().Contains("third-party"),
+            var update=Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Update");
+            Test(!update.IsEnabled && Summary().Contains("Other copies will be kept") &&
+                Summary().Contains("third-party",StringComparison.OrdinalIgnoreCase),
                 "Windows review warns about duplicate targets and waits for a file link");
             File.WriteAllBytes(Path.Combine(BrowserDownloads,winNew.Name),bytes);
             OnActivated(EventArgs.Empty);
@@ -1073,9 +1139,9 @@ public partial class MainWindow
                 selectedWindows.ListDetail.StartsWith("On PC") && selectedWindows.Remote!.Url=="" &&
                 Report().Contains("indexed SHA-256"), "PC-only verifies Windows, then discards the temporary link");
             Dismiss(); ReviewUpdates([selectedWindows]);
-            Test(!Body.Children.OfType<WindowsLinkBox>().Any() && Summary().Contains("already in DiscShelf"),
+            Test(!Body.Children.OfType<WindowsLinkBox>().Any() && Summary().Contains("Saved on this PC"),
                 "Reuse a cached Windows ISO without a new link");
-            Run("Update drive");
+            Run("Update");
             await Until(()=>!Working && DialogTitle.Text=="Update complete");
             Test(items.Single(x=>x.File.Name==winEarlier).State==Mode.Present && items.Any(x=>x.File.Name==winOld && x.File.Trashed) &&
                 items.Single(x=>x.File.Name==winNew.Name).CanVerify && File.ReadAllText(Path.Combine(winDir,winEarlier))=="earlier",
@@ -1284,7 +1350,7 @@ public partial class MainWindow
             await started.Task.WaitAsync(TimeSpan.FromSeconds(4));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Body.Children.OfType<ComboBox>().First().SelectedIndex=2;
-            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"));
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download & install"));
             slow.SetResult(arch);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Test(!Summary().Contains("Edition mismatch") && (string)Body.Children.OfType<ComboBox>().Last().SelectedItem==linuxFolder &&
@@ -1294,6 +1360,12 @@ public partial class MainWindow
                 SectionContent().Children.OfType<Button>().Any(b=>b.Content.ToString()!.Contains("DistroWatch")),
                 "Download details include the project's DistroWatch source without adding another prompt");
             await Capture("explore-review");
+            var splitButton=Actions.Children.OfType<Button>().Single(b=>b.ContextMenu!=null);
+            Click(splitButton);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Test(splitButton.ContextMenu.IsOpen && ActionNamed("Download to PC only").IsVisible,
+                "Open the split button menu to save to the PC");
+            splitButton.ContextMenu.IsOpen=false;
             Run("Download to PC only");
             await Until(()=>!Working && DialogTitle.Text=="PC download report");
             Test(exploreFake.Calls==1 && File.Exists(library.PcFile(virtualIso)) && library.Scan().Images.Count==0 &&
@@ -1309,11 +1381,27 @@ public partial class MainWindow
                 view=="explore" && Cards().Single().Status=="1 of 3 on drive" && items.Single().State==Mode.Current,
                 "Add from verified cache and update Explore, library and counts immediately");
             Dismiss(); PickProject("Alpine Linux");
-            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Show in library") &&
-                Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download to PC only"));
-            var alongside = Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Add alongside");
-            Test(!alongside.IsEnabled && Summary().Contains("Choose another folder"),
-                "Explore blocks a second copy of the same file at an occupied destination");
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Show in library"));
+            Test(Summary().Contains("Up to date") && !Summary().Contains("Choose another folder") &&
+                Body.Children.OfType<ComboBox>().Count()==1 && !Section().IsExpanded &&
+                !Summary().Contains("example.com") && MenuActions().Count()==3,
+                "A current image has one library action, no destination picker and no duplicate warning");
+            await Capture("explore-current",Dialog);
+            var installedMore=Actions.Children.OfType<Button>().Single(b=>b.ContextMenu!=null);
+            Click(installedMore);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Test(installedMore.ContextMenu.IsOpen && ActionNamed("Reinstall…").IsVisible,
+                "The installed image menu opens without closing the dialog");
+            installedMore.ContextMenu.IsOpen=false;
+            Run("Reinstall…");
+            Test(SectionContent().Children.OfType<CheckBox>().Single().IsChecked==true &&
+                ActionNamed("Reinstall").IsEnabled && !Working, "Reinstall opens a separate review with backup enabled");
+            Dismiss(); PickProject("Alpine Linux");
+            await Until(()=>MenuActions().Any(b=>b.Header.ToString()=="Add another copy…"));
+            Run("Add another copy…");
+            var alongside = ActionNamed("Add another copy");
+            Test(!alongside.IsEnabled && alongside.Visibility==Visibility.Collapsed && Summary().Contains("Choose another folder"),
+                "Show the duplicate warning only after requesting another copy");
             Body.Children.OfType<ComboBox>().Last().SelectedItem = exploreRoot;
             Test(alongside.IsEnabled, "Explore permits a separate folder for identical filenames");
             Run("Show in library");
@@ -1336,19 +1424,20 @@ public partial class MainWindow
             ExploreLookup=(_,_)=>Task.FromResult(deck);
             ExploreSearch.Text="SteamOS";
             PickProject("SteamOS");
-            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"));
-            Button ActionNamed(string label)=>Actions.Children.OfType<Button>().Single(b=>(string)b.Content==label);
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download & install"));
+
             var agree=Body.Children.OfType<CheckBox>().Single();
             await Capture("steam162",Dialog);
-            Test(agree.IsChecked==false && !ActionNamed("Add to drive").IsEnabled && !ActionNamed("Download to PC only").IsEnabled &&
+            Test(agree.IsChecked==false && ActionNamed("Download & install").IsVisible &&
+                !ActionNamed("Download & install").IsEnabled && !ActionNamed("Download to PC only").IsEnabled &&
                 Body.Children.OfType<TextBox>().Single().Text.Contains("Steam license test fixture") &&
                 Report().Contains("Fixed VHD") && !Summary().Contains("publisher provides"),
                 "SteamOS displays the current terms and holds both downloads until consent");
             Toggle(agree);
-            Test(ActionNamed("Add to drive").IsEnabled && ActionNamed("Download to PC only").IsEnabled,
+            Test(ActionNamed("Download & install").IsEnabled && ActionNamed("Download to PC only").IsEnabled,
                 "Agreement enables both archive destinations");
             Toggle(agree);
-            Test(!ActionNamed("Add to drive").IsEnabled && !ActionNamed("Download to PC only").IsEnabled,"Withdrawing agreement disables both downloads");
+            Test(!ActionNamed("Download & install").IsEnabled && !ActionNamed("Download to PC only").IsEnabled,"Withdrawing agreement disables both downloads");
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Test(FormatPicker().SelectedIndex==0 &&
                 Fields().Any(t=>t.Text==DiskImage.VhdName(deck.Name)),
@@ -1356,7 +1445,7 @@ public partial class MainWindow
             Toggle(agree);
             FormatPicker().SelectedIndex=1;
             await Until(()=>Report().Contains("Disk archive"));
-            Test(!ActionNamed("Add to drive").IsEnabled && Body.Children.OfType<CheckBox>().Single().IsChecked==false &&
+            Test(!ActionNamed("Download & install").IsEnabled && Body.Children.OfType<CheckBox>().Single().IsChecked==false &&
                 Fields().Any(t=>t.Text==deck.Name),
                 "Choosing the original archive refreshes consent and the file name");
             Dismiss();
@@ -1366,7 +1455,7 @@ public partial class MainWindow
             Test(deckRow.State==Mode.Review && !deckRow.Bulk && !deckRow.CanVerify,"SteamOS always stays outside automatic updates");
             ReviewUpdates([deckRow]);
             Test(Body.Children.OfType<CheckBox>().First().IsChecked==false &&
-                !ActionNamed("Download to PC only").IsEnabled && !ActionNamed("Update drive").IsEnabled,
+                !ActionNamed("Download to PC only").IsEnabled && !ActionNamed("Update").IsEnabled,
                 "SteamOS update requires fresh consent");
             Dismiss();
             const string q4Name="q4os-6.11-x64.r2.iso";
@@ -1377,11 +1466,11 @@ public partial class MainWindow
             ExploreLookup=(_,_)=>Task.FromResult(q4);
             ExploreSearch.Text="Q4OS Plasma";
             PickProject("Q4OS");
-            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"));
-            Test(Summary().Contains("Only MD5") && !ActionNamed("Add to drive").IsEnabled &&
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download & install"));
+            Test(Summary().Contains("Only MD5") && !ActionNamed("Download & install").IsEnabled &&
                 !ActionNamed("Download to PC only").IsEnabled,"Explain MD5 limitations before enabling transfers");
             Toggle(Body.Children.OfType<CheckBox>().Single());
-            Run("Add to drive");
+            Run("Download & install");
             await Until(()=>!Working && DialogTitle.Text=="Image added");
             Test(Report().Contains("MD5 matched") && !Report().Contains("Publisher checksum verified") &&
                 File.ReadAllBytes(Path.Combine(linuxFolder,q4Name)).SequenceEqual(bytes) && Cards().Single().Status=="1 of 3 on drive",
@@ -1399,11 +1488,11 @@ public partial class MainWindow
             ExploreLookup=(_,_)=>Task.FromResult(fyde);
             ExploreSearch.Text="FydeOS Intel Modern";
             PickProject("FydeOS");
-            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Add to drive"));
+            await Until(()=>Actions.Children.OfType<Button>().Any(b=>(string)b.Content=="Download & install"));
             Test(Report().Contains("original archive") && Summary().Contains("virtual USB") &&
                 FormatPicker().SelectedIndex==0,"FydeOS explains extraction, disk space and verification");
             await Capture("review-vhd-fixture");
-            Run("Add to drive");
+            Run("Download & install");
             await Until(()=>!Working && DialogTitle.Text=="Image added");
             var liveVhd=items.Single(i=>i.Product.Id==fyde.ExploreId);
             Test(Report().Contains("fixed VHD layout checked") && liveVhd.File.Name==fyde.TargetName &&
@@ -1434,6 +1523,39 @@ public partial class MainWindow
             Run("Copy to library");
             await Until(()=>!Working && File.Exists(Path.Combine(exploreRoot,fyde.TargetName)));
             Test(File.Exists(localZip) && diskHttp.Calls==1,"Local conversion leaves the original archive untouched without redownloading");
+            Dismiss();
+            var updateRoot=Directory.CreateDirectory(Path.Combine(root,"ExploreUpdates")).FullName;
+            library=new Library(updateRoot,()=>"update-test") { Client=exploreHttp, DownloadFolder=Path.Combine(root,"UpdateCache") };
+            string originalIso=Path.Combine(updateRoot,virtualIso.Name);
+            File.WriteAllBytes(originalIso,bytes);
+            inventory=library.Scan();
+            items=[new Row(inventory.Images.Single())];
+            var virtualProduct=items.Single().Product;
+            var alpineEntry=ExploreCatalog.Entries.Single(e=>e.Title=="Alpine Linux");
+            await ExploreDetails(alpineEntry,virtualProduct,resolved:virtualIso);
+            Run("Reinstall…");
+            Run("Reinstall");
+            await Until(()=>!Working && Shade.Visibility==Visibility.Visible);
+            Test(DialogTitle.Text=="Update complete" && File.ReadAllBytes(originalIso).SequenceEqual(bytes) &&
+                library.Scan().Images.Count(i=>i.Trashed)==1,"Reinstall keeps a backup and installs the reviewed release");
+            Dismiss();
+            var nextVirtual=virtualIso with { Version="3.25.0",Name="alpine-virt-3.25.0-x86_64.iso",Url="https://example.com/next.iso" };
+            var preserved=items.Single(i=>!i.File.Trashed);
+            items=[new Row(preserved.File with { Settings=new(Pinned:true) })];
+            await ExploreDetails(alpineEntry,virtualProduct,resolved:nextVirtual);
+            Test(Summary().Contains("Pinned") && ActionNamed("Show in library").IsEnabled &&
+                !MenuActions().Any(i=>i.Header.ToString()=="Reinstall…"),"Explore protects a pinned version when a newer build is available");
+            Dismiss();
+            items=[preserved];
+            await ExploreDetails(alpineEntry,virtualProduct,resolved:nextVirtual);
+            Test(Summary().Contains("3.24.0  →  3.25.0") && ActionNamed("Keep both versions…").IsEnabled,
+                "Explore offers to update one unpinned image or keep both versions");
+            Run("Update");
+            await Until(()=>!Working && Shade.Visibility==Visibility.Visible);
+            Test(DialogTitle.Text=="Update complete" && !File.Exists(originalIso) &&
+                File.ReadAllBytes(Path.Combine(updateRoot,nextVirtual.Name)).SequenceEqual(bytes) &&
+                library.Scan().Images.Count(i=>i.Trashed)==2,"Explore updates the selected edition and retains its previous file");
+            Dismiss();
             var builds=Directory.CreateDirectory(Path.Combine(root,"BuildDates")).FullName;
             var timestamp=new DateTimeOffset(2026,12,29,20,40,55,TimeSpan.Zero);
             Row Bazzite(string name, string date, long size)
@@ -1467,10 +1589,18 @@ public partial class MainWindow
                 !Section().IsExpanded && Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Add alongside").IsEnabled,
                 "Add alongside accepts the original folder and keeps the publisher name in details");
             Dismiss();
-            await ExploreDetails(ExploreCatalog.Entries.Single(e=>e.Editions.Contains(amd.Product)),amd.Product,builds,resolved:datedRelease);
-            Test(Summary().Contains(datedName) && Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Add alongside").IsEnabled,
-                "Explore offers the same dated destination beside an older build");
+            var bazEntry=ExploreCatalog.Entries.Single(e=>e.Editions.Contains(amd.Product));
+            await ExploreDetails(bazEntry,amd.Product,builds,resolved:datedRelease);
+            Test(!ActionNamed("Update").IsEnabled,"A changed local file blocks in-place updates from Explore");
             Dismiss();
+            items[0]=new Row(DiskFile.Read(amd.File.FullName));
+            await ExploreDetails(bazEntry,amd.Product,builds,resolved:datedRelease);
+            Test(Summary().Contains(datedName) && ActionNamed("Update").IsEnabled && ActionNamed("Keep both versions…").IsEnabled,
+                "Explore offers a dated update and a separate way to keep both builds");
+            Run("Keep both versions…");
+            Test(ActionNamed("Add another copy").IsEnabled, "Dated releases can coexist in the original directory");
+            Dismiss();
+            items[0]=amd;
             var misleading=Bazzite(datedName,"2026051607445300",amd.File.Length);
             misleading.Set(amd.Remote);
             Test(misleading.State==Mode.Update && misleading.Local=="2026-05-16",
@@ -1508,7 +1638,7 @@ public partial class MainWindow
             await Capture("installer-updates",Dialog);
             Dismiss();
             ReviewUpdates([unraid]);
-            Test(Body.Children.OfType<CheckBox>().Single() is { IsChecked:true,IsEnabled:false },
+            Test(SectionContent().Children.OfType<CheckBox>().Single() is { IsChecked:true,IsEnabled:false },
                 "Protect an Unraid installer with persistent data during an individual update");
             Dismiss();
             var restored = new MainWindow(appearanceFile, () => false);

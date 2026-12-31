@@ -10,7 +10,7 @@ public partial class MainWindow
         bool vhd = release.Package!.Vhd;
         Say(vhd ? "Mount as a virtual USB disk on iODD and boot in UEFI mode."
             : "PassMark’s unsupported UEFI ISO needs an ISO-capable boot menu.", vhd ? "ValueInk" : "WarnInk", 13);
-        Say("Verification covers the ZIP and image. PassMark publishes no separate checksum.", "Muted", 13);
+        Say("ZIP and image checks only. No publisher checksum.", "Muted", 13);
     }
 
     void ChooseMemTest(string? directory = null, bool? vhd = null)
@@ -25,7 +25,6 @@ public partial class MainWindow
             ActionButton("Choose folder…", () => BrowseClick(this, new RoutedEventArgs()), "Primary");
             return;
         }
-        Say("Adds one image file without formatting the drive.");
         var format = ExplorePicker("Image format", ["Fixed VHD  ·  iODD virtual USB", "UEFI ISO  ·  Other drives and ISO boot menus"],
             (vhd ?? MemTestPackage.PreferVhd(library.Label)) ? 0 : 1);
         var info = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Margin = new Thickness(0, 0, 0, 14) };
@@ -36,14 +35,14 @@ public partial class MainWindow
             installed.FirstOrDefault(r => r.Product.Id == (format.SelectedIndex == 0 ? "mem-vhd" : "mem"))?.File.DirectoryName ??
             installed.FirstOrDefault()?.File.DirectoryName ??
             folders.FirstOrDefault(d => Path.GetFileName(d).Equals("Utilities", StringComparison.OrdinalIgnoreCase)) ?? library.Root;
-        var target = ExplorePicker("Destination folder", folders, Array.IndexOf(folders, directory));
+        var target = ExplorePicker("Save to", folders, Array.IndexOf(folders, directory));
         void Explain()
         {
             bool fixedDisk = format.SelectedIndex == 0;
             info.Tone(fixedDisk ? "ValueInk" : "WarnInk");
             info.Text = fixedDisk
                 ? "Mount the VHD as a removable USB disk on iODD and boot in UEFI mode."
-                : "PassMark’s unsupported ISO needs a UEFI boot menu that can load ISOs. Copying it alone won’t make an ordinary USB stick bootable.";
+                : "Requires an ISO-capable UEFI boot menu. Copying this file alone won’t boot an ordinary USB stick.";
             target.ToolTip = target.SelectedItem;
         }
         format.SelectionChanged += (_, _) => Explain();
@@ -85,27 +84,31 @@ public partial class MainWindow
             Say($"{Catalog.Pretty(product,release.Version)}   ·   {Library.Format(release.DownloadSize!.Value)} ZIP   ·   {Library.Format(release.Size!.Value)} image", "Ink", 14, true);
             Say("Destination   " + folder, "ValueInk", 13);
             MemTestNotice(release);
-            var details = More("Download details");
+            var details = More(old==null ? "Advanced options" : "Details");
             Field("Image", release.Name, details);
             Link("PassMark download page  ↗", () => OpenWeb(product.Site), details);
             bool cached = File.Exists(lib.PcFile(release));
             if (cached)
             {
-                Say("Saved on this PC. Ready to reuse.", "GoodInk", 13);
-                Link("Open PC downloads  ↗", () => OpenDownloads(lib.DownloadFolder));
+                Say("Saved on this PC", "GoodInk", 13);
+                Link("Open PC downloads  ↗", () => OpenDownloads(lib.DownloadFolder),details);
             }
             if (old != null)
-                Say(old.State == Mode.Ahead ? "This folder already contains a newer build." : "This build is already in the selected folder.", "GoodInk", 13, true);
-            var settings = old != null && cached ? null : TransferSettings(true, true);
+                Say(old.State == Mode.Ahead ? "Newer version on drive" : "✓  Up to date", "GoodInk", 13, true);
+            var settings = old != null && cached ? null : TransferSettings(details,true,true,pcOnly:old!=null);
             void StartJob(bool pcOnly)
             {
                 settings?.Invoke();
+                Dismiss();
                 _ = Install([(old, release)], true, pcOnly, folder);
             }
-            ActionButton("Back", () => ChooseMemTest(folder, vhd));
-            if (!cached) ActionButton("Download to PC only", () => StartJob(true));
-            if (old == null) ActionButton("Add to drive", () => StartJob(false), "Primary");
-            else ActionButton("Show in library", () => ShowInLibrary(old), "Primary");
+            var pc=cached ? null : DownloadChoice(()=>StartJob(true));
+            if (old==null)
+            {
+                ActionButton("Back",()=>ChooseMemTest(folder,vhd));
+                TransferActions(ActionButton(cached ? "Add to drive" : "Download & install",()=>StartJob(false),"Primary",false),false,pc);
+            }
+            else InstalledActions(old,pc,MenuChoice("Choose format or folder…",()=>ChooseMemTest(folder,vhd)));
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested) { }
         catch (Exception ex)

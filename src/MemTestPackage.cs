@@ -114,8 +114,8 @@ internal sealed class MemTestPackage
         string number = version.Groups[1].Value + "." + (version.Groups[2].Success ? version.Groups[2].Value : "0") + "." + build.Groups[1].Value;
         var pack = new MemTestPackage(data, entry, vhd, url, number);
         string note = vhd
-            ? "DiscShelf converts PassMark’s USB image to a fixed VHD for virtual USB boot. Mount the VHD on your iODD."
-            : "PassMark provides this UEFI ISO without support. Boot it with an ISO-capable loader. Copying it alone won’t make a USB stick bootable.";
+            ? "Mount the fixed VHD as a virtual USB disk on your iODD."
+            : "PassMark’s unsupported UEFI ISO requires an ISO-capable boot menu.";
         return new Release(number, pack.Name, url, "", note, Size: pack.Length) { Package = pack };
     }
 

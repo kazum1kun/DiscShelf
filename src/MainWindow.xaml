@@ -32,7 +32,15 @@
                         <StackPanel x:Name="Folders"/>
                     </ScrollViewer>
                     <StackPanel Grid.Row="3" Margin="0,5,0,13">
-                        <StackPanel x:Name="BinNav" Margin="0,0,0,9"/>
+                        <StackPanel x:Name="BinNav"/>
+                        <Button x:Name="TransferDefaults" Click="TransferDefaultsClick" Style="{StaticResource Plain}"
+                                Margin="0,1,0,8" HorizontalContentAlignment="Left" Foreground="#B4C5DB"
+                                Padding="12,8" AutomationProperties.Name="Transfer settings">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE713;" Style="{StaticResource Glyph}" FontSize="15" Margin="0,0,11,0"/>
+                                <TextBlock Text="Transfer settings" FontSize="13"/>
+                            </StackPanel>
+                        </Button>
                         <Border Background="#0B1626" BorderBrush="#2B3E56" BorderThickness="1" CornerRadius="9" Padding="3" Margin="2,0">
                             <UniformGrid Columns="3" AutomationProperties.Name="Appearance">
                                 <RadioButton x:Name="AutoTheme" Style="{StaticResource ThemeChoice}" GroupName="Appearance"

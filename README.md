@@ -11,9 +11,9 @@ DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the origina
 DiscShelf opens in **Explore**. While you browse, the app checks supported images already in your library. Watch the progress at the bottom of the window or select **Stop checking**. The **Updates** count changes as results arrive. Select **Updates** to review and start transfers.
 
 1. Browse **109 projects**. All offer direct downloads. Choose from **264 ISOs and 7 fixed VHD choices** for 64-bit PCs. The [full catalog](docs/guide.html#catalog) groups them into ten families. Combine a family and a category, such as **Arch** and **Gaming**. Search for **Debian Live KDE** to go straight to that desktop. Select **Not on drive** to see direct downloads for projects missing from your library.
-2. Open a card to check the release, file format and verification options. Switch editions from the drop-down. Most projects open the first missing edition unless the search matches a particular one. MemTest86 suggests a format for your drive. Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track its branch on later updates.
-3. Choose a folder in the active library. DiscShelf suggests **Linux** or **Utilities** for recovery tools when available. **Add to drive** downloads to your PC first and adds the file without overwriting existing files. **Download to PC only** saves a reusable copy in the usual cache. Both paths keep the transfer and verification options.
-4. Open **All images** to see each check result. If you already have an edition, **Show in library** locates it for updates. Find MemTest86 under **Recovery**. Existing Windows images and manual replacements remain in the library.
+2. Open a card to choose an edition. A search for a specific edition takes priority. Otherwise, the picker prefers an edition on the drive. For new downloads, Ubuntu defaults to LTS. FreeBSD, Rocky Linux, AlmaLinux and CentOS Stream start on the latest listed major release and track that branch on later updates.
+3. For a new image, choose **Save to** and select **Download & install**. The suggested folder is **Linux** or **Utilities** for recovery tools. A cached image offers **Add to drive**. The arrow beside the main action includes **Download to PC only**.
+4. A current image shows its version, size and folder. Choose **Show in library** to find it, or **More** for another copy, a PC download or a reinstall. For an available update, review the version change and choose **Update**. The arrow includes **Keep both versions…**. Pinned images and multiple copies open in the library for individual review.
 
 **New to Explore** shows 30 recent additions. **Popular** shows the 25 highest-ranked projects in the catalog, with one card per DistroWatch project.
 
@@ -23,7 +23,7 @@ Every release contains the [complete JSON catalog](catalog/catalog.json) in the 
 
 Select the gear next to **Explore** or choose **About → Distro catalog**. Choose **Import JSON…** and try [the sample catalog](catalog/example.json). It adds OpenBSD, adds Debian Edu to the Debian card and supplies a new lookup for Debian netinst. Review the affected editions and publisher sites before applying. Changes also reach local imports, existing image matches and update checks.
 
-To check for catalog updates, paste a public GitHub file link or a direct HTTPS URL for a **signed** catalog. Verify the signing key fingerprint on first connection. DiscShelf checks at startup or when you choose **Check now**. A newer revision waits until the app is idle, then asks you to **Update catalog** or choose **Later**. You can expand the prompt to review changes before accepting. Only approved revisions are saved. If the server is unavailable, the last approved copy stays active. If that copy cannot load, DiscShelf uses its built-in catalog. No remote catalog is configured by default.
+For online updates, paste a GitHub file link or direct HTTPS URL for a **signed** catalog. Choose **Preview**, verify the signing key fingerprint and select **Connect**. When a new revision is available, review the changes and choose **Update catalog** or **Later**. **Check now** runs a manual check. The last approved copy works offline, with the built-in catalog as a fallback.
 
 [Write, test and publish definitions](catalog/README.md) for ISO listings, version folders, per-file checksums and GitHub release assets. The app accepts data only. New conversion formats and specialized publisher workflows can still require an app update.
 
@@ -31,7 +31,7 @@ To check for catalog updates, paste a public GitHub file link or a direct HTTPS 
 
 - **Popularity** shows a project’s [DistroWatch rank by average daily page hits over three months](https://distrowatch.com/dwres.php?resource=popularity). This measures reader interest. Five bars mean the top 10, four mean ranks 11–25, three mean 26–50, two mean 51–100 and one means 101 or lower.
 - **★** shows the [average reader rating](https://distrowatch.com/dwres.php?resource=ranking&sort=votes) out of 10. The count in parentheses tells you how many ratings contributed. **Unranked** and **No ratings** indicate missing data.
-- Hover over the numbers for the project, page hits, rating count and snapshot date. Open **Download details** for the DistroWatch link. Editions such as Fedora Server share their project’s figures. Distributions with their own listings, such as Kubuntu, have separate scores.
+- Hover over the numbers for the project, page hits, rating count and snapshot date. Open **Details** or **Advanced options** for the DistroWatch link. Editions such as Fedora Server share their project’s figures. Distributions with their own listings, such as Kubuntu, have separate scores.
 
 The 31 December 2026 snapshot ships with DiscShelf and works offline. Browsing Explore sends no requests to DistroWatch. Release checks still use the publishers’ download sites.
 
@@ -62,7 +62,7 @@ Unmount the installer before updating. The new VHD starts with fresh settings. D
 ## SteamOS and FydeOS
 
 1. Select **Explore → Fixed VHDs** and open **SteamOS** or **FydeOS**. Pick the correct graphics hardware for FydeOS. SteamOS downloads require acceptance of [Valve’s license](https://store.steampowered.com/steamos/download/?ver=steamdeck).
-2. Leave **Save as** on **Fixed VHD · iODD virtual USB**. Both **Download to PC only** and **Add to drive** automatically extract and convert the partitioned disk. Select **Original archive** to keep the publisher's format instead. Existing archive copies are preserved.
+2. Leave **Image format** on **Fixed VHD · iODD virtual USB**. Both **Download to PC only** and **Download & install** automatically extract and convert the partitioned disk. Select **Original archive** to keep the publisher's format instead. Existing archive copies are preserved.
 3. Allow PC space for the compressed download and expanded VHD together. FydeOS shows the expected size when the ZIP header includes it. SteamOS size is checked during extraction. A completed VHD stays on the PC if copying fails. Pause and cancel also work during extraction.
 4. On the [iODD Mini](https://help.iodd.kr/product-reference-wiki/iodd-mini), mount the VHD as a virtual USB drive and select it from the computer's boot menu. Boot compatibility depends on the target hardware. The VHD must be contiguous. DiscShelf checks this before publishing on iODD volumes.
 5. To convert a saved ZIP or BZ2, open the archive’s library row and choose **Convert to fixed VHD…**. You can also drag the archive onto DiscShelf. Keep the original publisher filename. Local conversion leaves the source untouched and requires no new download.
@@ -83,7 +83,7 @@ DiscShelf saves your theme choice on this PC in `%LOCALAPPDATA%\DiscShelf\appear
 
 1. DiscShelf looks for the volume labeled **iodd**, preferring K:. Use **Change folder** to select a different local drive or directory for this session. The next launch will look for iodd again.
 2. DiscShelf checks supported library images in the background after scanning. It requests release information from publishers and mirrors over HTTPS. It does not upload your inventory. The Explore catalog is stored locally. Opening an edition checks its download separately.
-3. Click a row for available actions. Expand **File and source details** for the full path, release files and checksums. Use **Ctrl+F** to search, or select a folder on the left. **F5** rescans the library after you copy files in Explorer. **Check for updates** refreshes release metadata for the whole library.
+3. Click a row to see its status. Use **More** for actions such as editing, verifying and deleting. Expand **File and source details** for the full path, release files and checksums. Use **Ctrl+F** to search, or select a folder on the left. **F5** rescans the library after you copy files in Explorer. **Check for updates** refreshes release metadata for the whole library.
 4. Select **Update** for one image or use the green update button to review a batch from the current view. Deselect anything you want to keep. The download and free-space estimates use server headers when available. The queue processes one image at a time. Each successful install updates the row, drive space, and counts immediately. Finished items leave the **Updates** view and appear in **All images**.
 5. **Add local image** copies a local file into a library folder. You can also drag one file onto the window. **Replace from file** copies an image of the same format and keeps the source file. The selected filename becomes the new name on the drive.
 
@@ -99,15 +99,15 @@ A manual match leaves the installed version **Unknown**. DiscShelf checks the se
 
 ### Edit or pin an existing image
 
-Open the image and choose **Edit image…**, or use its **…** menu. Select the matching distro and edition, then choose **Save changes**. **Reset** restores filename detection. The editor offers ISO editions for ISOs and fixed VHD editions for VHDs. It checks the disk layout before applying a new VHD match. Other formats support labels and pins.
+Open the image and choose **More → Edit image…**, or use its **…** menu. Select the matching distro and edition, then choose **Save changes**. **Reset** restores filename detection. The editor offers ISO editions for ISOs and fixed VHD editions for VHDs. It checks the disk layout before applying a new VHD match. Other formats support labels and pins.
 
-**Version label** is optional and searchable. It does not affect the publisher lookup or serve as evidence of the installed version. **Pin this version** keeps just this file out of updates and prevents replacement until you unpin it. You can still check the latest release, verify the image or deliberately move it to Trash. Use **… → Pin version** or **Unpin version** for a quick change. When adding a new ISO or VHD, the same settings are under **File details, version and checksum**.
+**Version label** is optional and searchable. It does not affect the publisher lookup or serve as evidence of the installed version. **Pin this version** keeps just this file out of updates and prevents replacement until you unpin it. You can still check the latest release, verify the image or deliberately move it to Trash. Use **… → Pin version** or **Unpin version** for a quick change. When adding a new ISO or VHD, the same settings are under **Advanced options**.
 
 DiscShelf saves these settings in the adjacent `.DiscShelf` folder. Editing keeps the original image, path and modification time intact. Pinning and changing a label preserve the last release check. A different edition starts a fresh check.
 
 ### Keep multiple versions
 
-- To keep your existing copy and get the latest release, choose **Keep both versions…** on an individual update, or **Add alongside** from Explore. A pinned image offers **Add alongside…** in its details when an update is available.
+- Open the arrow beside **Update** and choose **Keep both versions…**. For a current release, use **More → Add another copy…** in Explore. A pinned image offers **Add alongside…** in its library details when an update is available.
 - For an older release you already have, use **Add local image**. Explore still offers the current publisher release. The confirmation screen shows **Save as** when DiscShelf will add a date.
 - **Show in library** shows all copies of the selected edition. Expand **File and source details** to switch between them. If several visible versions would update to one destination, **Update all** picks the newest eligible unpinned copy. When the latest version is already there, the others are kept. Pin any version you want protected even if the newer copy moves.
 
@@ -119,7 +119,7 @@ Bazzite, Aurora, Bluefin, RakuOS and Peppermint OS reuse ISO filenames. For thes
 - Other downloads use the server’s file date plus ten characters of the publisher checksum to distinguish builds from the same day. If the date is missing, `saved-` marks the day DiscShelf checked the release.
 - A local import without a recognized build timestamp uses `file-` and the file’s modification time. A DiscShelf date is added only once.
 
-Dates are in UTC. They help identify files. Update checks still use publisher data and the contents of the image. DiscShelf keeps the original publisher name in the PC download folder. Rescanning leaves existing files alone. **Update drive** still replaces the selected copy. Choose **Add alongside** to keep both. If the exact destination name is occupied, choose another folder.
+Dates are in UTC. They help identify files. Update checks still use publisher data and the contents of the image. DiscShelf keeps the original publisher name in the PC download folder. Rescanning leaves existing files alone. **Update** still replaces the selected copy. Choose **Keep both versions…** to keep both. If the exact destination name is occupied, choose another folder.
 
 ## Windows installation media
 
@@ -137,11 +137,11 @@ If several visible Windows images in one folder share the same destination, the 
 
 ### Updating a single Windows ISO
 
-1. Select **Update** on the Windows row you want to replace. Check the language, edition and architecture. Expand **Files and checksum** to compare filenames and see the indexed SHA-256.
-2. Use the default mirror or choose **Open ZeroFS & capture** to open the exact file listed on [Massgrave](https://massgrave.dev/windows_11_links). The button name follows the file host. **Massgrave list** opens the relevant catalog and targets the ISO name in browsers that support text highlights.
+1. Select **Update** on the Windows row you want to replace. Check the language, edition and architecture. Expand **Advanced options** to compare filenames and see the indexed SHA-256.
+2. Use the default mirror or choose **Advanced options → Open ZeroFS & capture** to open the exact file listed on [Massgrave](https://massgrave.dev/windows_11_links). The button name follows the file host. **Massgrave list** opens the relevant catalog and targets the ISO name in browsers that support text highlights.
 3. Complete any browser check. Copy the file link from your browser’s Downloads list and switch back. DiscShelf checks the clipboard once for a newly copied HTTPS link containing the expected filename. You can also use **Paste link** or **Ctrl+V** for a link that hides the filename. Paste a file URL, not a web page. **Use default** clears the override.
-4. Confirm the source and choose **Download to PC only** or **Update drive**. Temporary links stay with this transfer. If the browser has already started the same transfer, cancel the duplicate or let the browser finish and use its file. A server may restrict a link to the browser session.
-5. If you download through a browser, return to the dialog once the download completes. DiscShelf looks for the exact filename and byte count in the local Windows Downloads folder. **Choose ISO…** works for other folders and renamed files. Browser downloads remain on your PC.
+4. Choose **Update**, or open its arrow for **Download to PC only**. Temporary links stay with this transfer. If the browser has already started the same transfer, cancel the duplicate or let the browser finish and use its file. A server may restrict a link to the browser session.
+5. If you download through a browser, return to the dialog once the download completes. DiscShelf looks for the exact filename and byte count in the local Windows Downloads folder. Use the arrow beside **Update** for **Choose ISO…** if the file is elsewhere or renamed. Browser downloads remain on your PC.
 6. Leave **Keep previous image in Trash** on to retain a rollback copy. If two older images in a folder point to the same new ISO, only the one you select is replaced. The other shows **On drive** after the new image is present.
 
 Windows updates always verify size and SHA-256 before writing to the library, including when **Verify non-Windows downloads** is off in a mixed batch. The extra drive read-back follows **Verify drive copy**. **Current** indicates that filename and length match. To check actual bytes on an existing drive, open the row and select **Verify checksum**.
@@ -157,7 +157,7 @@ Windows updates always verify size and SHA-256 before writing to the library, in
 ## MemTest86 Free
 
 1. Open **Explore → Recovery → MemTest86**. Choose the format and folder, then select **Check release**. The drive label sets the default format. You can also use the **ISO images** or **Fixed VHDs** filter, or search for **MemTest86 VHD** or **MemTest86 ISO** to preselect a format.
-2. For an iODD Mini, choose **Fixed VHD**. DiscShelf reads the disk image from [PassMark’s USB download](https://www.memtest86.com/download.htm) and adds a fixed VHD footer on the PC. Select **Add to drive**, then mount the file on the [iODD Mini](https://help.iodd.kr/product-reference-wiki/iodd-mini) as a removable virtual USB disk and boot in UEFI mode. DiscShelf never runs ImageUSB or formats a physical drive.
+2. For an iODD Mini, choose **Fixed VHD**. DiscShelf reads the disk image from [PassMark’s USB download](https://www.memtest86.com/download.htm) and adds a fixed VHD footer on the PC. Select **Download & install** or **Add to drive** for a cached file, then mount the file on the [iODD Mini](https://help.iodd.kr/product-reference-wiki/iodd-mini) as a removable virtual USB disk and boot in UEFI mode. DiscShelf never runs ImageUSB or formats a physical drive.
 3. For a regular USB drive or an ISO library, choose **UEFI ISO**. DiscShelf extracts the latest ISO from [PassMark’s CD/DVD page](https://www.memtest86.com/tech_booting-cd-dvd.html). PassMark offers it without support. A plain USB stick needs a compatible boot menu to start an ISO. Copying the file alone will not make the stick bootable.
 4. Choose **Download to PC only** to keep either image on the PC. **Check for updates** tracks the two formats independently. An existing ISO stays an ISO. Use the MemTest86 card to add the VHD alongside it. For a newer build of an installed format, the card opens the update review. Unmount the image before replacing it. Save any reports you need from inside the old VHD first.
 
@@ -187,9 +187,9 @@ DiscShelf reserves space for the fixed VHD before copying. On a volume labeled *
 
 **Download to PC only** saves each image under **%LOCALAPPDATA%\DiscShelf\Downloads**. Its subfolder uses the reference checksum, the MemTest86 ZIP hash or an identifier for a download that required individual review. Existing rows show **On PC** as downloads finish. The drive stays unchanged. Open the downloads folder from the completion screen. Plan enough free PC space for the expanded images.
 
-**Update drive** downloads on the PC first, then copies to the destination. Allow space on the PC for at least one full image. DiscShelf reuses matching downloads from earlier transfers. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
+**Update** downloads on the PC first, then copies to the destination. Allow space on the PC for at least one full image. DiscShelf reuses matching downloads from earlier transfers. The PC copy is removed after a successful installation. Move it to another folder first if you want an independent copy.
 
-Expand **Download details** in Explore to inspect filenames, checksums and the publisher’s site. When adding a local image, expand **File details** to check its full path or enter a SHA-256 or SHA-512 value.
+Open **Details** or **Advanced options** in Explore to inspect filenames, checksums and the publisher’s site. **Advanced options** on a local import includes the source path, version label, pin and optional checksum.
 
 ### Transfer reports
 
@@ -197,7 +197,7 @@ Reports show how many images finished, any skipped checks and what to do if a tr
 
 ### Transfer controls
 
-Choose settings in the update, add or replace dialog. Starting a transfer remembers them until you close the app. Each launch starts at **Unlimited** with both verification options enabled.
+Use **Transfer settings** in the sidebar to save defaults on this PC. The initial settings are **Unlimited** with both verification options enabled. Changes under **Advanced options** apply only to the current transfer or batch. A warning stays visible whenever optional verification is off.
 
 - **Drive speed** applies to drive reads and writes. Choose 6, 12, 24 or 48 MiB/s, or **Unlimited** to remove the app's speed cap. Network downloads are always uncapped.
 - **ETA** estimates the time left in the current step from the remaining bytes and the average transfer speed. It resets when the next download, extraction, copy or verification begins. It stays hidden while paused or when the size or speed is unknown.

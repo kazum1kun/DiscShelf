@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     internal MainWindow(string settingsFile, Func<bool> detectDark)
     {
         appearanceFile = settingsFile;
+        transferOptions = LoadTransfers(TransferFile);
         systemDark = detectDark;
         appearance = LoadAppearance(appearanceFile);
         Palette.Install(UseDark);
@@ -111,7 +112,7 @@ public partial class MainWindow : Window
         bool online = library != null;
         ExploreCards.IsEnabled = !Working;
         Add.IsEnabled = online && !Working;
-        About.IsEnabled = CatalogSettings.IsEnabled = !Working;
+        About.IsEnabled = CatalogSettings.IsEnabled = TransferDefaults.IsEnabled = !Working;
         Browse.IsEnabled = Rescan.IsEnabled = !Working;
         Open.IsEnabled = online;
         Check.IsEnabled = online && !Working;

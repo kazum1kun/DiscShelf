@@ -195,9 +195,9 @@ public sealed partial class Feeds
         long size=reply.Content.Headers.ContentLength ?? 0;
         var tag=md5==null && reply.Headers.ETag is { IsWeak:false,Tag:not "*" } etag ? etag.Tag : null;
         var source=new ReviewedSource(p.Id,link,name,size,tag,md5?.ToLowerInvariant(),license);
-        string note=md5!=null ? "Only MD5 is available. It can detect transfer errors but does not establish authenticity." :
+        string note=md5!=null ? "Only MD5 is available. It detects transfer errors but cannot verify authenticity." :
             (p.Feed=="pika" ? "PikaOS denied access to the SHA-256 file." : "No publisher checksum is available.")+
-            " DiscShelf checks the server’s file identity, size and format.";
+            " Limited to file identity, size and format checks.";
         var release=new Release(p.VersionOf(name),name,link,"",note,true,size){Review=source};
         if(!source.Matches(release) || expectedSize!=null && size!=expectedSize)
             throw new InvalidDataException("Could not confirm this edition’s download location, version and file size.");

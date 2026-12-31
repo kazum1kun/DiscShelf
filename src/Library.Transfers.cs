@@ -1,6 +1,6 @@
 namespace DiscShelf;
 
-// Zero means uncapped. The dialog remembers choices for this session only.
+// Zero means uncapped. Each transfer gets its own snapshot of these preferences.
 public sealed record TransferOptions(int SpeedMiB = 0, bool VerifyDownload = true, bool VerifyCopy = true);
 
 // A pause affects one running job, including every subsequent item of its queue.

@@ -76,7 +76,7 @@ internal partial class ImportMatch : UserControl
         Logo.Content = row;
         Title.Text = unknown ? (vhd ? "Unrecognized VHD" : "Unrecognized ISO") : row.Title + "   ·   " + row.Detail;
         Source.Text = !Ready ? "Choose a distro or reset to use the filename." :
-            unknown ? existing ? "You can leave this image unmatched." : "You can import this image without a match." :
+            unknown ? "Optional match" :
             Choice != null ? existing ? "Manual match" : "Manual match   ·   Version unknown" :
             "Detected from filename" + (row.Local == "—" ? "" : "   ·   " + row.Local);
         Change.Content = editing ? "Reset" : unknown ? "Choose distro" : "Change";

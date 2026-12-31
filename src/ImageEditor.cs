@@ -15,7 +15,7 @@ public partial class MainWindow
         panel.Children.Add(label);
         Say("For display only. Leave blank to use the detected version.", "Muted", 12, inPanel:panel);
         var pin = Option("Pin this version", initial.Pinned, panel);
-        Say("Keep this copy out of updates. You can still add another version.", "Muted", 13, inPanel:panel);
+        Say("Exclude this copy from updates.", "Muted", 13, inPanel:panel);
         return (label, pin);
     }
 
@@ -79,9 +79,8 @@ public partial class MainWindow
 
     ComboBox VersionFolder(Row row)
     {
-        Say("The existing image will stay on the drive.", "GoodInk", 13);
         var folders = (inventory?.Folders ?? [row.File.DirectoryName]).Order(StringComparer.OrdinalIgnoreCase).ToArray();
-        return ExplorePicker("Destination folder", folders, Array.IndexOf(folders, row.File.DirectoryName));
+        return ExplorePicker("Save to", folders, Array.IndexOf(folders, row.File.DirectoryName));
     }
 
     string? VersionConflict(ComboBox picker, Release release)

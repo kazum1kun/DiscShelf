@@ -65,7 +65,7 @@ public partial class MainWindow
                 Reset.Visibility=Visible(waiting || Input.Text.Length>0);
                 status.Text=warning ?? (Url!=null ? "Using link from " + new Uri(Url).IdnHost :
                     waiting ? "Paste the direct file link from your browser’s Downloads list." :
-                    direct ? "Direct download    ·    "+original : "Get a link for this ISO or paste a direct HTTPS link.");
+                    direct ? "Direct download    ·    "+original : "Choose a local ISO or paste a direct link.");
                 status.Tone(warning!=null ? "WarnInk" : Ready ? "GoodInk" : "ValueInk");
                 Changed?.Invoke();
             }
@@ -133,8 +133,6 @@ public partial class MainWindow
             Capture.ToolTip="Open the exact listing for "+release.Name+" and check for a newly copied link once on return.";
             if (source.FilePage!="") WebButton("Massgrave list",()=>Open(source.Listing(release.Name)));
             WebButton("NTriver",()=>Open(source.LinkGenerator(release.Name)));
-            Children.Add(new TextBlock { Text="Capture checks the clipboard once when you return from the browser.",
-                FontSize=12, TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8) }.Tone("Muted"));
             Input.TextChanged+=(_,_)=>{ hint.Visibility=Visible(Input.Text.Length==0); Refresh(); };
             Reset.Click+=(_,_)=>{ waiting=false; Input.Clear(); Refresh(); };
             Paste.Click+=(_,_)=>{ waiting=true; Input.Clear(); PasteLink(false); };
@@ -169,11 +167,11 @@ public partial class MainWindow
         Say(row.Detail + "    ·    " + (current ? row.Latest : row.Local + "  →  " + row.Latest) +
             "    ·    " + Library.Format(release.Size!.Value), "ValueInk", 14, true);
         ComboBox? target = alongside ? VersionFolder(row) : null;
-        if (!alongside && row.CanAddVersion) Link("Keep both versions…", () => ReviewWindows(row, true));
+        if (!alongside && !current) Say(folder,"Muted",13);
         if (alongside) conflict = false;
-        if (conflict) Say("This ISO already exists. You can still download to your PC.", "WarnInk", 13, true);
-        else if (shared && !current) Say("Other copies of the same ISO will be kept.", "WarnInk", 13, true);
-        var details=More("Files and checksum");
+        if (conflict) Say("That filename is already in use.", "WarnInk", 13, true);
+        else if (shared && !current && !alongside) Say("Other copies will be kept.", "ValueInk", 13);
+        var details=More("Advanced options",out var section);
         if (!current) Field("Selected image", row.File.FullName, details);
         ReleaseFields(release, details);
         if (source.Reference != "") Link("View checksum record  ↗", () => OpenWeb(source.Reference), details);
@@ -181,52 +179,60 @@ public partial class MainWindow
         string? file = null;
         var downloads = BrowserDownloads ?? DefaultDownloads();
         WindowsLinkBox? link = null;
-        if (cached) Say("ISO already in DiscShelf’s PC downloads. Verified again before use.", "GoodInk", 13);
+        if (cached) Say("Saved on this PC", "GoodInk", 13);
         else
         {
             link=new WindowsLinkBox(this,release);
-            Body.Children.Add(link);
+            if (release.Url=="") Body.Children.Insert(Body.Children.IndexOf(section),link);
+            else details.Children.Insert(0,link);
         }
         var selectedFile = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13,
             Margin = new Thickness(0,0,0,6), Visibility = Visibility.Collapsed }.Tone("ValueInk");
         Body.Children.Add(selectedFile);
-        Say("Uses third-party sources. DiscShelf always checks the size and indexed SHA-256.", "Muted", 13);
+        Say("Third-party source · indexed SHA-256 required", "Muted", 13);
         bool canWrite = !current && !conflict && (alongside ? row.CanAddVersion : row.CanInstall);
         if (canWrite)
         {
             try { lib.CheckSpace(release.Size.Value); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { Say(ex.Message + " You can still download to this PC.", "WarnInk", 13); canWrite = false; }
+            { Say(ex.Message,"WarnInk",13); canWrite = false; }
         }
-        var settings = canWrite ? TransferSettings(false) : null;
-        var keep = canWrite && !alongside ? KeepBackup() : null;
+        var settings = canWrite ? TransferSettings(details,false) : null;
+        var keep = canWrite && !alongside ? KeepBackup(details) : null;
         var conflictHint = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Visibility=Visibility.Collapsed }.Tone("WarnInk");
         Body.Children.Add(conflictHint);
         void StartJob(bool pcOnly)
         {
             if (row.Remote != release || library != lib) { Alert("Release changed", "Reopen the image to review its current release."); return; }
             if (!pcOnly) settings?.Invoke();
+            Dismiss();
             var urls=file==null && link?.Url is { } url ? new Dictionary<Row,string> { [row]=url } : null;
             _ = Install([(row, release)], keep?.IsChecked != false, pcOnly, target?.SelectedItem as string,
                 windowsLinks:urls, windowsFile:file, alongside:alongside);
         }
         CancelButton();
-        var browse = ActionButton("Choose ISO…", null);
-        browse.Visibility = canWrite ? Visibility.Visible : Visibility.Collapsed;
-        var pc = ActionButton("Download to PC only", () => StartJob(true), canWrite ? "" : "Primary");
-        var apply = ActionButton(alongside ? "Add alongside" : "Update drive", () => StartJob(false), "Primary");
-        apply.Visibility = canWrite ? Visibility.Visible : Visibility.Collapsed;
+        var browse = MenuChoice("Choose ISO…",()=>{ });
+        var pc = DownloadChoice(()=>StartJob(true));
+        var apply = ActionButton(canWrite ? alongside ? "Add alongside" : "Update" : cached ? "Open PC downloads" : "Download to PC",
+            () =>
+            {
+                if (!canWrite && cached) { Dismiss(); OpenDownloads(lib.DownloadFolder); }
+                else StartJob(!canWrite);
+            }, "Primary",false);
+        TransferActions(apply, false, canWrite ? pc : null, canWrite ? browse : null,
+            !alongside && row.CanAddVersion ? MenuChoice("Keep both versions…",()=>ReviewWindows(row,true)) : null);
         void RefreshSource()
         {
             bool ready = cached || link?.Ready==true;
-            pc.IsEnabled = ready && file == null;
+            pc.IsEnabled = ready && !cached && file == null;
             var problem = target == null ? null : VersionConflict(target, release);
             conflictHint.Text = problem ?? "";
             conflictHint.Visibility = Visible(problem != null);
-            apply.IsEnabled = canWrite && problem == null && (ready || file != null);
+            apply.IsEnabled = problem == null && (ready || file != null);
             selectedFile.Text = file == null ? "" : "Selected ISO on this PC   ·   " + file;
             selectedFile.Visibility = file == null ? Visibility.Collapsed : Visibility.Visible;
-            browse.Content = file == null ? "Choose ISO…" : "Clear selection";
+            browse.Header = file == null ? "Choose ISO…" : "Clear selection";
+            if (link!=null && release.Url!="") section.Header=link.Url!=null ? "Advanced options · Custom source" : "Advanced options";
             if (link!=null) link.Visibility = Visible(file==null);
         }
         if (link!=null) link.Changed += RefreshSource;

@@ -70,27 +70,27 @@ public sealed class Row : INotifyPropertyChanged
         Mode.Partial => "Discard",
         _ => "Manual"
     };
-    public string Tip => Pinned && State != Mode.Error ? "Pinned. DiscShelf checks for new releases but keeps this copy until you unpin it." : State switch
+    public string Tip => Pinned && State != Mode.Error ? "Pinned · Excluded from updates." : State switch
     {
         Mode.Pending => "Contacting the publisher…",
-        Mode.Present => "The latest image is already in this folder. This earlier copy was kept.",
+        Mode.Present => "The latest version is in the same folder.",
         Mode.Update when Remote is { Windows: not null, Url: "" } =>
-            "No direct mirror matched this ISO. Open the update separately to choose a file or a link.",
+            "Choose a local ISO or paste a direct download link.",
         Mode.Update => "Review and update to " + Latest + ". " + Remote?.Note,
         Mode.Current when Remote?.Windows != null => LastDigest == null
-            ? "Filename and size match the indexed Windows ISO. Compare SHA-256 to verify the actual file."
-            : "Verified against the indexed Windows ISO checksum.",
-        Mode.Current when Remote?.Package != null => "The filename matches the latest MemTest86 Free build. PassMark provides no separate checksum for this image.",
-        Mode.Current when Remote?.AsVhd==true => "The fixed VHD matches the latest build by filename. Publisher checksums apply to the compressed archive.",
+            ? "Filename and size match. Verify the checksum to check the contents."
+            : "Windows ISO checksum verified.",
+        Mode.Current when Remote?.Package != null => "MemTest86 build matches. No publisher checksum.",
+        Mode.Current when Remote?.AsVhd==true => "VHD build matches. The publisher checksum covers the archive.",
         Mode.Current when Remote?.Review!=null => "The version and file size match. " + Remote.Note,
         Mode.Current when LastDigest != null => "Verified against the published checksum.",
-        Mode.Current when Remote?.BazziteBuild!=null => "The embedded build date and size match. Compare SHA-256 to verify the whole ISO.",
-        Mode.Current => "The filename matches the latest version. Open details to verify the file.",
-        Mode.Review when File.ManualMatch => "You chose this edition. Review the release before replacing this image.",
-        Mode.Different => "The file differs from the published image. Review before replacing.",
-        Mode.Compare when Product.Bazzite => "Could not compare both ISO build dates. Compare the published SHA-256 before replacing this image.",
+        Mode.Current when Remote?.BazziteBuild!=null => "Build date and size match. Verify the checksum to check the contents.",
+        Mode.Current => "The filename matches the latest version.",
+        Mode.Review when File.ManualMatch => "Manual match. Check the edition before replacing this image.",
+        Mode.Different => "This file differs from the published image.",
+        Mode.Compare when Product.Bazzite => "Build date unavailable. Compare SHA-256 before replacing this image.",
         Mode.Review or Mode.Site or Mode.Compare => Remote?.Note ?? "Check the publisher’s site.",
-        Mode.Ahead => "The local version is newer than the published version. Automatic downgrade is disabled.",
+        Mode.Ahead => "The copy on your drive is newer.",
         Mode.Error => Error ?? "Could not check for updates. Click to retry.",
         Mode.Trashed => "Restore this image to its original folder.",
         Mode.Partial => "Remove an unfinished transfer.",

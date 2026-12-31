@@ -140,6 +140,7 @@ public partial class MainWindow
     {
         if (Working || library == null) return;
         var lib = library;
+        var options = lib.Options;
         var op = BeginTransfer();
         var progress = Progress(Path.GetFileName(path));
         string? error = null;
@@ -151,13 +152,13 @@ public partial class MainWindow
         }
         catch (OperationCanceledException) { error = "Copy canceled before installation."; }
         catch (Exception ex) { error = ex.Message; }
-        finally { EndTransfer(); }
+        finally { lib.Options = transferOptions; EndTransfer(); }
         if (result != null) { view = "all"; ResetFilters(); }
         await RefreshAfterTransfer(lib);
         if (error != null) Alert("Copy not completed", error);
         else if (result!.Warning != null) Alert("Copy completed", result.Warning);
-        else Note((lib.Options.VerifyCopy ? "Copied and verified" : "Copied without drive verification") +
-            "    ·    " + Path.GetFileName(result.Path), !lib.Options.VerifyCopy);
+        else Note((options.VerifyCopy ? "Copied and verified" : "Copied without drive verification") +
+            "    ·    " + Path.GetFileName(result.Path), !options.VerifyCopy);
     }
 
     async Task RefreshAfterTransfer(Library lib)
@@ -279,7 +280,7 @@ public partial class MainWindow
                 }
             }
         }
-        finally { EndTransfer(); }
+        finally { lib.Options = transferOptions; EndTransfer(); }
         if (!pcOnly) await RefreshAfterTransfer(lib);
         else if (interrupted.Length > 0) _ = CheckRows(interrupted);
         bool newImage = alongside && !pcOnly || queue.Count == 1 && queue[0].row == null && queue[0].release.ExploreId != null;
@@ -372,11 +373,9 @@ public partial class MainWindow
             Say(string.Join("\n", checks), "GoodInk", 13, inPanel: details);
         }
         if (savedToTrash) Say("Previous copies are in Trash.", "Muted", 13, inPanel: details);
-        if (pcOnly) Say("The drive was left unchanged.", "Muted", 13, inPanel: details);
-        if (stopped && count > 0 && count < total) Say("Completed transfers were kept.", "Muted", 13, inPanel: details);
         if (Directory.Exists(downloadFolder) && (pcOnly || stopped || issues.Count > 0))
         {
-            Say("DiscShelf reuses PC downloads and removes them after installation.", "Muted", 13, inPanel: details);
+            if (pcOnly) Say("PC copies are removed after installation.", "Muted", 13, inPanel: details);
             Link("Open PC downloads  ↗", () => OpenDownloads(downloadFolder), pcOnly ? null : details);
         }
         ActionButton("Done", () => { }, "Primary");

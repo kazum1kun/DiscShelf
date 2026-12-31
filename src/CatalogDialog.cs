@@ -81,15 +81,14 @@ public partial class MainWindow
         ShowDialog("Distro catalog", 570);
         Say(definitions == null ? "Built-in catalog   ·   " + Catalog.Current.Summary : (definitions.Online ? "Online catalog" : "Imported catalog") +
             "   ·   " + definitions.Summary, "Ink", 14, true);
-        Say("Import a file or connect a signed catalog. DiscShelf checks at startup, asks before applying updates and keeps your last choice offline.", "ValueInk", 13);
-        Say("GitHub file link or HTTPS URL", "Muted", 12, true);
+        Say("Signed catalog URL", "Muted", 12, true);
         var address = new TextBox { Text = requestedUrl ?? definitions?.Url ?? "", Padding = new Thickness(8),
             Margin = new Thickness(0,0,0,9), MaxLength = 1024 };
         AutomationProperties.SetName(address, "Catalog URL");
         Body.Children.Add(address);
         var status = new TextBlock { Text = message != "" ? message : catalogStatus, TextWrapping=TextWrapping.Wrap, FontSize=13,
             Margin=new Thickness(0,0,0,8) }.Tone("ValueInk");
-        Body.Children.Add(status);
+        if (status.Text!="") Body.Children.Add(status);
         if (definitions != null)
         {
             var details = More("Active definitions");
@@ -97,21 +96,27 @@ public partial class MainWindow
             Link("Use built-in catalog…", () =>
             {
                 ShowDialog("Use built-in catalog?");
-                Say("DiscShelf will forget the imported rules and stop checking the catalog URL. Images stay on the drive. Custom matches may be unavailable until you reload the definitions.");
+                Say("Disconnect this catalog? Images that rely on custom definitions may lose their match.");
                 ActionButton("Back", () => CatalogDialog());
                 ActionButton("Use built-in", () => _ = ConfirmCatalog(null), "Primary");
             });
         }
         CancelButton();
-        ActionButton("Import JSON…", () =>
+        var import = ActionButton("Import JSON…", () =>
         {
             var picker = new OpenFileDialog { Title="Import distro catalog", Filter="JSON catalog|*.json" };
             if (picker.ShowDialog(this)==true) _ = PreviewCatalog(picker.FileName, true);
         }, close:false);
         var check = ActionButton(definitions?.Online == true ? "Check now" : "Preview", () =>
             _ = PreviewCatalog(address.Text, false), "Primary", false);
-        check.IsEnabled = address.Text.Trim().Length > 0;
-        address.TextChanged += (_,_) => check.IsEnabled = address.Text.Trim().Length > 0;
+        void RefreshActions()
+        {
+            check.IsEnabled = !string.IsNullOrWhiteSpace(address.Text);
+            check.Visibility = Visible(check.IsEnabled);
+            import.Style = (Style)FindResource(check.IsEnabled ? typeof(Button) : "Primary");
+        }
+        RefreshActions();
+        address.TextChanged += (_,_) => RefreshActions();
     }
 
     static string Publisher(Product p)
@@ -144,7 +149,7 @@ public partial class MainWindow
 
     void OfferUpdate(DefinitionSource current, DefinitionSource candidate)
     {
-        catalogStatus = $"Revision {candidate.Set.Revision} is available. Choose Check now to review it.";
+        catalogStatus = $"Revision {candidate.Set.Revision} is available.";
         ShowDialog("Catalog update available", 520);
         Say($"Revision {current.Set.Revision}  →  {candidate.Set.Revision}   ·   {new Uri(candidate.Url).Host}", "Ink", 14, true);
         var removed = current.Set.Known.ExceptBy(candidate.Set.Known.Select(p=>p.Id),p=>p.Id).Count();
@@ -153,7 +158,6 @@ public partial class MainWindow
         if (titles.Length>0)
             Say(string.Join(", ",titles.Take(3)) + (titles.Length>3 ? $" and {titles.Length-3} more" : ""));
         if (removed>0) Say($"Removed definitions · {removed}. Some images may lose their match.", "WarnInk", 13);
-        Say("Updating rescans your library. Your image files stay in place.", "ValueInk", 13);
         CatalogDetails(candidate,More("Review changes and source"),previous:current.Set);
         ActionButton("Later", () => { });
         ActionButton("Update catalog", () =>
@@ -166,7 +170,6 @@ public partial class MainWindow
     {
         catalogRefresh?.Cancel();
         ShowDialog("Checking catalog");
-        Say("Reading and validating definitions…");
         CancelButton();
         using var operation = new CancellationTokenSource();
         previewSizes = operation;
@@ -190,11 +193,11 @@ public partial class MainWindow
             Say(candidate.Set.Full ? "Full distro catalog" :
                 string.Join(", ",titles.Take(3)) + (titles.Length > 3 ? $" and {titles.Length-3} more" : ""), "Ink", 15, true);
             Say(candidate.Summary, "ValueInk", 13);
-            Say(candidate.Online ? "Verify the publisher’s signing key before connecting. DiscShelf will ask before each update." :
-                "Import only files you trust. These rules can change where DiscShelf looks for updates.", "WarnInk", 13);
+            Say(candidate.Online ? "Check the signing key with the publisher." :
+                "Only import trusted files. Catalogs can change download sources.", "WarnInk", 13);
             if (candidate.Online) Field("Signing key · SHA-256", candidate.Fingerprint);
             CatalogDetails(candidate, More("Review editions and sources"), preview:true, previous:Catalog.Current);
-            Say("This replaces the previous custom catalog and rescans your library. No images will be installed or removed.", "Muted", 13);
+            if (definitions!=null) Say("Replaces your current catalog.","Muted",13);
             ActionButton("Back", () => CatalogDialog());
             ActionButton(candidate.Online ? "Connect" : "Apply catalog", () => _ = ConfirmCatalog(candidate), "Primary");
         }

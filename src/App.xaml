@@ -129,11 +129,19 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                            <Border Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="7"/>
+                            <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="7"/>
                             <Border x:Name="Hover" Background="#708EA5" CornerRadius="7" Opacity="0"/>
                             <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
                         </Grid>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="SplitMain">
+                                <Setter TargetName="ButtonSurface" Property="CornerRadius" Value="7,0,0,7"/>
+                                <Setter TargetName="Hover" Property="CornerRadius" Value="7,0,0,7"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="SplitArrow">
+                                <Setter TargetName="ButtonSurface" Property="CornerRadius" Value="0,7,7,0"/>
+                                <Setter TargetName="Hover" Property="CornerRadius" Value="0,7,7,0"/>
+                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="0.13"/></Trigger>
                             <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="0.27"/></Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.48"/></Trigger>
