@@ -1320,6 +1320,40 @@ public partial class MainWindow
             Test(amd.Bulk && nv.Bulk && amd.Local=="2026-05-15" && amd.Latest=="2026-12-29" &&
                 deckIso.State==Mode.Current && deckIso.CanVerify && !deckIso.Bulk,
                 "Older stable builds join Update all and a matching Bazzite build stays current");
+            library=new Library(builds,()=>"dated-test") { DownloadFolder=Path.Combine(root,"BuildCache") };
+            inventory=new Inventory([], [@"E:\Linux"], 0); // Display only.
+            ReviewFile(null,amd.File.FullName);
+            Test(Summary().Contains("Save as   bazzite-stable-live-amd64-2026-05-15_074453Z.iso") &&
+                Body.Children.OfType<ImportMatch>().Single().Title.Text.Contains("Bazzite"),
+                "Local import shows the build filename before copying");
+            await Capture("dated1100",Dialog);
+            Dismiss();
+            inventory=library.Scan();
+            items=[amd,nv,deckIso];
+            var datedRelease=amd.Remote! with { ExploreId=amd.Product.Id };
+            const string datedName="bazzite-stable-live-amd64-2026-12-29_204055Z.iso";
+            ReviewUpdates([amd],true);
+            Test(Summary().Contains("Save as   "+datedName) && Fields().Any(t=>t.Text==amd.File.Name) &&
+                !Section().IsExpanded && Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Add alongside").IsEnabled,
+                "Add alongside accepts the original folder and keeps the publisher name in details");
+            Dismiss();
+            await ExploreDetails(ExploreCatalog.Entries.Single(e=>e.Editions.Contains(amd.Product)),amd.Product,builds,resolved:datedRelease);
+            Test(Summary().Contains(datedName) && Actions.Children.OfType<Button>().Single(b=>(string)b.Content=="Add alongside").IsEnabled,
+                "Explore offers the same dated destination beside an older build");
+            Dismiss();
+            var misleading=Bazzite(datedName,"2026051607445300",amd.File.Length);
+            misleading.Set(amd.Remote);
+            Test(misleading.State==Mode.Update && misleading.Local=="2026-05-16",
+                "Read the actual build even when a suffix claims to be the newest");
+            var originalCurrent=new Row(amd.File with { BazziteBuild=timestamp });
+            originalCurrent.Set(amd.Remote);
+            items=[originalCurrent,misleading];
+            view="all"; ResetFilters(); BuildNav(); Controls(); Refresh();
+            Test(misleading.State==Mode.Present && BulkRows().Count==0,
+                "An original filename containing the latest build keeps older copies out of Update all");
+            items=[misleading];
+            Refresh();
+            Test(misleading.Bulk,"Removing the current copy makes the dated older release eligible again");
             var checkRelease=deckIso.Remote!;
             deckIso.Set(checkRelease with {BazziteBuild=timestamp.AddSeconds(-1)});
             Test(deckIso.State==Mode.Ahead && !deckIso.CanInstall,"Block a Bazzite downgrade even on the same day");

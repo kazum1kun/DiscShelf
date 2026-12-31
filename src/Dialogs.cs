@@ -279,10 +279,16 @@ public partial class MainWindow
         var del = MenuChoice(r.File.Trashed ? "Delete permanently…" : "Delete…", () => ConfirmRemove([r]));
         del.Tone("ErrorInk"); menu.Items.Add(del); menu.IsOpen = true;
     }
+    void DriveFilename(Release release)
+    {
+        if (release.TargetName != release.CacheName) Say("Save as   " + release.TargetName, "Muted", 13);
+    }
+
     void ReleaseFields(Release release, Panel details)
     {
         Field(release.AsVhd ? "Fixed VHD" : DiskImage.IsSource(release.Name) ? "Disk archive" : "Release file", release.TargetName, details);
         if (release.AsVhd) Field("Publisher archive", release.Name, details);
+        else if (release.CacheName != release.TargetName) Field("Publisher filename", release.CacheName, details);
         if (release.Windows != null) Field("Indexed SHA-256", release.Hash, details);
         else if (release.Review?.Md5 is { } md5) Field("Published MD5 · error detection only", md5, details);
         else if (release.Hash != "")
@@ -437,6 +443,7 @@ public partial class MainWindow
             Say(r.Title + "   ·   " + r.Detail, "Ink", 15, true);
             Say((alongside ? "Keep " + r.Local + "   ·   Add " + r.Latest : r.Local + "  →  " + r.Latest) +
                 "    ·    " + new Uri(release.Url).Host, "ValueInk", 14);
+            DriveFilename(release);
             if (alongside) target = VersionFolder(r);
             else Link("Keep both versions…", () => ReviewUpdates([r], true));
             if (r.File.ManualMatch && !alongside)
@@ -677,6 +684,11 @@ public partial class MainWindow
         Say((row == null ? "" : "Replace with   ") + info.Name + "    ·    " + Library.Format(info.Length), "Ink", 14, true);
         var match = ImportMatch.Supported(info.Name) ? new ImportMatch(info) : null;
         if (match != null) Body.Children.Add(match);
+        string dated = IsoNames.Local(info);
+        string DriveName() => match?.Choice == null ? dated : info.Name;
+        var filename = new TextBlock { Text = "Save as   " + dated, TextWrapping = TextWrapping.Wrap,
+            FontSize = 13, Margin = new Thickness(0,0,0,10) }.Tone("Muted");
+        if (dated != info.Name) Body.Children.Add(filename);
         CheckBox? convert=convertible ? Option("Extract and create a fixed VHD for iODD",true) : null;
         if (convertible) Say("Converts on this PC and keeps the archive.","Muted",13);
         string folder = row?.File.DirectoryName ?? library.Root;
@@ -728,7 +740,8 @@ public partial class MainWindow
         digest.TextChanged += (_, _) => UpdateHeader();
         if (version != null) version.TextChanged += (_, _) => UpdateHeader();
         if (pin != null) { pin.Checked += (_, _) => UpdateHeader(); pin.Unchecked += (_, _) => UpdateHeader(); }
-        var suggested = row?.Remote is { Available: true } remote && remote.Name.Equals(info.Name, StringComparison.OrdinalIgnoreCase)
+        var suggested = row?.Remote is { Available: true } remote && (remote.Name.Equals(info.Name, StringComparison.OrdinalIgnoreCase)
+            || row.Product.FixedIso && remote.TargetName.Equals(info.Name, StringComparison.OrdinalIgnoreCase))
             ? remote.Hash : "";
         digest.Text = suggested;
         bool edited = false, suggesting = false;
@@ -751,21 +764,23 @@ public partial class MainWindow
                     throw new IOException("Enter 64 or 128 hex digits, or leave the checksum field empty.");
                 }
                 bool create=convert?.IsChecked==true;
-                library.Destination(folder, create ? DiskImage.VhdName(info.Name) : info.Name, row?.File);
+                string targetName = create ? DiskImage.VhdName(info.Name) : DriveName();
+                library.Destination(folder, targetName, row?.File);
                 if(!create) library.CheckSpace(info.Length);
                 bool save = keep?.IsChecked == true;
                 applySettings();
                 Dismiss();
-                _ = CopyLocal(row, path, folder, expected, save, create, new(match?.Choice, pin?.IsChecked == true, version?.Text ?? ""));
+                _ = CopyLocal(row, path, folder, expected, save, create, new(match?.Choice, pin?.IsChecked == true, version?.Text ?? ""), targetName);
             }
             catch (Exception e) { warning.Text = e.Message; warning.Visibility = Visibility.Visible; }
         }, "Primary", false);
         void UpdateMatch()
         {
             copy.IsEnabled = match?.Ready ?? true;
+            filename.Visibility = Visible(copy.IsEnabled && DriveName() != info.Name);
             if (editionWarning != null && row != null)
             {
-                bool same = match?.Choice is { } choice ? choice == row.Product : row.Product.Matcher.IsMatch(info.Name) &&
+                bool same = match?.Choice is { } choice ? choice == row.Product : row.Product.Matcher.IsMatch(IsoNames.PublisherName(info.Name)) &&
                     (row.Product.Icon != "windows" || WindowsMedia.Compatible(row.Product, row.File.Name, info.Name));
                 editionWarning.Visibility = Visible(copy.IsEnabled && !same);
             }

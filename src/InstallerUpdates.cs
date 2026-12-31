@@ -60,6 +60,7 @@ internal static class BazziteIso
             using var response = await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,timeout.Token);
             Web.Https(response.RequestMessage!.RequestUri!.AbsoluteUri);
             if (!Web.ImageContent(response)) return release;
+            release = release with { FileDate = response.Content.Headers.LastModified };
             if (response.StatusCode == HttpStatusCode.OK)
                 return response.Content.Headers.ContentLength is >= 1_048_576 and < 100_000_000_000
                     ? release with { Size=response.Content.Headers.ContentLength } : release;
@@ -71,7 +72,7 @@ internal static class BazziteIso
             await stream.ReadExactlyAsync(data,timeout.Token);
             if (Parse(data,size) is not { } stamp) return release with { Size=size };
             return release with { Size=size, BazziteBuild=stamp,
-                Note=$"Stable ISO built {stamp:yyyy-MM-dd HH:mm:ss} UTC. The filename stays the same." };
+                Note=$"Stable ISO built {stamp:yyyy-MM-dd HH:mm:ss} UTC." };
         }
         catch (Exception e) when (!ct.IsCancellationRequested && e is IOException or HttpRequestException or OperationCanceledException)
         { return release; } // The checksum comparison is still available.

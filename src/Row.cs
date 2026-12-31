@@ -23,7 +23,7 @@ public sealed class Row : INotifyPropertyChanged
     public bool Pinned => File.Pinned && !File.Trashed;
     public string Local => File.VersionLabel != "" ? File.VersionLabel :
         File.ManualMatch ? State == Mode.Current ? Latest : "Unknown" :
-        File.BazziteBuild?.ToString("yyyy-MM-dd") ?? Catalog.Pretty(Product, File.Version);
+        File.BazziteBuild?.ToString("yyyy-MM-dd") ?? IsoNames.DisplayDate(File.Name) ?? Catalog.Pretty(Product, File.Version);
     public string Title => File.Partial ? "Unfinished transfer" : Product.Title;
     public string Detail { get; }
     public string ListDetail => cached != null && cached == Remote ? "On PC   ·   " + Detail : Detail;

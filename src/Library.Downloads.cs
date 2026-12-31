@@ -29,7 +29,7 @@ public sealed partial class Library
         // A conversion made with the publisher check switched off must never
         // satisfy a later request for a verified download.
         if (r.AsVhd && r.Review==null && !Options.VerifyDownload) key += "-unchecked";
-        return Path.Combine(DownloadFolder,key,r.TargetName);
+        return Path.Combine(DownloadFolder,key,r.CacheName);
     }
 
     void CheckLocalPath(string folder)
@@ -262,7 +262,7 @@ public sealed partial class Library
         bool alongside = false)
     {
         await Pause.WaitAsync(ct);
-        if (old == null ? r.Package == null && !ExploreCatalog.CanAdd(r) : !old.Product.Matcher.IsMatch(r.TargetName) || old.Product.Id == "other")
+        if (old == null ? r.Package == null && !ExploreCatalog.CanAdd(r) : !old.Product.Matcher.IsMatch(r.CacheName) || old.Product.Id == "other")
             throw new InvalidDataException("This edition requires manual replacement.");
         if (old?.ManualMatch == true && (r.ExploreId != old.Product.Id || !ExploreCatalog.CanAdd(r)))
             throw new InvalidDataException("This release does not match the selected edition.");
@@ -292,7 +292,7 @@ public sealed partial class Library
         Guard(folder);
         saved.Check();
         var expected = r.AsVhd || r.Windows != null || r.Review!=null || Options.VerifyDownload && Options.VerifyCopy ? digest : null;
-        var result = await Import(file, folder, old, expected, keep, progress, ct);
+        var result = await CopyImage(file, folder, r.TargetName, old, expected, keep, progress, ct, ImageSettings.Default);
         // A drive read-back by itself only compares the copy with the PC file.
         if (r.AsVhd || !Options.VerifyDownload && r.Windows == null || r.Package != null || r.Review!=null) result = result with { Digest = null };
         // Retain the download on any failure, including loss of the drive after commit.

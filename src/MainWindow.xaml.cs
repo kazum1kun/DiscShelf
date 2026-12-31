@@ -293,12 +293,17 @@ public partial class MainWindow : Window
         if (silent) return;
         // Multiple versions can resolve to the same publisher file. Re-evaluate
         // after installs, deletions, restores and release checks.
+        // An original, a local import and a dated download can be the same
+        // release. Only a current row can confirm that, never a filename hint.
+        static string ReleaseKey(Row row, Release release, bool installed) =>
+            row.Product.FixedIso && release.Hash.Length > 0
+                ? Path.Combine(row.File.DirectoryName, release.Hash)
+                : installed ? row.File.FullName : Path.Combine(row.File.DirectoryName, release.TargetName);
         var existing = items.Where(r => r.State == Mode.Current)
-            .ToDictionary(r => r.File.FullName, StringComparer.OrdinalIgnoreCase);
+            .ToLookup(r => ReleaseKey(r, r.Remote!, true), StringComparer.OrdinalIgnoreCase);
         foreach (var row in items)
             row.MarkPresent(row.Remote is { Available: true } target &&
-                existing.TryGetValue(Path.Combine(row.File.DirectoryName, target.TargetName), out var current) &&
-                current != row && current.Product.Id == row.Product.Id);
+                existing[ReleaseKey(row, target, false)].Any(current => current != row && current.Product.Id == row.Product.Id));
         bool trash = view == "trash", explore = view=="explore";
         foreach (var (key, (b, t)) in navigation)
         {
@@ -393,12 +398,13 @@ public partial class MainWindow : Window
         foreach (var group in visible.Where(i => i.Bulk).GroupBy(
             i => Path.Combine(i.File.DirectoryName, i.Remote!.TargetName), StringComparer.OrdinalIgnoreCase))
         {
-            // Fixed-name releases such as Bazzite can update their own file.
-            // Otherwise take the newest eligible version, independent of table sort.
+            // Only a row that owns its destination may replace it. Otherwise
+            // prefer the newest measured build or version, independent of sort.
             var same = group.FirstOrDefault(i => i.File.FullName.Equals(group.Key, StringComparison.OrdinalIgnoreCase));
             if (same != null) result.Add(same);
             else if (!existing.Contains(group.Key))
-                result.Add(group.OrderByDescending(i => i.File.Version, VersionOrder)
+                result.Add(group.OrderByDescending(i => i.File.BazziteBuild)
+                    .ThenByDescending(i => i.File.Version, VersionOrder)
                     .ThenBy(i => i.File.Name, StringComparer.OrdinalIgnoreCase).First());
         }
         return result;

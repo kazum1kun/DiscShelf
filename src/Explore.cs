@@ -234,6 +234,7 @@ public partial class MainWindow
             string host=Web.Https(release.Url).Host;
             var build=release.BazziteBuild?.ToString("yyyy-MM-dd") ?? Catalog.Pretty(product,release.Version);
             Say(build+"   ·   "+size+(release.AsVhd ? " download" : "")+"   ·   "+host,"Ink",14,true);
+            DriveFilename(release);
             var details=More("Download details");
             Say(entry.Summary, "ValueInk", 13, inPanel: details);
             if (existing!=null) Field("On drive", string.Join("\n", copies.Select(i=>i.File.FullName)), details);

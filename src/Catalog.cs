@@ -12,12 +12,13 @@ public sealed record Product(string Id, string Title, string Edition, string Pat
     internal string Variant { get; init; } = "";
     internal bool Archive => Feed is "steamdeck" or "fyde" or "unraid";
     internal bool Bazzite => Feed is "baz" or "baznv" or "bazdeck";
-    internal bool CompareContent => Bazzite || Feed is "bluefin" or "aurora" or "raku" or "pepper" or "nitrux";
+    internal bool FixedIso => Bazzite || Feed is "bluefin" or "aurora" or "raku" or "pepper";
+    internal bool CompareContent => FixedIso || Feed == "nitrux";
     public Regex Matcher { get; } = new(@"^(?:" + Pattern + @")$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
 
     public string VersionOf(string name)
     {
-        var m = Matcher.Match(name);
+        var m = Matcher.Match(FixedIso ? IsoNames.PublisherName(name) : name);
         if (!m.Success) return "";
         string v = m.Groups["v"].Value, build = m.Groups["b"].Value;
         if (CompareContent) return "Stable";
@@ -90,8 +91,12 @@ public static class Catalog
         ..AdditionalImages.Products(),
         ..WindowsMedia.Products
     ];
-    public static Product Identify(string name) => Known.FirstOrDefault(p => p.Matcher.IsMatch(name)) ??
-        new Product("other", Path.GetFileNameWithoutExtension(name), Path.GetExtension(name).TrimStart('.').ToUpperInvariant() + " image", @"[^\\]+", "", "", false);
+    public static Product Identify(string name)
+    {
+        string original = IsoNames.PublisherName(name);
+        return Known.FirstOrDefault(p => p.Matcher.IsMatch(original)) ??
+            new Product("other", Path.GetFileNameWithoutExtension(name), Path.GetExtension(name).TrimStart('.').ToUpperInvariant() + " image", @"[^\\]+", "", "", false);
+    }
 
     public static int Compare(string left, string right)
     {

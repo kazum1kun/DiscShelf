@@ -47,7 +47,7 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.9.0<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.10.0<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
 <p>Connect the drive and open <strong>DiscShelf.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives.</p>
@@ -365,7 +365,7 @@ a{color:#086b99}
 <article>
 <h2>Add and find images</h2>
 <p>Select <strong>Add local image</strong> or drop a disk image onto the window. Supported formats include ISO, VHD, VHDX, IMG and the named FydeOS, SteamOS and Unraid archives. Pick its destination folder. Expand <strong>File details</strong> to see the full path or paste a trusted SHA-256 or SHA-512 checksum.</p>
-<p>Keep publisher filenames for automatic matching. Logos are built into the app and work offline. Unrecognized files get a generic badge. Press <strong>Ctrl+F</strong> to search and <strong>F5</strong> to rescan after making changes in Explorer.</p>
+<p>DiscShelf recognizes publisher filenames and the dated names it creates. Logos are built into the app and work offline. Unrecognized files get a generic badge. Press <strong>Ctrl+F</strong> to search and <strong>F5</strong> to rescan after making changes in Explorer.</p>
 </article>
 <article>
 <h2>Delete, restore and free space</h2>
@@ -377,7 +377,7 @@ a{color:#086b99}
 <h2>Match an ISO before copying</h2>
 <p>Check the distro, edition and version detected from the filename. Select <strong>Change</strong> to fix a match, or <strong>Choose distro</strong> if the ISO is unrecognized. Pick a project and edition from Explore’s ISO catalog. Use <strong>Reset</strong> to return to filename detection. An unrecognized ISO can also be copied without a match.</p>
 <img src="import-match.png" width="565" alt="Changing a Linux Mint ISO from the detected Cinnamon edition to Xfce before copying">
-<p>DiscShelf keeps the filename and saves your choice in the adjacent <code>.DiscShelf</code> folder. The choice survives rescans and restores from Trash. A manual match leaves the local version unknown. Look in <strong>Needs review</strong> to compare the latest release or verify its checksum. Installing a recognized release restores normal version checks.</p>
+<p>For a manual match, DiscShelf keeps the filename and saves your choice in the adjacent <code>.DiscShelf</code> folder. The choice survives rescans and restores from Trash. A manual match leaves the local version unknown. Look in <strong>Needs review</strong> to compare the latest release or verify its checksum. Installing a recognized release restores normal version checks.</p>
 </div>
 <div class="panel">
 <h2>Edit or pin an image on the drive</h2>
@@ -385,7 +385,12 @@ a{color:#086b99}
 <img src="edit.png" width="565" alt="Editing a Linux Mint Xfce match, setting a version label of 22.2 and pinning this copy">
 <p><strong>Version label</strong> helps you identify and search for a copy. It does not change release checks. <strong>Pin this version</strong> protects a single copy from replacement. Pin or unpin it from the <strong>…</strong> menu. For new local images, these options are under <strong>File details, version and checksum</strong>.</p>
 <h2>Keep multiple versions</h2>
-<p>Choose <strong>Keep both versions…</strong> during an individual update or <strong>Add alongside</strong> in Explore. For an older release on your PC, use <strong>Add local image</strong>. If the filenames are identical, choose a different destination folder.</p>
+<p>Choose <strong>Keep both versions…</strong> during an individual update or <strong>Add alongside</strong> in Explore. For an older release on your PC, use <strong>Add local image</strong>. A regular <strong>Update drive</strong> still replaces the selected copy.</p>
+<h3>Keep releases with the same publisher filename</h3>
+<p>DiscShelf dates new Bazzite, Aurora, Bluefin, RakuOS and Peppermint OS copies automatically. Look for <strong>Save as</strong> before you confirm. Existing files stay in place, and both the original and dated names work after a rescan.</p>
+<img src="dated.png" width="565" alt="Local Bazzite import showing the build timestamp in the new filename">
+<p>Bazzite uses the UTC build time inside the ISO when available. Other downloads use the server’s file date and a short checksum to tell same-day releases apart. A <code>saved-</code> date marks the day DiscShelf checked the release. A <code>file-</code> timestamp comes from the local file’s modification time.</p>
+<p>The dates help you tell copies apart. DiscShelf still checks the release against the publisher’s original filename. If the exact destination filename is taken, choose another folder.</p>
 <p>Use <strong>Show in library</strong> to see copies of the same edition. When several versions would update to one file, <strong>Update all</strong> chooses the newest eligible unpinned copy. Pin any older release you want to keep even if you move the newer file later.</p>
 </div>
 <div class="panel">

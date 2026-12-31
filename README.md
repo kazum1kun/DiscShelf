@@ -1,4 +1,4 @@
-# DiscShelf 1.9.0
+# DiscShelf 1.10.0
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -67,13 +67,13 @@ DiscShelf saves your theme choice on this PC in `%LOCALAPPDATA%\DiscShelf\appear
 4. Select **Update** for one image or use the green update button to review a batch from the current view. Deselect anything you want to keep. The download and free-space estimates use server headers when available. The queue processes one image at a time. Each successful install updates the row, drive space, and counts immediately. Finished items leave the **Updates** view and appear in **All images**.
 5. **Add local image** copies a local file into a library folder. You can also drag one file onto the window. **Replace from file** copies an image of the same format and keeps the source file. The selected filename becomes the new name on the drive.
 
-The scan skips the top-level backup folder, hidden and system entries, folders starting with a dot or dollar sign, and file-system links. Keep standard publisher filenames for automatic matching. Unrecognized images remain available for local operations.
+The scan skips the top-level backup folder, hidden and system entries, folders starting with a dot or dollar sign, and file-system links. Automatic matching accepts publisher filenames and the dated copies DiscShelf creates. Unrecognized images remain available for local operations.
 
 ### Match a local ISO
 
 Before copying, DiscShelf shows the distro, edition and any version it recognizes from the filename. Choose **Change** to correct the match or **Choose distro** for an unrecognized ISO. Pick a project and one of its ISO editions from Explore. You can type the first letters of a project to find it. **Reset** restores filename detection. You can also copy an unrecognized ISO without choosing a match.
 
-DiscShelf keeps the original filename and saves a manual choice in the adjacent `.DiscShelf` folder. The match follows the ISO through Trash and Restore. It is tied to its folder, filename, size and modification time. Moving or renaming an ISO outside DiscShelf can break the match. Windows media still need a recognizable filename for edition and language checks.
+For a manual match, DiscShelf keeps the original filename and saves your choice in the adjacent `.DiscShelf` folder. The match follows the ISO through Trash and Restore. It is tied to its folder, filename, size and modification time. Moving or renaming an ISO outside DiscShelf can break the match. Windows media still need a recognizable filename for edition and language checks.
 
 A manual match leaves the installed version **Unknown**. DiscShelf checks the selected edition using Explore’s default release branch and puts it under **Needs review**. Use **Verify checksum** when available to compare the ISO with the published build. These copies stay out of **Update all** until you replace them with a recognized release.
 
@@ -88,8 +88,18 @@ DiscShelf saves these settings in the adjacent `.DiscShelf` folder. Editing keep
 ### Keep multiple versions
 
 - To keep your existing copy and get the latest release, choose **Keep both versions…** on an individual update, or **Add alongside** from Explore. A pinned image offers **Add alongside…** in its details when an update is available.
-- For an older release you already have, use **Add local image**. Explore still offers the current publisher release. Different filenames can share a folder. When the publisher reuses a filename, choose a different folder.
+- For an older release you already have, use **Add local image**. Explore still offers the current publisher release. The confirmation screen shows **Save as** when DiscShelf will add a date.
 - **Show in library** shows all copies of the selected edition. Expand **File and source details** to switch between them. If several visible versions would update to one destination, **Update all** picks the newest eligible unpinned copy. When the latest version is already there, the others are kept. Pin any version you want protected even if the newer copy moves.
+
+### Dated ISO filenames
+
+Bazzite, Aurora, Bluefin, RakuOS and Peppermint OS reuse ISO filenames. For these editions, DiscShelf automatically dates new drive copies from Explore, updates and recognized local imports. For example, `bazzite-stable-live-amd64.iso` can sit beside `bazzite-stable-live-amd64-2026-05-15_074453Z.iso` in the same folder. Both remain detectable after a rescan.
+
+- Bazzite uses the build timestamp inside the ISO when available.
+- Other downloads use the server’s file date plus ten characters of the publisher checksum to distinguish builds from the same day. If the date is missing, `saved-` marks the day DiscShelf checked the release.
+- A local import without a recognized build timestamp uses `file-` and the file’s modification time. A DiscShelf date is added only once.
+
+Dates are in UTC. They help identify files. Update checks still use publisher data and the contents of the image. DiscShelf keeps the original publisher name in the PC download folder. Rescanning leaves existing files alone. **Update drive** still replaces the selected copy. Choose **Add alongside** to keep both. If the exact destination name is occupied, choose another folder.
 
 ## Windows installation media
 

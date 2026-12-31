@@ -136,7 +136,7 @@ public partial class MainWindow
         if (!equal) ActionButton(row.Pinned ? "Add alongside…" : "Review update", () => ReviewUpdates([row]), "Primary");
     }
 
-    async Task CopyLocal(Row? row, string path, string folder, string expected, bool keep, bool convert, ImageSettings settings)
+    async Task CopyLocal(Row? row, string path, string folder, string expected, bool keep, bool convert, ImageSettings settings, string previewName)
     {
         if (Working || library == null) return;
         var lib = library;
@@ -147,7 +147,7 @@ public partial class MainWindow
         try
         {
             result = await Task.Run(() => convert ? lib.ConvertArchive(path,folder,expected,progress,op.Token)
-                : lib.ImportLocal(path, folder, row?.File, expected, keep, progress, op.Token, settings));
+                : lib.ImportLocal(path, folder, row?.File, expected, keep, progress, op.Token, settings, previewName));
         }
         catch (OperationCanceledException) { error = "Copy canceled before installation."; }
         catch (Exception ex) { error = ex.Message; }
@@ -157,7 +157,7 @@ public partial class MainWindow
         if (error != null) Alert("Copy not completed", error);
         else if (result!.Warning != null) Alert("Copy completed", result.Warning);
         else Note((lib.Options.VerifyCopy ? "Copied and verified" : "Copied without drive verification") +
-            "    ·    " + Path.GetFileName(path), !lib.Options.VerifyCopy);
+            "    ·    " + Path.GetFileName(result.Path), !lib.Options.VerifyCopy);
     }
 
     async Task RefreshAfterTransfer(Library lib)
@@ -229,7 +229,7 @@ public partial class MainWindow
                 if (op.IsCancellationRequested) { stopped = true; break; }
                 var (row, release) = queue[ix];
                 var title = row?.Title ?? Catalog.Identify(release.Name).Title;
-                var progress = Progress($"{ix + 1} of {queue.Count}    ·    {release.TargetName}");
+                var progress = Progress($"{ix + 1} of {queue.Count}    ·    {(pcOnly ? release.CacheName : release.TargetName)}");
                 try
                 {
                     // Keep known lengths for basic completeness checks even if hashes are skipped.

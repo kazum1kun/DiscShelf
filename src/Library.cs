@@ -262,11 +262,22 @@ public sealed partial class Library
         Product? choice = null) => ImportLocal(path, folder, old, expected, keep, progress, ct, new(choice));
 
     internal async Task<Installed> ImportLocal(string path, string folder, DiskFile? old, string? expected, bool keep, IProgress<Meter> progress,
-        CancellationToken ct, ImageSettings settings)
+        CancellationToken ct, ImageSettings settings, string? previewName = null)
     {
         await Pause.WaitAsync(ct);
-        string name = Path.GetFileName(path);
-        settings = settings.ForFile(name);
+        var source = new FileInfo(path);
+        settings = settings.ForFile(source.Name);
+        string name = settings.Choice == null ? IsoNames.Local(source) : source.Name;
+        if (previewName != null && !Same(previewName, name))
+            throw new IOException("The source file changed. Choose it again to review the filename.");
+        if (Same(source.DirectoryName, folder)) throw new IOException("That file is already in this folder.");
+        return await CopyImage(path, folder, name, old, expected, keep, progress, ct, settings);
+    }
+
+    async Task<Installed> CopyImage(string path, string folder, string name, DiskFile? old, string? expected,
+        bool keep, IProgress<Meter> progress, CancellationToken ct, ImageSettings settings)
+    {
+        await Pause.WaitAsync(ct);
         var dest = Destination(folder, name, old);
         if (Same(Path.GetFullPath(path), dest)) throw new IOException("That file is already in this folder.");
         await using var source = OpenRead(path);

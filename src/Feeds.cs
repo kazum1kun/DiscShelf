@@ -13,10 +13,13 @@ public sealed record Release(string Version, string Name, string Url, string Has
     internal bool Accepted { get; init; }
     internal bool Snapshot { get; init; }
     internal DateTimeOffset? BazziteBuild { get; init; }
+    internal DateTimeOffset? FileDate { get; init; }
+    internal DateOnly CheckedOn { get; } = DateOnly.FromDateTime(DateTime.UtcNow);
     // Name, Size and Hash always describe the publisher's original download.
     internal bool AsVhd { get; init; }
     internal long? DiskBytes { get; init; }
-    internal string TargetName => AsVhd ? DiskImage.VhdName(Name) : Name;
+    internal string CacheName => AsVhd ? DiskImage.VhdName(Name) : Name;
+    internal string TargetName => IsoNames.OnDrive(this);
     internal long? TargetSize => AsVhd ? DiskBytes + FixedVhd.FooterSize : Size;
     internal bool ValidImage => (!AsVhd || DiskImage.IsSource(Name)) && ValidDownload;
     bool ValidDownload => Review != null ? Review.Matches(this) :
@@ -75,7 +78,9 @@ public static class Web
             Regex.IsMatch(uri.AbsolutePath,@"\A/TUXEDO-OS-[0-9]{12}\.iso\z");
     }
 
-    public static async Task<long?> Size(string link, CancellationToken token)
+    public static async Task<long?> Size(string link, CancellationToken token) => (await ImageHeaders(link, token)).Size;
+
+    internal static async Task<(long? Size, DateTimeOffset? Modified)> ImageHeaders(string link, CancellationToken token)
     {
         try
         {
@@ -84,10 +89,10 @@ public static class Web
             using var req = new HttpRequestMessage(HttpMethod.Head, Https(link));
             using var reply = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
             if (reply.StatusCode == HttpStatusCode.OK && reply.Content.Headers.ContentLength is > 1_048_576 and < 100_000_000_000)
-                return reply.Content.Headers.ContentLength;
+                return (reply.Content.Headers.ContentLength, reply.Content.Headers.LastModified);
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException) { }
-        return null;
+        return (null, null);
     }
 
     public static async Task<string> Read(string url, CancellationToken token)
@@ -175,6 +180,7 @@ public sealed partial class Feeds(CancellationToken token, Func<string, Cancella
 
     public async Task<Release> Check(Product p, string file)
     {
+        if (p.FixedIso) file = IsoNames.PublisherName(file);
         if (p.Icon == "windows")
             return await windows.GetOrAdd(p.Id, _ => new WindowsMedia(client ?? Web.Http, Get, token)).Check(p, file);
         string id = p.Id;
@@ -218,9 +224,10 @@ public sealed partial class Feeds(CancellationToken token, Func<string, Cancella
         async Task<Release> CompareRelease(Release item)
         {
             // Some projects use fixed names or non-sortable build IDs. Never infer which copy is newer.
+            var (size, date) = fetch == null ? await Web.ImageHeaders(item.Url, token) : (item.Size, null);
             return item with {
                 Note="This filename has no sortable release number. Compare the checksum before replacing an existing image.",
-                Size=fetch==null ? await Web.Size(item.Url,token) : item.Size
+                Size=size, FileDate=date
             };
         }
         switch (p.Feed)

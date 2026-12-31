@@ -42,6 +42,11 @@ partial class Tests
             var r=await feeds.Discover(p);
             Assert(r.BazziteBuild==new DateTimeOffset(2026,12,1,11,22,33,TimeSpan.Zero) && r.Size==iso.Length &&
                 Catalog.Identify(r.Name)==p && host.Downloads==0, "Use only a volume descriptor and checksum for "+id);
+            var latest=await feeds.Check(p,r.TargetName);
+            Assert(r.TargetName==r.Name[..^4]+"-2026-12-01_112233Z.iso" && Catalog.Identify(r.TargetName)==p &&
+                p.VersionOf(r.TargetName)=="Stable" && Path.GetFileName(lib.PcFile(r))==r.Name &&
+                latest.Name==r.Name && latest.Url==r.Url && latest.Hash==r.Hash && latest.TargetName==r.TargetName &&
+                host.Downloads==0, "Recheck a dated "+id+" build against the original publisher URL and manifest");
         }
         const string file="bazzite-stable-live-amd64.iso";
         var path=Path.Combine(disk,file);
@@ -50,8 +55,25 @@ partial class Tests
         var release=await feeds.Check(old.Product,file);
         Assert(old.BazziteBuild<release.BazziteBuild && old.Length==release.Size,"Compare ISO build dates even at identical size");
         var result=await lib.Download(old,release,true,sink,ct);
-        Assert(result.Path==path && File.Exists(result.TrashPath) && DiskFile.Read(path).BazziteBuild==release.BazziteBuild &&
-            File.ReadAllBytes(path).SequenceEqual(iso),"Replace a rolling Bazzite release at the same path");
+        Assert(result.Path==Path.Combine(disk,release.TargetName) && !File.Exists(path) && File.Exists(result.TrashPath) &&
+            DiskFile.Read(result.Path).BazziteBuild==release.BazziteBuild && File.ReadAllBytes(result.Path).SequenceEqual(iso),
+            "A regular update archives only the selected original and installs the dated Bazzite build");
+        lib.Restore(lib.Scan().Images.Single(i=>i.Trashed));
+        var original=lib.Scan().Images.Single(i=>i.Name==file);
+        lib.SaveSettings(original,new(null,true,"Original"));
+        original=lib.Scan().Images.Single(i=>i.Name==file);
+        int count=host.Downloads;
+        await Fails(()=>lib.InstallRelease(disk,original,release,true,sink,ct,alongside:true),
+            "An already installed build cannot overwrite another copy");
+        var next=release with { BazziteBuild=release.BazziteBuild?.AddSeconds(1) };
+        Assert(count==host.Downloads && next.TargetName!=release.TargetName, "Detect collisions before downloading and distinguish same-day builds");
+        lib.Trash(lib.Scan().Images.Single(i=>i.Name==release.TargetName));
+        await lib.InstallRelease(disk,original,release,true,sink,ct,alongside:true);
+        var pair=lib.Scan().Images.Where(i=>!i.Trashed).ToArray();
+        var current=pair.Single(i=>i.Name==release.TargetName);
+        Assert(pair.Length==2 && pair.Single(i=>i.Pinned).VersionLabel=="Original" && !current.Pinned &&
+            current.Product==original.Product && current.BazziteBuild==release.BazziteBuild &&
+            (await feeds.Check(current)).Name==file, "Keep pinned and dated Bazzite releases in one folder after a rescan");
         host.IgnoreRanges=true;
         Assert((await feeds.Check(old.Product,file)).BazziteBuild==null,"An ignored range cannot establish build order");
         var block=iso.AsSpan(32768,2048).ToArray();

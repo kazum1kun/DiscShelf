@@ -63,6 +63,7 @@ partial class Tests
         var examples=reader.ReadToEnd().Split('\n',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
             .Select(line=>line.Split('\t')).ToDictionary(cols=>cols[0],cols=>cols[1]);
         Assert(examples.Keys.ToHashSet().SetEquals(ids), "A real filename sample exists for every Explore edition");
+        await ExerciseIsoNames(root, examples);
         var dir=Directory.CreateDirectory(Path.Combine(root,"Examples")).FullName;
         foreach(var file in examples.Values)
         {

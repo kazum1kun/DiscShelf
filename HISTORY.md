@@ -6,6 +6,7 @@ The signed tags from `v1.0.0` through `v1.3.1` each point to an imported source 
 
 | Tag | Build date | Changes |
 | --- | --- | --- |
+| `v1.10.0` | 2026-12-31 | Automatically date new Bazzite, Aurora, Bluefin, RakuOS and Peppermint OS copies. Preview the saved filename and keep multiple builds detectable in one folder. |
 | `v1.9.0` | 2026-12-31 | Edit existing ISO and fixed VHD matches in place. Label or pin individual copies, add a newer release alongside an older one and avoid duplicate updates to the same filename. |
 | `v1.8.0` | 2026-12-30 | Preview ISO matches before copying. Choose a distro and edition from Explore, keep the original filename and review updates individually when the installed version is unknown. |
 | `v1.7.0` | 2026-12-30 | Added time estimates for transfer steps, an About page and a clearer Add local image action. Moved MemTest86 Free to Explore with independent ISO and fixed VHD downloads, installs and updates. |
