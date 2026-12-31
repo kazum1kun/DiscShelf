@@ -10,8 +10,8 @@ namespace DiscShelf;
 // Cache the small compressed archive for this check only, never the expanded disk.
 internal sealed class MemTestPackage
 {
-    public const string IsoPage = "https://www.memtest86.com/tech_booting-cd-dvd.html";
-    public const string UsbPage = "https://www.memtest86.com/download.htm";
+    public static string IsoPage => Catalog.BuiltInEdition("mem").Site;
+    public static string UsbPage => Catalog.BuiltInEdition("mem-vhd").Site;
     const int MaxZip = 32 * 1024 * 1024;
     const int MaxImage = 1024 * 1024 * 1024;
     const int ProbeSize = 16 * 1024 * 1024;

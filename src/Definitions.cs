@@ -67,11 +67,14 @@ internal sealed class IsoDefinition
         Address(url);
     }
 
-    internal Product Build()
+    internal static bool Repository(string value) =>
+        Regex.IsMatch(value, @"\A[a-zA-Z0-9_-]{1,80}/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}\z");
+
+    internal Product Build(Product[] products, ExploreEntry[] projects)
     {
-        Require(Regex.IsMatch(Id, @"\A[a-z0-9][a-z0-9_-]{0,63}\z") && Id != "other", "Invalid edition ID.");
-        Original = Catalog.BuiltIn.SingleOrDefault(p=>p.Id == Id);
-        var group = ExploreCatalog.BuiltIn.FirstOrDefault(e=>e.Editions.Contains(Original!) || e.Title == Title);
+        Require(Regex.IsMatch(Id, @"\A[a-z0-9][a-z0-9_.-]{0,63}\z") && !Id.Contains("..") && Id != "other", "Invalid edition ID.");
+        Original = products.SingleOrDefault(p=>p.Id == Id);
+        var group = projects.FirstOrDefault(e=>e.Editions.Contains(Original!) || e.Title == Title);
         if (Original != null)
         {
             Require(group != null && !Original.Archive && !group.MemTest && Original.Icon != "windows" &&
@@ -82,10 +85,10 @@ internal sealed class IsoDefinition
         else
         {
             Require(Title != "" && Edition != "" && group?.Archive != true && group?.MemTest != true &&
-                (group != null || !Catalog.BuiltIn.Any(p=>p.Title.Equals(Title, StringComparison.OrdinalIgnoreCase))),
+                (group != null || !products.Any(p=>p.Title.Equals(Title, StringComparison.OrdinalIgnoreCase))),
                 "Specify a project title and edition. Reserved projects cannot be extended.");
             if (group == null)
-                Require(ExploreCatalog.BuiltIn.Any(e=>e.Category == Category) && Family != "" && Family != "All families" &&
+                Require(projects.Any(e=>e.Category == Category) && Family != "" && Family != "All families" &&
                     Summary != "" && Site != "", "New projects require a category, family, summary and website.");
         }
         Require(Text(Title, 50) && Text(Edition, 70) && Text(Family, 32) && Text(Summary, 90) &&
@@ -95,7 +98,7 @@ internal sealed class IsoDefinition
         string detection = string.Join("|", new[]{ CurrentPattern }.Concat(Aliases.Select(Pattern)));
         if (Original != null) detection = Original.Pattern + "|" + detection;
         if (GitHub != "")
-            Require(Current == "" && Regex.IsMatch(GitHub, @"\A[a-zA-Z0-9_-]{1,80}/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}\z") &&
+            Require(Current == "" && Repository(GitHub) &&
                 Folders == "" && Listing == "" && Download == "" && Checksum == "" && Bits == 256,
                 "GitHub releases use owner/repository and the asset’s SHA-256 digest.");
         else
@@ -129,56 +132,91 @@ internal sealed class DefinitionSet
     };
     sealed record Document(int Schema, int Revision, IsoDefinition[] Editions);
     public int Revision { get; }
+    public bool Full { get; }
+    internal CommunitySnapshot Community { get; }
+    public string Summary => $"Revision {Revision}   ·   {Index.Entries.Length} projects   ·   {Known.Length} images";
+    readonly Product[] originals;
     public Dictionary<string,Product> Replacements { get; } = new();
     public Product[] Known { get; }
     public Product[] Fixed { get; }
     public ExploreIndex Index { get; }
-    public static DefinitionSet Parse(string json)
+    internal IEnumerable<Product> ChangedFrom(DefinitionSet previous)
     {
-        var doc = JsonSerializer.Deserialize<Document>(json, Options);
-        if (doc is not { Schema:1, Revision:>0, Editions.Length:>0 and <=512 } || doc.Editions.Any(d=>d == null))
-            throw new InvalidDataException("Expected catalog schema 1, a positive revision and 1–512 editions.");
-        return new DefinitionSet(doc);
+        var before = previous.Known.ToDictionary(p=>p.Id);
+        return Known.Where(p=>!before.TryGetValue(p.Id, out var old) ||
+            p.Site!=old.Site || p.Fallback!=old.Fallback || p.Sources.Count!=old.Sources.Count ||
+            p.Sources.Any(s=>old.Sources.GetValueOrDefault(s.Key)!=s.Value) ||
+            JsonSerializer.Serialize(p.Definition,Options)!=JsonSerializer.Serialize(old.Definition,Options));
     }
 
-    DefinitionSet(Document doc)
+    internal IEnumerable<string> ProjectChanges(DefinitionSet previous)
     {
-        Revision = doc.Revision;
+        var before = previous.Index.Entries.ToDictionary(e=>e.Title);
+        foreach (var entry in Index.Entries)
+            if (before.TryGetValue(entry.Title,out var old) && (entry.Stats!=old.Stats || entry.Summary!=old.Summary || entry.Family!=old.Family ||
+                entry.Category!=old.Category || entry.NewToExplore!=old.NewToExplore || entry.NewlyDirect!=old.NewlyDirect ||
+                !entry.Editions.Select(p=>p.Id).SequenceEqual(old.Editions.Select(p=>p.Id))))
+                yield return entry.Title;
+    }
+
+    public static DefinitionSet Parse(string json)
+    {
+        using var header = JsonDocument.Parse(json, new() { MaxDepth=12, AllowDuplicateProperties=false });
+        if (header.RootElement.ValueKind==JsonValueKind.Object && header.RootElement.TryGetProperty("schema", out var schema)
+            && schema.ValueKind==JsonValueKind.Number && schema.TryGetInt32(out var version) && version==2)
+            return FullCatalog.Parse(json);
+        var doc = JsonSerializer.Deserialize<Document>(json, Options);
+        if (doc is not { Schema:1, Revision:>0, Editions.Length:>0 and <=512 } || doc.Editions.Any(d=>d == null))
+            throw new InvalidDataException("Expected a schema 1 or 2 catalog with a positive revision.");
+        return new DefinitionSet(doc.Revision,doc.Editions,Catalog.BuiltIn,ExploreCatalog.BuiltIn,FullCatalog.Bundled.Set.Community,full:false);
+    }
+
+    internal DefinitionSet(int revision, IsoDefinition[] rules, Product[] products, ExploreEntry[] projects,
+        CommunitySnapshot community, bool full)
+    {
+        Revision = revision;
+        Full = full;
+        Community = community;
+        originals = products;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var definition in doc.Editions)
+        foreach (var definition in rules)
         {
-            var product = definition.Build();
+            var product = definition.Build(products,projects);
             if (!Replacements.TryAdd(product.Id, product)) throw new InvalidDataException("Duplicate edition ID: " + product.Id);
             foreach (string name in definition.Aliases.Prepend(definition.File))
             {
                 string sample = name.Replace("{version}", "1.2").Replace("{build}", "1");
-                if (!names.Add(name) || Catalog.BuiltIn.Any(p=>p.Id != product.Id && p.Matcher.IsMatch(sample)))
+                if (!names.Add(name) || products.Any(p=>p.Id != product.Id && p.Matcher.IsMatch(sample)))
                     throw new InvalidDataException("Conflicting filename: " + name);
             }
         }
         var added = Replacements.Values.Where(p=>p.Definition!.Original == null).ToArray();
-        Known = [..Catalog.BuiltIn.Select(p=>Replacements.GetValueOrDefault(p.Id,p)), ..added];
+        Known = [..products.Select(p=>Replacements.GetValueOrDefault(p.Id,p)), ..added];
         Fixed = Known.Where(p=>p.FixedIso).ToArray();
-        var entries = ExploreCatalog.BuiltIn.Select(e=>new ExploreEntry(e.Category, e.Family, e.Editions[0].Id,
-            e.Summary, e.NewToExplore, e.NewlyDirect,
-            [..e.Editions.Select(p=>Replacements.GetValueOrDefault(p.Id,p)), ..added.Where(p=>p.Title==e.Title)])).ToList();
+        var entries = projects.Select(e=>new ExploreEntry(e.Category, e.Family, e.Summary,
+            [..e.Editions.Select(p=>Replacements.GetValueOrDefault(p.Id,p)), ..added.Where(p=>p.Title==e.Title)],
+            e.NewToExplore, e.NewlyDirect, community.For(e.Title))).ToList();
         foreach (var group in added.GroupBy(p=>p.Title).Where(g=>!entries.Any(e=>e.Title==g.Key)))
         {
             var first = group.First();
             var d = first.Definition!;
             if (group.Any(p=>p.Definition!.Category!=d.Category || p.Definition.Family!=d.Family || p.Definition.Summary!=d.Summary))
                 throw new InvalidDataException("Use consistent project details for " + group.Key + ".");
-            entries.Add(new(d.Category,d.Family,d.Id,d.Summary,Added:true,products:group.ToArray()));
+            entries.Add(new(d.Category,d.Family,d.Summary,group.ToArray(),Added:true,stats:community.For(group.Key)));
         }
         if (entries.Select(e=>e.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=entries.Count ||
             entries.Any(e=>e.Editions.Select(p=>p.Edition).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=e.Editions.Length && e.Editions.Any(p=>p.Definition!=null)))
             throw new InvalidDataException("Duplicate project or edition name.");
+        if (community.Titles.Except(entries.Select(e=>e.Title)).Any())
+            throw new InvalidDataException("A community rating references a missing Explore project.");
         Index = new(entries.ToArray());
     }
 
     // An ambiguous filename must never become an automatic replacement.
     internal Product? Identify(string name)
     {
+        var native = originals.FirstOrDefault(p=>p.Matcher.IsMatch(name));
+        if (native != null) return Replacements.GetValueOrDefault(native.Id, native);
         Product? found = null;
         foreach (var product in Replacements.Values)
             if (product.Matcher.IsMatch(name))

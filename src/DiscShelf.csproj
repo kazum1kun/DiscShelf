@@ -18,7 +18,6 @@
   <ItemGroup>
     <PackageReference Include="SharpZipLib" Version="1.4.2" />
     <EmbeddedResource Include="Icons.json" />
-    <EmbeddedResource Include="WindowsArchive.tsv" LogicalName="DiscShelf.WindowsArchive.tsv"/>
     <EmbeddedResource Include="Logos\*.png" LogicalName="DiscShelf.Logos.%(Filename)%(Extension)" />
     <Resource Include="DiscShelf.ico" />
   </ItemGroup>

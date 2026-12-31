@@ -81,10 +81,9 @@ internal static class BazziteIso
 
 internal static class UnraidInstaller
 {
-    internal const string Site="https://github.com/unraid/bootable-unraid-installer/releases";
-    internal const string Api="https://api.github.com/repos/unraid/bootable-unraid-installer/releases/latest";
+    internal static string Site => Catalog.BuiltInEdition("unraid").Site;
+    internal static string Api => Catalog.BuiltInEdition("unraid").Sources["index"];
     const string VersionPattern=@"(?<v>\d{1,4}\.\d{1,4}\.\d{1,4}(?:-sp\.\d{1,4})?)";
-    internal const string Pattern="unraid-installer-"+VersionPattern;
 
     static string Asset(string id,string version) => $"unraid-installer-{version}-" + (id switch
     {

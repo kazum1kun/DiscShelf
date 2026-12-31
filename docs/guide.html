@@ -47,7 +47,7 @@ a{color:#086b99}
 </style>
 </head>
 <body>
-<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.12.0<small>Quick guide for Windows</small></div></header>
+<header><div><img src="../src/DiscShelf.ico" alt="">DiscShelf 1.13.0<small>Quick guide for Windows</small></div></header>
 <main>
 <h1>Managing your iodd library</h1>
 <p>Connect the drive and open <strong>DiscShelf.exe</strong> on your PC. The app looks for the volume labeled <strong>iodd</strong>, starting with K:. Use <strong>Change folder</strong> for other drives.</p>
@@ -63,11 +63,14 @@ a{color:#086b99}
 <img src="explore.png" alt="Explore cards showing five popularity bars, rank, average rating and vote count">
 <p>Open a card to check the release and verification options. Choose the edition and destination folder. <strong>Download to PC only</strong> saves the file for later. <strong>Add to drive</strong> uses a cached download when available and copies the file into your library.</p>
 <h3>Add distros or update publisher rules</h3>
+<p>Every copy of DiscShelf includes the full catalog, with 285 image definitions and 109 Explore projects. You can browse and recognize images offline. The starter kit includes this same file as <code>catalog.json</code>.</p>
 <p>Choose the gear beside <strong>Explore</strong> or open <strong>About → Distro catalog</strong>. For an offline catalog, choose <strong>Import JSON…</strong>. The starter kit’s <code>example.json</code> adds OpenBSD and Debian Edu and updates the lookup for Debian netinst.</p>
 <img src="catalog.png" width="570" alt="Preview of the OpenBSD and Debian catalog before applying changes">
-<p>For automatic updates, paste a GitHub file link or public HTTPS URL for a signed JSON catalog. Choose <strong>Preview</strong>, check the signing key fingerprint with the publisher and select <strong>Connect</strong>. Only accept definitions you trust. They can change the source of the files you download.</p>
-<p>DiscShelf checks connected catalogs on startup. Open the gear for <strong>Check now</strong>. The last accepted copy works offline. A local import stays at its imported revision until you import another file.</p>
-<p>Applying definitions rescans the library. It leaves your images in place. <strong>Use built-in catalog…</strong> disconnects the source and removes custom rules. Restoring the custom catalog can recover matches that depend on it. These rules cover ordinary ISO files. Special Windows, MemTest86 and virtual disk workflows use the app’s own handlers.</p>
+<p>To check for catalog updates, paste a GitHub file link or public HTTPS URL for a signed JSON catalog. Choose <strong>Preview</strong>, check the signing key fingerprint with the publisher and select <strong>Connect</strong>. Only accept definitions you trust. They can change the source of the files you download.</p>
+<p>DiscShelf checks connected catalogs at startup. You can also select <strong>Check now</strong> in the gear menu. A newer revision waits for transfers and checks to finish. Review the changes and choose <strong>Update catalog</strong> to accept. <strong>Later</strong> keeps your current definitions. No images are downloaded or replaced by a catalog update.</p>
+<img src="catalog-update.png" width="520" alt="Catalog revision prompt with Later and Update catalog buttons">
+<p>The last approved revision works offline. If the saved file is missing or damaged, DiscShelf uses its built-in copy. A local import stays at its imported revision until you import another file.</p>
+<p>Applying definitions rescans the library. It leaves your images in place. <strong>Use built-in catalog…</strong> disconnects the source and removes custom rules. Restoring the custom catalog can recover matches that depend on it. You can edit ordinary ISO rules in JSON. Windows, MemTest86 and virtual disk definitions keep their specialized checks and conversion steps.</p>
 <h3>Update Bazzite and Unraid installers</h3>
 <p><a href="https://bazzite.gg/">Bazzite</a> reuses its ISO filenames. DiscShelf compares the build dates inside the images for AMD / Intel, NVIDIA Open and Deck. Newer builds appear in <strong>Updates</strong>. Use the checksum comparison in the image details to check the entire ISO or review an unreadable build date.</p>
 <p>For <a href="https://github.com/unraid/bootable-unraid-installer/releases">Unraid Installer</a>, choose <strong>Explore → Fixed VHDs</strong>. <strong>Bundled</strong> includes the OS payload. <strong>Online</strong> downloads it during setup. Older VHDs with no edition in the filename upgrade to Bundled. Later updates keep the selected edition and format, including service packs.</p>

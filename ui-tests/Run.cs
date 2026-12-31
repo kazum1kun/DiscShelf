@@ -205,9 +205,9 @@ public partial class MainWindow
                     "The local image picker uses added editions for detection and manual selection");
 
                 using var publisher=ECDsa.Create(ECCurve.NamedCurves.nistP256);
-                byte[] SignedCatalog(int revision)
+                byte[] SignedCatalog(int revision, string? payload=null)
                 {
-                    var body=json.Replace("\"revision\": 1","\"revision\": "+revision);
+                    var body=(payload ?? json).Replace("\"revision\": 1","\"revision\": "+revision);
                     var signature=publisher.SignData(System.Text.Encoding.UTF8.GetBytes(body),HashAlgorithmName.SHA256);
                     return System.Text.Encoding.UTF8.GetBytes("{\"publicKey\":\""+Convert.ToBase64String(publisher.ExportSubjectPublicKeyInfo())+
                         "\",\"signature\":\""+Convert.ToBase64String(signature)+"\",\"catalog\":"+body+"}");
@@ -230,19 +230,50 @@ public partial class MainWindow
                     "Background checks defer catalog changes while a review is open");
                 Dismiss();
                 await background;
-                Test(Catalog.Active?.Revision==2 && Store.Load()?.Set.Revision==2 &&
+                Test(DialogTitle.Text=="Catalog update available" && Catalog.Active?.Revision==1 && Store.Load()?.Set.Revision==1 &&
                     refresh.LastUrl=="https://raw.githubusercontent.com/example/defs/main/releases.json",
-                    "A trusted newer catalog activates after the review and survives a restart");
+                    "A signed update prompts before changing the running or cached catalog");
+                Run("Later");
+                LoadDefinitions();
+                Test(Shade.Visibility==Visibility.Collapsed && Catalog.Active?.Revision==1 && Store.Load()?.Set.Revision==1,
+                    "Deferring an update leaves the previous catalog active offline");
+                refresh.Continue.SetResult();
+                await PreviewCatalog(catalogAddress,false);
+                Test(DialogTitle.Text=="Catalog update available" && Catalog.Active?.Revision==1 && !Section().IsExpanded,
+                    "Check now offers the same update after Later");
+                Run("Update catalog");
+                Test(Catalog.Active?.Revision==2 && Store.Load()?.Set.Revision==2,
+                    "Explicit approval activates the new revision and saves it for a restart");
+                var fullJson=FullCatalog.EmbeddedJson().Trim().Replace("\r\n","\n")
+                    .Replace("https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/","https://updates.example.org/debian/");
+                using var full=new HttpClient(new Fake(SignedCatalog(3,fullJson)));
+                catalogStore=new(cachePath,full);
+                await CheckDefinitions();
+                Test(DialogTitle.Text=="Catalog update available" && Summary().Contains("Removed definitions") &&
+                    Report().Contains("updates.example.org") && Report().Contains("OpenBSD") && Store.Load()?.Set.Revision==2,
+                    "Review new publishers and removed editions before switching to a complete catalog");
+                await Capture("catalog-update113",Dialog);
+                Run("Update catalog");
+                LoadDefinitions();
+                Test(Catalog.Active is { Full:true,Revision:3 } && Cards().Length==109 &&
+                    ExploreCatalog.IsoEdition("debian")!.Sources["manifest"].Contains("updates.example.org"),
+                    "Reopen a reviewed full catalog with its changed release source offline");
                 using var bad=new HttpClient(new Fake("broken"u8.ToArray()));
                 catalogStore=new(cachePath,bad);
                 await CheckDefinitions();
-                Test(Catalog.Active?.Revision==2 && Store.Load()?.Set.Revision==2 && catalogStatus.Contains("refresh"),
+                Test(Catalog.Active?.Revision==3 && Store.Load()?.Set.Revision==3 && catalogStatus.Contains("refresh"),
                     "Keep the active cache after a bad startup response");
                 CatalogDialog();
                 Click(Body.Children.OfType<Button>().Single(b=>(string)b.Content=="Use built-in catalog…"));
                 Run("Use built-in");
                 Test(Catalog.Active==null && !File.Exists(cachePath) && Cards().Length==109,
                     "Remove a subscription and restore all bundled cards without restarting");
+                File.WriteAllText(cachePath,"corrupt");
+                LoadDefinitions();
+                Test(Catalog.Active==null && Catalog.Known.Length==285 && !ExploreCatalog.IsoEdition("debian")!.Sources["manifest"].Contains("updates.example.org") &&
+                    catalogStatus.Contains("couldn’t be loaded"), "Corrupt cache falls back to the embedded JSON and its original sources");
+                File.Delete(cachePath);
+                LoadDefinitions();
                 Click(navigation["all"].button);
                 catalogStore=null;
             }

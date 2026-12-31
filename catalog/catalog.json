@@ -1,0 +1,5483 @@
+{
+  "schema": 2,
+  "revision": 1,
+  "sources": {
+    "aeryn": {
+      "root": "https://cdn.aerynos.dev/isos/"
+    },
+    "alma": {
+      "root": "https://repo.almalinux.org/almalinux/"
+    },
+    "alpine": {
+      "root": "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/"
+    },
+    "anduin": {
+      "root": "https://cf.anduinos.com/"
+    },
+    "antix": {
+      "root": "https://mirror.math.princeton.edu/pub/mxlinux-iso/ANTIX/Final/"
+    },
+    "aosc": {
+      "root": "https://repo.aosc.io/aosc-os/os-amd64/installer/"
+    },
+    "arch": {
+      "index": "https://archlinux.org/releng/releases/json/",
+      "download": "https://geo.mirror.pkgbuild.com"
+    },
+    "archcraft": {
+      "root": "https://downloads.sourceforge.net/project/archcraft/v"
+    },
+    "artix": {
+      "manifest": "https://iso.artixlinux.org/iso/sha256sums"
+    },
+    "aurora": {
+      "root": "https://dl.getaurora.dev/aurora-"
+    },
+    "back": {
+      "root": "https://mirror.backbox.org/"
+    },
+    "baz": {
+      "root": "https://download.bazzite.gg/"
+    },
+    "bazdeck": {
+      "root": "https://download.bazzite.gg/"
+    },
+    "baznv": {
+      "root": "https://download.bazzite.gg/"
+    },
+    "big": {
+      "root": "https://iso.biglinux.com.br/"
+    },
+    "bluefin": {
+      "download": "https://projectbluefin.dev/bluefin-stable-x86_64.iso"
+    },
+    "bodhi": {
+      "root": "https://downloads.sourceforge.net/project/bodhilinux/"
+    },
+    "bunsen": {
+      "manifest": "https://ddl.bunsenlabs.org/ddl/release.sha256.txt"
+    },
+    "cach": {
+      "root": "https://mirror.cachyos.org/ISO/"
+    },
+    "calculate": {
+      "root": "https://mirror.calculate-linux.org/release/"
+    },
+    "centos": {
+      "root": "https://mirror.stream.centos.org/"
+    },
+    "chimera": {
+      "gitHub": "ChimeraOS/install-media"
+    },
+    "clone": {
+      "checksum": "https://clonezilla.org/downloads/",
+      "root": "https://downloads.sourceforge.net/clonezilla/"
+    },
+    "coreos": {
+      "root": "https://builds.coreos.fedoraproject.org/"
+    },
+    "debdvd": {
+      "manifest": "https://cdimage.debian.org/debian-cd/current/amd64/iso-dvd/SHA256SUMS"
+    },
+    "debian": {
+      "manifest": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS"
+    },
+    "deblive": {
+      "manifest": "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/SHA256SUMS"
+    },
+    "deepin": {
+      "root": "https://cdimage.deepin.com/releases/"
+    },
+    "devuan": {
+      "root": "https://files.devuan.org/"
+    },
+    "elem": {
+      "checksum": "https://elementary.io/docs/installation",
+      "root": "https://dl.elementaryos.org/"
+    },
+    "end": {
+      "root": "https://mirrors.gigenet.com/endeavouros/iso/"
+    },
+    "fed": {
+      "index": "https://fedoraproject.org/releases.json",
+      "root": "https://download.fedoraproject.org/pub/"
+    },
+    "fedwork": {
+      "index": "https://fedoraproject.org/releases.json",
+      "root": "https://download.fedoraproject.org/pub/"
+    },
+    "flavor": {
+      "releases": "https://releases.ubuntu.com/",
+      "root": "https://cdimage.ubuntu.com/"
+    },
+    "free": {
+      "root": "https://download.freebsd.org/releases/ISO-IMAGES/"
+    },
+    "fyde": {
+      "root": "https://download.fydeos.io/v"
+    },
+    "garuda": {
+      "root": "https://iso.builds.garudalinux.org/iso/"
+    },
+    "gentoo": {
+      "root": "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-"
+    },
+    "ghost": {
+      "root": "https://download.ghostbsd.org/releases/amd64/"
+    },
+    "gp": {
+      "checksum": "https://gparted.org/gparted-live/stable/CHECKSUMS.TXT",
+      "root": "https://downloads.sourceforge.net/gparted/"
+    },
+    "grml": {
+      "checksum": "https://ftp-master.grml.org/SHA256SUMS-",
+      "root": "https://download.grml.org/"
+    },
+    "haiku": {
+      "root": "https://ftp.osuosl.org/pub/haiku/"
+    },
+    "iot": {
+      "index": "https://massgrave.dev/windows_ltsc_links"
+    },
+    "iot11": {
+      "index": "https://massgrave.dev/windows_ltsc_links"
+    },
+    "kali": {
+      "manifest": "https://cdimage.kali.org/current/SHA256SUMS"
+    },
+    "kaos": {
+      "root": "https://mirror.math.princeton.edu/pub/kaoslinux/"
+    },
+    "kdelinux": {
+      "manifest": "https://kde-linux-images.s3.kde.org/testing/SHA256SUMS"
+    },
+    "leap": {
+      "root": "https://download.opensuse.org/distribution/openSUSE-current/offline/"
+    },
+    "lite": {
+      "root": "https://repo.linuxliteos.com/linuxlite/isos/"
+    },
+    "lmde": {
+      "manifest": "https://mirrors.dotsrc.org/linuxmint-cd/debian/sha256sum.txt"
+    },
+    "lt10": {
+      "index": "https://massgrave.dev/windows_ltsc_links"
+    },
+    "lt11": {
+      "index": "https://massgrave.dev/windows_ltsc_links"
+    },
+    "mageia": {
+      "root": "https://distrib-coffee.ipsl.jussieu.fr/pub/linux/Mageia/iso/",
+      "backup": "https://mirror.math.princeton.edu/pub/mageia/iso/"
+    },
+    "man": {
+      "root": "https://download.manjaro.org/"
+    },
+    "minios": {
+      "gitHub": "minios-linux/minios-live"
+    },
+    "mint": {
+      "root": "https://mirrors.dotsrc.org/linuxmint-cd/",
+      "backup": "https://ftp.acc.umu.se/mirror/linuxmint.com/iso/"
+    },
+    "mintmate": {
+      "root": "https://mirrors.dotsrc.org/linuxmint-cd/",
+      "backup": "https://ftp.acc.umu.se/mirror/linuxmint.com/iso/"
+    },
+    "mintxfce": {
+      "root": "https://mirrors.dotsrc.org/linuxmint-cd/",
+      "backup": "https://ftp.acc.umu.se/mirror/linuxmint.com/iso/"
+    },
+    "mx": {
+      "root": "https://mirror.math.princeton.edu/pub/mxlinux-iso/MX/Final/"
+    },
+    "neon": {
+      "manifest": "https://files.kde.org/neon/images/desk/user/current/neon-user-desk-current.sha256sum"
+    },
+    "netbsd": {
+      "root": "https://ftp.netbsd.org/pub/NetBSD/iso/"
+    },
+    "nitrux": {
+      "index": "https://sourceforge.net/projects/nitruxos/rss?path=/Release",
+      "root": "https://downloads.sourceforge.net/project/nitruxos/Release/"
+    },
+    "nix": {
+      "channel": "https://channels.nixos.org/nixos-",
+      "download": "https://releases.nixos.org"
+    },
+    "nob": {
+      "root": "https://nobara-images.nobaraproject.org/"
+    },
+    "oi": {
+      "root": "https://dlc.openindiana.org/isos/hipster/"
+    },
+    "omarchy": {
+      "root": "https://iso.omarchy.org/"
+    },
+    "omv": {
+      "root": "https://downloads.sourceforge.net/project/openmediavault/iso/"
+    },
+    "parrot": {
+      "root": "https://deb.parrot.sh/parrot/iso/"
+    },
+    "pbs": {
+      "root": "https://enterprise.proxmox.com/iso/"
+    },
+    "pcl": {
+      "root": "https://ftp.fau.de/pclinuxos/iso/"
+    },
+    "pear": {
+      "index": "https://pearos.xyz/assets/data/nicecore-versions.json",
+      "download": "https://iso.pearos.xyz/iso/"
+    },
+    "pepper": {
+      "root": "https://downloads.sourceforge.net/project/peppermintos/isos/XFCE/"
+    },
+    "pika": {
+      "root": "https://iso.pika-os.com/"
+    },
+    "pop": {
+      "root": "https://api.pop-os.org/builds/"
+    },
+    "popnv": {
+      "root": "https://api.pop-os.org/builds/"
+    },
+    "puppy": {
+      "root": "https://distro.ibiblio.org/puppylinux/puppy-bookwormpup/BookwormPup64/"
+    },
+    "pve": {
+      "root": "https://enterprise.proxmox.com/iso/"
+    },
+    "q4": {
+      "root": "https://mirror.velden.media/isos/q4os/stable/"
+    },
+    "qubes": {
+      "root": "https://ftp.qubes-os.org/iso/"
+    },
+    "raku": {
+      "root": "https://dl.rakuos.org/"
+    },
+    "rescue": {
+      "checksum": "https://www.system-rescue.org/",
+      "root": "https://fastly-cdn.system-rescue.org/"
+    },
+    "rescuezilla": {
+      "gitHub": "rescuezilla/rescuezilla"
+    },
+    "rhino": {
+      "scriptHost": "https://rhinolinux.org",
+      "root": "https://downloads.sourceforge.net/project/rhino-linux-builder/"
+    },
+    "rocky": {
+      "root": "https://download.rockylinux.org/pub/rocky/"
+    },
+    "server": {
+      "index": "https://massgrave.dev/windows-server-links"
+    },
+    "siduction": {
+      "root": "https://ftp.gwdg.de/pub/linux/siduction/iso/"
+    },
+    "slack": {
+      "root": "https://mirrors.slackware.com/slackware/slackware-iso/",
+      "download": "https://mirror.slackbuilds.org/slackware/slackware-iso/"
+    },
+    "solus": {
+      "root": "https://downloads.getsol.us/isos/"
+    },
+    "sparky": {
+      "root": "https://downloads.sourceforge.net/project/sparkylinux/"
+    },
+    "standard": {
+      "root": "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/"
+    },
+    "steamdeck": {
+      "root": "https://steamdeck-images.steamos.cloud/recovery/"
+    },
+    "tails": {
+      "index": "https://tails.net/install/v2/Tails/amd64/stable/latest.json"
+    },
+    "trisquel": {
+      "root": "https://mirror.math.princeton.edu/pub/trisquel-iso/"
+    },
+    "true": {
+      "root": "https://download.sys.truenas.net/",
+      "backup": "https://iso.sys.truenas.net/"
+    },
+    "tw": {
+      "root": "https://download.opensuse.org/tumbleweed/iso/"
+    },
+    "ubserver": {
+      "releases": "https://releases.ubuntu.com/"
+    },
+    "ubuntu": {
+      "releases": "https://releases.ubuntu.com/"
+    },
+    "ultra": {
+      "root": "https://ultramarine-linux.org/fyra-images/isos/ultramarine/"
+    },
+    "unraid": {
+      "index": "https://api.github.com/repos/unraid/bootable-unraid-installer/releases/latest"
+    },
+    "unraid-iso": {
+      "index": "https://api.github.com/repos/unraid/bootable-unraid-installer/releases/latest"
+    },
+    "vanilla": {
+      "gitHub": "Vanilla-OS/live-iso"
+    },
+    "ventoy": {
+      "gitHub": "ventoy/Ventoy"
+    },
+    "virt": {
+      "root": "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/"
+    },
+    "vista": {
+      "index": "https://massgrave.dev/windows_vista__links"
+    },
+    "void": {
+      "manifest": "https://repo-default.voidlinux.org/live/current/sha256sum.txt"
+    },
+    "w10": {
+      "index": "https://massgrave.dev/windows_10_links"
+    },
+    "w11": {
+      "index": "https://massgrave.dev/windows_11_links"
+    },
+    "w7": {
+      "index": "https://massgrave.dev/windows_7_links"
+    },
+    "w8": {
+      "index": "https://massgrave.dev/windows_8_links"
+    },
+    "w81": {
+      "index": "https://massgrave.dev/windows_8.1_links"
+    },
+    "xcp": {
+      "root": "https://updates.xcp-ng.org/isos/"
+    },
+    "xp": {
+      "index": "https://massgrave.dev/windows_xp_links"
+    },
+    "zima": {
+      "gitHub": "IceWhaleTech/ZimaOS"
+    },
+    "zorin": {
+      "root": "https://mirror.umd.edu/zorin/",
+      "checksum": "https://help.zorin.com/docs/getting-started/check-the-integrity-of-your-copy-of-zorin-os/"
+    }
+  },
+  "editions": [
+    {
+      "id": "alma",
+      "title": "AlmaLinux",
+      "edition": "DVD · x86_64",
+      "pattern": "AlmaLinux-(?<v>\\d+\\.\\d+)-x86_64-dvd\\.iso",
+      "site": "https://almalinux.org/get-almalinux/",
+      "icon": "almalinux",
+      "feed": "alma"
+    },
+    {
+      "id": "alpine",
+      "title": "Alpine Linux",
+      "edition": "Extended · x86_64",
+      "pattern": "alpine-extended-(?<v>[\\d.]+)-x86_64\\.iso",
+      "site": "https://alpinelinux.org/downloads/",
+      "icon": "alpinelinux",
+      "feed": "alpine"
+    },
+    {
+      "id": "standard",
+      "title": "Alpine Linux",
+      "edition": "Standard · x86_64",
+      "pattern": "alpine-standard-(?<v>[\\d.]+)-x86_64\\.iso",
+      "site": "https://alpinelinux.org/downloads/",
+      "icon": "alpinelinux",
+      "feed": "standard"
+    },
+    {
+      "id": "virt",
+      "title": "Alpine Linux",
+      "edition": "Virtual · x86_64",
+      "pattern": "alpine-virt-(?<v>[\\d.]+)-x86_64\\.iso",
+      "site": "https://alpinelinux.org/downloads/",
+      "icon": "alpinelinux",
+      "feed": "virt"
+    },
+    {
+      "id": "arch",
+      "title": "Arch Linux",
+      "edition": "Live · x86_64",
+      "pattern": "archlinux-(?<v>\\d{4}\\.\\d\\d\\.\\d\\d)-x86_64\\.iso",
+      "site": "https://archlinux.org/download/",
+      "icon": "archlinux",
+      "feed": "arch"
+    },
+    {
+      "id": "artix",
+      "title": "Artix Linux",
+      "edition": "Community Qt · OpenRC",
+      "pattern": "artix-community-qt-openrc-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix"
+    },
+    {
+      "id": "baz",
+      "title": "Bazzite",
+      "edition": "Stable · AMD / Intel",
+      "pattern": "bazzite-stable-live-amd64\\.iso",
+      "site": "https://bazzite.gg/",
+      "icon": "bazzite",
+      "feed": "baz",
+      "seed": "bazzite-stable-live-amd64.iso",
+      "versioning": "fixed"
+    },
+    {
+      "id": "baznv",
+      "title": "Bazzite",
+      "edition": "Stable · NVIDIA Open",
+      "pattern": "bazzite-nvidia-open-stable-live-amd64\\.iso",
+      "site": "https://bazzite.gg/",
+      "icon": "bazzite",
+      "feed": "baznv",
+      "seed": "bazzite-nvidia-open-stable-live-amd64.iso",
+      "versioning": "fixed"
+    },
+    {
+      "id": "bazdeck",
+      "title": "Bazzite",
+      "edition": "Stable · Deck",
+      "pattern": "bazzite-deck-stable-live-amd64\\.iso",
+      "site": "https://bazzite.gg/",
+      "icon": "bazzite",
+      "feed": "bazdeck",
+      "seed": "bazzite-deck-stable-live-amd64.iso",
+      "versioning": "fixed"
+    },
+    {
+      "id": "cach",
+      "title": "CachyOS",
+      "edition": "Desktop · x86_64",
+      "pattern": "cachyos-desktop-linux-(?<v>\\d{6})\\.iso",
+      "site": "https://cachyos.org/download/",
+      "icon": "cachyos",
+      "feed": "cach"
+    },
+    {
+      "id": "debian",
+      "title": "Debian",
+      "edition": "Netinst · amd64",
+      "pattern": "debian-(?<v>[\\d.]+)-amd64-netinst\\.iso",
+      "site": "https://www.debian.org/distrib/",
+      "icon": "debian",
+      "feed": "debian"
+    },
+    {
+      "id": "debdvd",
+      "title": "Debian",
+      "edition": "DVD 1 · amd64",
+      "pattern": "debian-(?<v>[\\d.]+)-amd64-DVD-1\\.iso",
+      "site": "https://www.debian.org/distrib/",
+      "icon": "debian",
+      "feed": "debdvd"
+    },
+    {
+      "id": "elem",
+      "title": "elementary OS",
+      "edition": "Stable · amd64",
+      "pattern": "elementaryos-(?<v>[\\d.]+)-stable-amd64\\.(?<b>\\d{8})\\.iso",
+      "site": "https://elementary.io/",
+      "icon": "elementary",
+      "feed": "elem"
+    },
+    {
+      "id": "end",
+      "title": "EndeavourOS",
+      "edition": "Desktop · x86_64",
+      "pattern": "EndeavourOS[_-][a-z0-9_-]+-(?<v>\\d{4}\\.\\d{2}\\.\\d{2})\\.iso",
+      "site": "https://endeavouros.com/download/",
+      "icon": "endeavouros",
+      "feed": "end"
+    },
+    {
+      "id": "fed",
+      "title": "Fedora",
+      "edition": "KDE Plasma Desktop",
+      "pattern": "Fedora-KDE-Desktop-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/kde/",
+      "icon": "fedora",
+      "feed": "fed"
+    },
+    {
+      "id": "fedwork",
+      "title": "Fedora",
+      "edition": "Workstation · x86_64",
+      "pattern": "Fedora-Workstation-Live(?:-x86_64)?-(?<v>\\d+-[\\d.]+)(?:\\.x86_64)?\\.iso",
+      "site": "https://fedoraproject.org/workstation/",
+      "icon": "fedora",
+      "feed": "fedwork"
+    },
+    {
+      "id": "free",
+      "title": "FreeBSD",
+      "edition": "Release DVD · amd64",
+      "pattern": "FreeBSD-(?<v>\\d+\\.\\d+)-RELEASE-amd64-dvd1\\.iso",
+      "site": "https://www.freebsd.org/where/",
+      "icon": "freebsd",
+      "feed": "free"
+    },
+    {
+      "id": "gentoo",
+      "title": "Gentoo",
+      "edition": "LiveGUI · amd64",
+      "pattern": "(?:gentoo-)?livegui-amd64-(?<v>\\d{8}T\\d{6}Z)\\.iso",
+      "site": "https://www.gentoo.org/downloads/",
+      "icon": "gentoo",
+      "feed": "gentoo"
+    },
+    {
+      "id": "mint",
+      "title": "Linux Mint",
+      "edition": "Cinnamon · 64-bit",
+      "pattern": "linuxmint-(?<v>[\\d.]+)-cinnamon-64bit\\.iso",
+      "site": "https://linuxmint.com/download.php",
+      "icon": "linuxmint",
+      "feed": "mint"
+    },
+    {
+      "id": "mintmate",
+      "title": "Linux Mint",
+      "edition": "MATE · 64-bit",
+      "pattern": "linuxmint-(?<v>[\\d.]+)-mate-64bit\\.iso",
+      "site": "https://linuxmint.com/download.php",
+      "icon": "linuxmint",
+      "feed": "mintmate"
+    },
+    {
+      "id": "mintxfce",
+      "title": "Linux Mint",
+      "edition": "Xfce · 64-bit",
+      "pattern": "linuxmint-(?<v>[\\d.]+)-xfce-64bit\\.iso",
+      "site": "https://linuxmint.com/download.php",
+      "icon": "linuxmint",
+      "feed": "mintxfce"
+    },
+    {
+      "id": "man",
+      "title": "Manjaro",
+      "edition": "KDE Plasma · x86_64",
+      "pattern": "manjaro-kde-(?<v>[\\d.]+)-(?<b>\\d+)-linux\\d+\\.iso",
+      "site": "https://manjaro.org/products/download/x86/",
+      "icon": "manjaro",
+      "feed": "man"
+    },
+    {
+      "id": "mx",
+      "title": "MX Linux",
+      "edition": "Xfce AHS · x64",
+      "pattern": "MX-(?<v>[\\d.]+)_Xfce[_-]ahs_x64\\.iso",
+      "site": "https://mxlinux.org/download-links/",
+      "icon": "mxlinux",
+      "feed": "mx"
+    },
+    {
+      "id": "nix",
+      "title": "NixOS",
+      "edition": "Graphical · x86_64",
+      "pattern": "nixos-graphical-(?<v>\\d+\\.\\d+\\.\\d+)\\.[0-9a-f]+-x86_64-linux\\.iso",
+      "site": "https://nixos.org/download/",
+      "icon": "nixos",
+      "feed": "nix"
+    },
+    {
+      "id": "nob",
+      "title": "Nobara",
+      "edition": "Desktop · x86_64",
+      "pattern": "Nobara-(?<v>\\d+)-(?:Official|Desktop)-(?<b>\\d{4}-\\d\\d-\\d\\d)\\.iso",
+      "site": "https://nobaraproject.org/download.html",
+      "icon": "nobaralinux",
+      "feed": "nob"
+    },
+    {
+      "id": "leap",
+      "title": "openSUSE Leap",
+      "edition": "Offline installer · x86_64",
+      "pattern": "(?:openSUSE-)?Leap-(?<v>[\\d.]+)-offline-installer-x86_64-Build(?<b>[\\d.]+)\\.install\\.iso",
+      "site": "https://get.opensuse.org/leap/",
+      "icon": "opensuse",
+      "feed": "leap"
+    },
+    {
+      "id": "tw",
+      "title": "openSUSE Tumbleweed",
+      "edition": "DVD · x86_64",
+      "pattern": "openSUSE-Tumbleweed-DVD-x86_64-Snapshot(?<v>\\d{8})-Media\\.iso",
+      "site": "https://get.opensuse.org/tumbleweed/",
+      "icon": "opensuse",
+      "feed": "tw"
+    },
+    {
+      "id": "pop",
+      "title": "Pop!_OS",
+      "edition": "Generic · amd64",
+      "pattern": "pop-os_(?<v>\\d+\\.\\d+)_amd64_generic_(?<b>\\d+)\\.iso",
+      "site": "https://system76.com/download-pop/",
+      "icon": "popos",
+      "feed": "pop"
+    },
+    {
+      "id": "popnv",
+      "title": "Pop!_OS",
+      "edition": "NVIDIA · amd64",
+      "pattern": "pop-os_(?<v>\\d+\\.\\d+)_amd64_nvidia_(?<b>\\d+)\\.iso",
+      "site": "https://system76.com/download-pop/",
+      "icon": "popos",
+      "feed": "popnv"
+    },
+    {
+      "id": "slack",
+      "title": "Slackware",
+      "edition": "Install DVD · 64-bit",
+      "pattern": "slackware64-(?<v>[\\d.]+)-install-dvd\\.iso",
+      "site": "https://www.slackware.com/getslack/",
+      "icon": "slackware",
+      "feed": "slack"
+    },
+    {
+      "id": "solus",
+      "title": "Solus",
+      "edition": "Budgie",
+      "pattern": "Solus-Budgie-Release-(?<v>\\d{4}-\\d\\d-\\d\\d)\\.iso",
+      "site": "https://getsol.us/download/",
+      "icon": "solus",
+      "feed": "solus"
+    },
+    {
+      "id": "ubuntu",
+      "title": "Ubuntu",
+      "edition": "Desktop · amd64",
+      "pattern": "ubuntu-(?<v>\\d{2}\\.\\d{2}(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://ubuntu.com/download/desktop",
+      "icon": "ubuntu",
+      "feed": "ubuntu"
+    },
+    {
+      "id": "ubserver",
+      "title": "Ubuntu Server",
+      "edition": "Live installer · amd64",
+      "pattern": "ubuntu-(?<v>\\d{2}\\.\\d{2}(?:\\.\\d+)?)-live-server-amd64\\.iso",
+      "site": "https://ubuntu.com/download/server",
+      "icon": "ubuntu",
+      "feed": "ubserver"
+    },
+    {
+      "id": "void",
+      "title": "Void Linux",
+      "edition": "Xfce · x86_64",
+      "pattern": "void-live-x86_64-(?<v>\\d{8})-xfce\\.iso",
+      "site": "https://voidlinux.org/download/",
+      "icon": "voidlinux",
+      "feed": "void"
+    },
+    {
+      "id": "back",
+      "title": "BackBox",
+      "edition": "Desktop · amd64",
+      "pattern": "backbox-(?<v>[\\d.]+)-desktop-amd64\\.iso",
+      "site": "https://linux.backbox.org/download/",
+      "icon": "backbox",
+      "feed": "back"
+    },
+    {
+      "id": "kali",
+      "title": "Kali Linux",
+      "edition": "Installer · amd64",
+      "pattern": "kali-linux-(?<v>\\d{4}\\.\\d+)-installer-amd64\\.iso",
+      "site": "https://www.kali.org/get-kali/",
+      "icon": "kalilinux",
+      "feed": "kali"
+    },
+    {
+      "id": "pbs",
+      "title": "Proxmox Backup Server",
+      "edition": "Installer",
+      "pattern": "proxmox-backup-server_(?<v>[\\d.]+-\\d+)\\.iso",
+      "site": "https://www.proxmox.com/en/downloads",
+      "icon": "proxmox",
+      "feed": "pbs"
+    },
+    {
+      "id": "pve",
+      "title": "Proxmox VE",
+      "edition": "Installer",
+      "pattern": "proxmox-ve_(?<v>[\\d.]+-\\d+)\\.iso",
+      "site": "https://www.proxmox.com/en/downloads",
+      "icon": "proxmox",
+      "feed": "pve"
+    },
+    {
+      "id": "tails",
+      "title": "Tails",
+      "edition": "DVD · amd64",
+      "pattern": "tails-amd64-(?<v>[\\d.]+)\\.iso",
+      "site": "https://tails.net/install/download-iso/",
+      "icon": "tails",
+      "feed": "tails"
+    },
+    {
+      "id": "true",
+      "title": "TrueNAS SCALE",
+      "edition": "Community · SCALE",
+      "pattern": "TrueNAS-SCALE-(?<v>[\\d.]+)\\.iso",
+      "site": "https://www.truenas.com/download/",
+      "icon": "truenas",
+      "feed": "true"
+    },
+    {
+      "id": "unraid",
+      "title": "Unraid Installer",
+      "edition": "Bundled · Fixed VHD",
+      "pattern": "unraid-installer-(?<v>\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}(?:-sp\\.\\d{1,4})?)(?:-bundled\\.(?:vhd|img\\.zip)|\\.vhd)",
+      "site": "https://github.com/unraid/bootable-unraid-installer/releases",
+      "icon": "unraid",
+      "feed": "unraid",
+      "format": "archiveVhd"
+    },
+    {
+      "id": "unraid-online",
+      "title": "Unraid Installer",
+      "edition": "Online · Fixed VHD",
+      "pattern": "unraid-installer-(?<v>\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}(?:-sp\\.\\d{1,4})?)-online\\.(?:vhd|img\\.zip)",
+      "site": "https://github.com/unraid/bootable-unraid-installer/releases",
+      "icon": "unraid",
+      "feed": "unraid",
+      "format": "archiveVhd"
+    },
+    {
+      "id": "unraid-iso",
+      "title": "Unraid Installer ISO",
+      "edition": "Online · ISO",
+      "pattern": "unraid-installer-(?<v>\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}(?:-sp\\.\\d{1,4})?)-online\\.iso",
+      "site": "https://github.com/unraid/bootable-unraid-installer/releases",
+      "icon": "unraid",
+      "feed": "unraid-iso"
+    },
+    {
+      "id": "gp",
+      "title": "GParted Live",
+      "edition": "Live · amd64",
+      "pattern": "gparted-live-(?<v>[\\d.]+-\\d+)-amd64\\.iso",
+      "site": "https://gparted.org/download.php",
+      "icon": "gparted",
+      "feed": "gp"
+    },
+    {
+      "id": "grml",
+      "title": "Grml",
+      "edition": "Full · amd64",
+      "pattern": "grml-full-(?<v>\\d{4}\\.\\d+)-amd64\\.iso",
+      "site": "https://grml.org/download/",
+      "icon": "grml",
+      "feed": "grml"
+    },
+    {
+      "id": "macrium",
+      "title": "Macrium Rescue",
+      "edition": "Custom rescue media",
+      "pattern": "MacriumRescue[._-]*(?<v>[\\d_]+)?\\.iso",
+      "site": "https://www.macrium.com/",
+      "icon": "macrium",
+      "feed": "macrium",
+      "check": false
+    },
+    {
+      "id": "mem",
+      "title": "MemTest86",
+      "edition": "Free · UEFI ISO",
+      "pattern": "memtest86(?:-iso)?(?:-v?(?<v>\\d{1,4}(?:\\.\\d{1,6}){0,3}))?\\.iso",
+      "site": "https://www.memtest86.com/tech_booting-cd-dvd.html",
+      "icon": "memtest86",
+      "feed": "mem"
+    },
+    {
+      "id": "mem-vhd",
+      "title": "MemTest86",
+      "edition": "Free · Fixed VHD",
+      "pattern": "memtest86(?:-usb)?(?:-v?(?<v>\\d{1,4}(?:\\.\\d{1,6}){0,3}))?\\.vhd",
+      "site": "https://www.memtest86.com/download.htm",
+      "icon": "memtest86",
+      "feed": "mem-vhd",
+      "format": "vhd"
+    },
+    {
+      "id": "rescue",
+      "title": "SystemRescue",
+      "edition": "Live · amd64",
+      "pattern": "systemrescue-(?<v>[\\d.]+)-amd64\\.iso",
+      "site": "https://www.system-rescue.org/Download/",
+      "icon": "systemrescue",
+      "feed": "rescue"
+    },
+    {
+      "id": "pika-full",
+      "title": "PikaOS",
+      "edition": "Full · x86-64-v3",
+      "pattern": "PikaOS-Nest-Full-\\d+\\.\\d+-amd64-v3-(?<v>\\d\\d\\.\\d\\d\\.\\d\\d)-(?<b>\\d+)\\.iso",
+      "site": "https://pika-os.com/",
+      "icon": "pikaos",
+      "feed": "pika",
+      "variant": "Full",
+      "fallback": {
+        "name": "PikaOS-Nest-Full-4.0-amd64-v3-26.12.30-67.iso",
+        "bytes": 6333444096,
+        "date": "2026-12-30"
+      }
+    },
+    {
+      "id": "pika-minimal",
+      "title": "PikaOS",
+      "edition": "Minimal · network · x86-64-v3",
+      "pattern": "PikaOS-Nest-Minimal-\\d+\\.\\d+-amd64-v3-(?<v>\\d\\d\\.\\d\\d\\.\\d\\d)-(?<b>\\d+)\\.iso",
+      "site": "https://pika-os.com/",
+      "icon": "pikaos",
+      "feed": "pika",
+      "variant": "Minimal",
+      "fallback": {
+        "name": "PikaOS-Nest-Minimal-4.0-amd64-v3-26.12.30-53.iso",
+        "bytes": 897103872,
+        "date": "2026-12-30"
+      }
+    },
+    {
+      "id": "big-618",
+      "title": "BigLinux",
+      "edition": "Kernel 6.18",
+      "pattern": "biglinux_(?<v>\\d{4}-\\d\\d-\\d\\d)_k618\\.iso",
+      "site": "https://www.biglinux.com.br/en/download/",
+      "icon": "biglinux",
+      "feed": "big",
+      "variant": "618"
+    },
+    {
+      "id": "big-612",
+      "title": "BigLinux",
+      "edition": "Kernel 6.12",
+      "pattern": "biglinux_(?<v>\\d{4}-\\d\\d-\\d\\d)_k612\\.iso",
+      "site": "https://www.biglinux.com.br/en/download/",
+      "icon": "biglinux",
+      "feed": "big",
+      "variant": "612"
+    },
+    {
+      "id": "big-72",
+      "title": "BigLinux",
+      "edition": "Kernel 7.2",
+      "pattern": "biglinux_(?<v>\\d{4}-\\d\\d-\\d\\d)_k72\\.iso",
+      "site": "https://www.biglinux.com.br/en/download/",
+      "icon": "biglinux",
+      "feed": "big",
+      "variant": "72"
+    },
+    {
+      "id": "q4",
+      "title": "Q4OS",
+      "edition": "Plasma Live",
+      "pattern": "q4os-(?<v>\\d+\\.\\d+)-x64(?:\\.r(?<b>\\d+))?\\.iso",
+      "site": "https://q4os.org/downloads1.html",
+      "icon": "q4os",
+      "feed": "q4"
+    },
+    {
+      "id": "q4-tde",
+      "title": "Q4OS",
+      "edition": "Trinity Live",
+      "pattern": "q4os-(?<v>\\d+\\.\\d+)-x64-tde(?:\\.r(?<b>\\d+))?\\.iso",
+      "site": "https://q4os.org/downloads1.html",
+      "icon": "q4os",
+      "feed": "q4",
+      "variant": "-tde"
+    },
+    {
+      "id": "q4-instcd",
+      "title": "Q4OS",
+      "edition": "Trinity Install CD",
+      "pattern": "q4os-(?<v>\\d+\\.\\d+)-x64-instcd(?:\\.r(?<b>\\d+))?\\.iso",
+      "site": "https://q4os.org/downloads1.html",
+      "icon": "q4os",
+      "feed": "q4",
+      "variant": "-instcd"
+    },
+    {
+      "id": "pcl-kde",
+      "title": "PCLinuxOS",
+      "edition": "KDE Plasma",
+      "pattern": "pclinuxos64-kde-(?<v>\\d{4}\\.\\d\\d(?:\\.\\d\\d)?)\\.iso",
+      "site": "https://ftp.fau.de/pclinuxos/iso/",
+      "icon": "pclinuxos",
+      "feed": "pcl",
+      "variant": "kde"
+    },
+    {
+      "id": "pcl-kde-darkstar",
+      "title": "PCLinuxOS",
+      "edition": "KDE Darkstar",
+      "pattern": "pclinuxos64-kde-darkstar-(?<v>\\d{4}\\.\\d\\d(?:\\.\\d\\d)?)\\.iso",
+      "site": "https://ftp.fau.de/pclinuxos/iso/",
+      "icon": "pclinuxos",
+      "feed": "pcl",
+      "variant": "kde-darkstar"
+    },
+    {
+      "id": "pcl-mate",
+      "title": "PCLinuxOS",
+      "edition": "MATE",
+      "pattern": "pclinuxos64-MATE-(?<v>\\d{4}\\.\\d\\d(?:\\.\\d\\d)?)\\.iso",
+      "site": "https://ftp.fau.de/pclinuxos/iso/",
+      "icon": "pclinuxos",
+      "feed": "pcl",
+      "variant": "MATE"
+    },
+    {
+      "id": "pcl-xfce",
+      "title": "PCLinuxOS",
+      "edition": "Xfce",
+      "pattern": "pclinuxos64-XFCE-(?<v>\\d{4}\\.\\d\\d(?:\\.\\d\\d)?)\\.iso",
+      "site": "https://ftp.fau.de/pclinuxos/iso/",
+      "icon": "pclinuxos",
+      "feed": "pcl",
+      "variant": "XFCE"
+    },
+    {
+      "id": "gnomeos",
+      "title": "GNOME OS",
+      "edition": "Preview · x86_64",
+      "pattern": "gnome_os_(?<v>\\d+\\.\\d+(?:\\.\\d+)?)-x86_64\\.iso",
+      "site": "https://os.gnome.org/",
+      "icon": "gnomeos",
+      "feed": "gnomeos"
+    },
+    {
+      "id": "gnomeos-nightly",
+      "title": "GNOME OS",
+      "edition": "Nightly · x86_64",
+      "pattern": "gnome_os_nightly\\.(?<v>\\d{8}\\.\\d+)-x86_64\\.iso",
+      "site": "https://os.gnome.org/",
+      "icon": "gnomeos",
+      "feed": "gnomeos"
+    },
+    {
+      "id": "steamdeck",
+      "title": "SteamOS",
+      "edition": "Steam Deck recovery · Fixed VHD",
+      "pattern": "steamdeck-(?:oobe-)?repair-(?<b>\\d{8}\\.\\d+)-(?<v>\\d+\\.\\d+\\.\\d+)(?:\\.img\\.bz2|\\.vhd)",
+      "site": "https://store.steampowered.com/steamos/download/?ver=steamdeck",
+      "icon": "steamos",
+      "feed": "steamdeck",
+      "format": "archiveVhd"
+    },
+    {
+      "id": "fyde-iris",
+      "title": "FydeOS",
+      "edition": "Intel Modern · Fixed VHD",
+      "pattern": "FydeOS_for_PC_iris_v(?<v>\\d+\\.\\d+(?:\\.\\d+)?)-io(?:\\.bin\\.zip|\\.vhd)",
+      "site": "https://fydeos.io/download/pc/",
+      "icon": "fydeos",
+      "feed": "fyde",
+      "variant": "iris",
+      "format": "archiveVhd"
+    },
+    {
+      "id": "fyde-slim",
+      "title": "FydeOS",
+      "edition": "Intel Slim · Fixed VHD",
+      "pattern": "FydeOS_for_PC_slim_v(?<v>\\d+\\.\\d+(?:\\.\\d+)?)-io(?:\\.bin\\.zip|\\.vhd)",
+      "site": "https://fydeos.io/download/pc/",
+      "icon": "fydeos",
+      "feed": "fyde",
+      "variant": "slim",
+      "format": "archiveVhd"
+    },
+    {
+      "id": "fyde-apu",
+      "title": "FydeOS",
+      "edition": "AMD graphics · Fixed VHD",
+      "pattern": "FydeOS_for_PC_apu_v(?<v>\\d+\\.\\d+(?:\\.\\d+)?)-io(?:\\.bin\\.zip|\\.vhd)",
+      "site": "https://fydeos.io/download/pc/",
+      "icon": "fydeos",
+      "feed": "fyde",
+      "variant": "apu",
+      "format": "archiveVhd"
+    },
+    {
+      "id": "omarchy",
+      "title": "Omarchy",
+      "edition": "Hyprland · x86_64",
+      "pattern": "omarchy-(?<v>\\d+\\.\\d+\\.\\d+)-x86\\.iso",
+      "site": "https://omarchy.org/",
+      "icon": "omarchy",
+      "feed": "omarchy"
+    },
+    {
+      "id": "anduin-2.0",
+      "title": "AnduinOS",
+      "edition": "2.0 LTS",
+      "pattern": "AnduinOS-(?<v>2\\.0\\.\\d+)-amd64\\.iso",
+      "site": "https://www.anduinos.com/",
+      "icon": "anduinos",
+      "feed": "anduin",
+      "variant": "2.0"
+    },
+    {
+      "id": "anduin-2.1",
+      "title": "AnduinOS",
+      "edition": "2.1 Fast Track",
+      "pattern": "AnduinOS-(?<v>2\\.1\\.\\d+)-amd64\\.iso",
+      "site": "https://www.anduinos.com/",
+      "icon": "anduinos",
+      "feed": "anduin",
+      "variant": "2.1"
+    },
+    {
+      "id": "pear",
+      "title": "pearOS",
+      "edition": "NiceC0re",
+      "pattern": "pearOS-NiceC0re-(?<v>\\d{4}\\.\\d{2})-x86_64\\.iso",
+      "site": "https://pearos.xyz/download/",
+      "icon": "pearos",
+      "feed": "pear"
+    },
+    {
+      "id": "aeryn",
+      "title": "aerynOS",
+      "edition": "Alpha · GNOME",
+      "pattern": "aerynOS-(?<v>\\d{4}\\.\\d{2}(?:\\.\\d+)?)-GNOME-live-x86_64\\.iso",
+      "site": "https://aerynos.com/download/",
+      "icon": "aerynos",
+      "feed": "aeryn"
+    },
+    {
+      "id": "kdelinux",
+      "title": "KDE Linux",
+      "edition": "Testing · Plasma",
+      "pattern": "kde-linux_(?<v>\\d{8})(?<b>\\d{4})\\.iso",
+      "site": "https://linux.kde.org/docs/install/",
+      "icon": "kdelinux",
+      "feed": "kdelinux"
+    },
+    {
+      "id": "minios-xfce-standard",
+      "title": "MiniOS",
+      "edition": "Standard · Xfce",
+      "pattern": "minios-[a-z]+-xfce-standard-amd64-(?<v>\\d+(?:\\.\\d+)+)\\.iso",
+      "site": "https://minios.dev/",
+      "icon": "minios",
+      "feed": "minios",
+      "variant": "xfce-standard"
+    },
+    {
+      "id": "minios-xfce-ultra",
+      "title": "MiniOS",
+      "edition": "Ultra · Xfce",
+      "pattern": "minios-[a-z]+-xfce-ultra-amd64-(?<v>\\d+(?:\\.\\d+)+)\\.iso",
+      "site": "https://minios.dev/",
+      "icon": "minios",
+      "feed": "minios",
+      "variant": "xfce-ultra"
+    },
+    {
+      "id": "minios-xfce-toolbox",
+      "title": "MiniOS",
+      "edition": "Toolbox · Xfce",
+      "pattern": "minios-[a-z]+-xfce-toolbox-amd64-(?<v>\\d+(?:\\.\\d+)+)\\.iso",
+      "site": "https://minios.dev/",
+      "icon": "minios",
+      "feed": "minios",
+      "variant": "xfce-toolbox"
+    },
+    {
+      "id": "minios-flux-minimum",
+      "title": "MiniOS",
+      "edition": "Minimum · Fluxbox",
+      "pattern": "minios-[a-z]+-flux-minimum-amd64-(?<v>\\d+(?:\\.\\d+)+)\\.iso",
+      "site": "https://minios.dev/",
+      "icon": "minios",
+      "feed": "minios",
+      "variant": "flux-minimum"
+    },
+    {
+      "id": "zima",
+      "title": "ZimaOS",
+      "edition": "Installer · x86_64",
+      "pattern": "zimaos-x86_64-(?<v>\\d+(?:\\.\\d+)+)_installer\\.iso",
+      "site": "https://www.zimaspace.com/zimaos",
+      "icon": "zimaos",
+      "feed": "zima"
+    },
+    {
+      "id": "raku-kde",
+      "title": "RakuOS",
+      "edition": "KDE Plasma",
+      "pattern": "rakuos-kde-latest-amd64\\.iso",
+      "site": "https://rakuos.org/download",
+      "icon": "rakuos",
+      "feed": "raku",
+      "variant": "kde",
+      "versioning": "fixed"
+    },
+    {
+      "id": "raku-gnome",
+      "title": "RakuOS",
+      "edition": "GNOME",
+      "pattern": "rakuos-gnome-latest-amd64\\.iso",
+      "site": "https://rakuos.org/download",
+      "icon": "rakuos",
+      "feed": "raku",
+      "variant": "gnome",
+      "versioning": "fixed"
+    },
+    {
+      "id": "raku-cosmic",
+      "title": "RakuOS",
+      "edition": "COSMIC",
+      "pattern": "rakuos-cosmic-latest-amd64\\.iso",
+      "site": "https://rakuos.org/download",
+      "icon": "rakuos",
+      "feed": "raku",
+      "variant": "cosmic",
+      "versioning": "fixed"
+    },
+    {
+      "id": "raku-niri",
+      "title": "RakuOS",
+      "edition": "Niri",
+      "pattern": "rakuos-niri-latest-amd64\\.iso",
+      "site": "https://rakuos.org/download",
+      "icon": "rakuos",
+      "feed": "raku",
+      "variant": "niri",
+      "versioning": "fixed"
+    },
+    {
+      "id": "raku-hyprland",
+      "title": "RakuOS",
+      "edition": "Hyprland",
+      "pattern": "rakuos-hyprland-latest-amd64\\.iso",
+      "site": "https://rakuos.org/download",
+      "icon": "rakuos",
+      "feed": "raku",
+      "variant": "hyprland",
+      "versioning": "fixed"
+    },
+    {
+      "id": "raku-gamescope",
+      "title": "RakuOS",
+      "edition": "Gamescope",
+      "pattern": "rakuos-gamescope-latest-amd64\\.iso",
+      "site": "https://rakuos.org/download",
+      "icon": "rakuos",
+      "feed": "raku",
+      "variant": "gamescope",
+      "versioning": "fixed"
+    },
+    {
+      "id": "raku-minimal",
+      "title": "RakuOS",
+      "edition": "Minimal",
+      "pattern": "rakuos-minimal-latest-amd64\\.iso",
+      "site": "https://rakuos.org/download",
+      "icon": "rakuos",
+      "feed": "raku",
+      "variant": "minimal",
+      "versioning": "fixed"
+    },
+    {
+      "id": "bluefin",
+      "title": "Bluefin",
+      "edition": "Stable · x86_64",
+      "pattern": "bluefin-stable-x86_64\\.iso",
+      "site": "https://docs.projectbluefin.io/downloads/",
+      "icon": "bluefin",
+      "feed": "bluefin",
+      "versioning": "fixed"
+    },
+    {
+      "id": "aurora-stable",
+      "title": "Aurora",
+      "edition": "Stable · AMD / Intel",
+      "pattern": "aurora-stable-x86_64\\.iso",
+      "site": "https://getaurora.dev/",
+      "icon": "aurora",
+      "feed": "aurora",
+      "variant": "stable",
+      "versioning": "fixed"
+    },
+    {
+      "id": "aurora-nvidia-open-stable",
+      "title": "Aurora",
+      "edition": "Stable · NVIDIA Open",
+      "pattern": "aurora-nvidia-open-stable-x86_64\\.iso",
+      "site": "https://getaurora.dev/",
+      "icon": "aurora",
+      "feed": "aurora",
+      "variant": "nvidia-open-stable",
+      "versioning": "fixed"
+    },
+    {
+      "id": "chimera",
+      "title": "ChimeraOS",
+      "edition": "Steam · x86_64",
+      "pattern": "chimeraos-(?<v>\\d{4}\\.\\d{2}\\.\\d{2})-x86_64\\.iso",
+      "site": "https://chimeraos.org/download/",
+      "icon": "chimeraos",
+      "feed": "chimera"
+    },
+    {
+      "id": "archcraft",
+      "title": "Archcraft",
+      "edition": "Live · x86_64",
+      "pattern": "archcraft-(?<v>\\d{4}\\.\\d{2}\\.\\d{2})-x86_64\\.iso",
+      "site": "https://archcraft.io/download.html",
+      "icon": "archcraft",
+      "feed": "archcraft"
+    },
+    {
+      "id": "puppy",
+      "title": "Puppy Linux",
+      "edition": "BookwormPup64",
+      "pattern": "BookwormPup64_(?<v>\\d+\\.\\d+(?:\\.\\d+)?)\\.iso",
+      "site": "https://puppylinux-woof-ce.github.io/",
+      "icon": "puppy",
+      "feed": "puppy"
+    },
+    {
+      "id": "pepper-peppermint_debian-amd64",
+      "title": "Peppermint OS",
+      "edition": "Debian · Xfce",
+      "pattern": "peppermint_debian-amd64\\.iso",
+      "site": "https://peppermintos.com/",
+      "icon": "peppermint",
+      "feed": "pepper",
+      "variant": "peppermint_debian-amd64",
+      "versioning": "fixed"
+    },
+    {
+      "id": "pepper-peppermint_devuan-amd64",
+      "title": "Peppermint OS",
+      "edition": "Devuan · Xfce",
+      "pattern": "peppermint_devuan-amd64\\.iso",
+      "site": "https://peppermintos.com/",
+      "icon": "peppermint",
+      "feed": "pepper",
+      "variant": "peppermint_devuan-amd64",
+      "versioning": "fixed"
+    },
+    {
+      "id": "sparky-lxqt",
+      "title": "SparkyLinux",
+      "edition": "LXQt",
+      "pattern": "sparkylinux-(?<v>\\d+(?:\\.\\d+)+)-x86_64-lxqt\\.iso",
+      "site": "https://sparkylinux.org/download/stable/",
+      "icon": "sparky",
+      "feed": "sparky",
+      "variant": "lxqt"
+    },
+    {
+      "id": "sparky-kde",
+      "title": "SparkyLinux",
+      "edition": "KDE Plasma",
+      "pattern": "sparkylinux-(?<v>\\d+(?:\\.\\d+)+)-x86_64-kde\\.iso",
+      "site": "https://sparkylinux.org/download/stable/",
+      "icon": "sparky",
+      "feed": "sparky",
+      "variant": "kde"
+    },
+    {
+      "id": "sparky-xfce",
+      "title": "SparkyLinux",
+      "edition": "Xfce",
+      "pattern": "sparkylinux-(?<v>\\d+(?:\\.\\d+)+)-x86_64-xfce\\.iso",
+      "site": "https://sparkylinux.org/download/stable/",
+      "icon": "sparky",
+      "feed": "sparky",
+      "variant": "xfce"
+    },
+    {
+      "id": "sparky-mate",
+      "title": "SparkyLinux",
+      "edition": "MATE",
+      "pattern": "sparkylinux-(?<v>\\d+(?:\\.\\d+)+)-x86_64-mate\\.iso",
+      "site": "https://sparkylinux.org/download/stable/",
+      "icon": "sparky",
+      "feed": "sparky",
+      "variant": "mate"
+    },
+    {
+      "id": "bodhi",
+      "title": "Bodhi Linux",
+      "edition": "Standard",
+      "pattern": "bodhi-(?<v>\\d+\\.\\d+\\.\\d+)-64\\.iso",
+      "site": "https://www.bodhilinux.com/download/",
+      "icon": "bodhi",
+      "feed": "bodhi"
+    },
+    {
+      "id": "bodhi-hwe",
+      "title": "Bodhi Linux",
+      "edition": "Hardware Enablement",
+      "pattern": "bodhi-(?<v>\\d+\\.\\d+\\.\\d+)-64-hwe\\.iso",
+      "site": "https://www.bodhilinux.com/download/",
+      "icon": "bodhi",
+      "feed": "bodhi",
+      "variant": "-hwe"
+    },
+    {
+      "id": "bodhi-s76",
+      "title": "Bodhi Linux",
+      "edition": "System76 kernel",
+      "pattern": "bodhi-(?<v>\\d+\\.\\d+\\.\\d+)-64-s76\\.iso",
+      "site": "https://www.bodhilinux.com/download/",
+      "icon": "bodhi",
+      "feed": "bodhi",
+      "variant": "-s76"
+    },
+    {
+      "id": "bunsen",
+      "title": "BunsenLabs",
+      "edition": "Carbon · Openbox",
+      "pattern": "carbon-(?<v>\\d+)-(?<b>\\d{6})-amd64\\.hybrid\\.iso",
+      "site": "https://www.bunsenlabs.org/installation.html",
+      "icon": "bunsen",
+      "feed": "bunsen"
+    },
+    {
+      "id": "rhino",
+      "title": "Rhino Linux",
+      "edition": "Unicorn",
+      "pattern": "Rhino-Linux-(?<v>\\d{4}\\.\\d+(?:\\.\\d+)?)-amd64\\.iso",
+      "site": "https://rhinolinux.org/download.html",
+      "icon": "rhino",
+      "feed": "rhino"
+    },
+    {
+      "id": "rhino-lomiri",
+      "title": "Rhino Linux",
+      "edition": "Lomiri",
+      "pattern": "Rhino-Linux-(?<v>\\d{4}\\.\\d+(?:\\.\\d+)?)-amd64-lomiri\\.iso",
+      "site": "https://rhinolinux.org/download.html",
+      "icon": "rhino",
+      "feed": "rhino",
+      "variant": "-lomiri"
+    },
+    {
+      "id": "aosc",
+      "title": "AOSC OS",
+      "edition": "Desktop installer",
+      "pattern": "aosc-os_installer_(?<v>\\d{8})_amd64\\.iso",
+      "site": "https://aosc.io/downloads/",
+      "icon": "aosc",
+      "feed": "aosc"
+    },
+    {
+      "id": "nitrux-mesa",
+      "title": "Nitrux",
+      "edition": "Mesa",
+      "pattern": "nitrux-contemporary-cachy-mesa-[a-f0-9]{8}-amd64\\.iso",
+      "site": "https://nxos.org/download/",
+      "icon": "nitrux",
+      "feed": "nitrux",
+      "variant": "mesa",
+      "versioning": "content"
+    },
+    {
+      "id": "nitrux-nvopen",
+      "title": "Nitrux",
+      "edition": "NVIDIA Open",
+      "pattern": "nitrux-contemporary-cachy-nvopen-[a-f0-9]{8}-amd64\\.iso",
+      "site": "https://nxos.org/download/",
+      "icon": "nitrux",
+      "feed": "nitrux",
+      "variant": "nvopen",
+      "versioning": "content"
+    },
+    {
+      "id": "ventoy",
+      "title": "Ventoy LiveCD",
+      "edition": "Bootable installer",
+      "pattern": "ventoy-(?<v>\\d+\\.\\d+\\.\\d+)-livecd\\.iso",
+      "site": "https://www.ventoy.net/en/download.html",
+      "icon": "ventoy",
+      "feed": "ventoy"
+    },
+    {
+      "id": "ub-mini",
+      "title": "Ubuntu",
+      "edition": "Mini ISO · Network",
+      "pattern": "ubuntu-mini-iso-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-mini-iso-amd64\\.iso",
+      "site": "https://cdimage.ubuntu.com/ubuntu-mini-iso/releases/",
+      "icon": "ubuntu",
+      "feed": "flavor",
+      "variant": "ubuntu-mini-iso"
+    },
+    {
+      "id": "kubuntu",
+      "title": "Kubuntu",
+      "edition": "KDE Plasma",
+      "pattern": "kubuntu-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://kubuntu.org/getkubuntu/",
+      "icon": "kubuntu",
+      "feed": "flavor",
+      "variant": "kubuntu"
+    },
+    {
+      "id": "xubuntu",
+      "title": "Xubuntu",
+      "edition": "Xfce Desktop",
+      "pattern": "xubuntu-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://xubuntu.org/download/",
+      "icon": "xubuntu",
+      "feed": "flavor",
+      "variant": "xubuntu"
+    },
+    {
+      "id": "xubuntu-minimal",
+      "title": "Xubuntu",
+      "edition": "Xfce Minimal",
+      "pattern": "xubuntu-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-minimal-amd64\\.iso",
+      "site": "https://xubuntu.org/download/",
+      "icon": "xubuntu",
+      "feed": "flavor",
+      "variant": "xubuntu"
+    },
+    {
+      "id": "lubuntu",
+      "title": "Lubuntu",
+      "edition": "LXQt",
+      "pattern": "lubuntu-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://lubuntu.me/downloads/",
+      "icon": "lubuntu",
+      "feed": "flavor",
+      "variant": "lubuntu"
+    },
+    {
+      "id": "ubuntu-mate",
+      "title": "Ubuntu MATE",
+      "edition": "MATE",
+      "pattern": "ubuntu-mate-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://ubuntu-mate.org/",
+      "icon": "ubuntumate",
+      "feed": "flavor",
+      "variant": "ubuntu-mate"
+    },
+    {
+      "id": "ubuntu-budgie",
+      "title": "Ubuntu Budgie",
+      "edition": "Budgie",
+      "pattern": "ubuntu-budgie-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://ubuntubudgie.org/",
+      "icon": "ubuntubudgie",
+      "feed": "flavor",
+      "variant": "ubuntu-budgie"
+    },
+    {
+      "id": "ubuntu-unity",
+      "title": "Ubuntu Unity",
+      "edition": "Unity",
+      "pattern": "ubuntu-unity-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://ubuntuunity.org/",
+      "icon": "ubuntuunity",
+      "feed": "flavor",
+      "variant": "ubuntu-unity"
+    },
+    {
+      "id": "ubuntucinnamon",
+      "title": "Ubuntu Cinnamon",
+      "edition": "Cinnamon",
+      "pattern": "ubuntucinnamon-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://ubuntucinnamon.org/",
+      "icon": "ubuntucinnamon",
+      "feed": "flavor",
+      "variant": "ubuntucinnamon"
+    },
+    {
+      "id": "ubuntustudio",
+      "title": "Ubuntu Studio",
+      "edition": "KDE Plasma",
+      "pattern": "ubuntustudio-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://ubuntustudio.org/",
+      "icon": "ubuntustudio",
+      "feed": "flavor",
+      "variant": "ubuntustudio"
+    },
+    {
+      "id": "ubuntukylin",
+      "title": "Ubuntu Kylin",
+      "edition": "UKUI",
+      "pattern": "ubuntukylin-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://www.ubuntukylin.com/",
+      "icon": "ubuntukylin",
+      "feed": "flavor",
+      "variant": "ubuntukylin"
+    },
+    {
+      "id": "edubuntu",
+      "title": "Edubuntu",
+      "edition": "GNOME",
+      "pattern": "edubuntu-(?<v>\\d{2}\\.(?:04|10)(?:\\.\\d+)?)-desktop-amd64\\.iso",
+      "site": "https://www.edubuntu.org/",
+      "icon": "edubuntu",
+      "feed": "flavor",
+      "variant": "edubuntu"
+    },
+    {
+      "id": "zorin-core",
+      "title": "Zorin OS",
+      "edition": "Core",
+      "pattern": "Zorin-OS-(?<v>\\d+(?:\\.\\d+)?)-Core-64-bit(?:-r(?<b>\\d+))?\\.iso",
+      "site": "https://zorin.com/os/download/",
+      "icon": "zorin",
+      "feed": "zorin",
+      "variant": "Core"
+    },
+    {
+      "id": "zorin-lite",
+      "title": "Zorin OS",
+      "edition": "Lite",
+      "pattern": "Zorin-OS-(?<v>\\d+(?:\\.\\d+)?)-Lite-64-bit(?:-r(?<b>\\d+))?\\.iso",
+      "site": "https://zorin.com/os/download/",
+      "icon": "zorin",
+      "feed": "zorin",
+      "variant": "Lite"
+    },
+    {
+      "id": "zorin-education",
+      "title": "Zorin OS",
+      "edition": "Education",
+      "pattern": "Zorin-OS-(?<v>\\d+(?:\\.\\d+)?)-Education-64-bit(?:-r(?<b>\\d+))?\\.iso",
+      "site": "https://zorin.com/os/download/",
+      "icon": "zorin",
+      "feed": "zorin",
+      "variant": "Education"
+    },
+    {
+      "id": "trisquel-trisquel",
+      "title": "Trisquel",
+      "edition": "MATE",
+      "pattern": "trisquel_(?<v>\\d+(?:\\.\\d+)+)_amd64\\.iso",
+      "site": "https://trisquel.info/en/download",
+      "icon": "trisquel",
+      "feed": "trisquel",
+      "variant": "trisquel"
+    },
+    {
+      "id": "trisquel-triskel",
+      "title": "Trisquel",
+      "edition": "Triskel · KDE Plasma",
+      "pattern": "triskel_(?<v>\\d+(?:\\.\\d+)+)_amd64\\.iso",
+      "site": "https://trisquel.info/en/download",
+      "icon": "trisquel",
+      "feed": "trisquel",
+      "variant": "triskel"
+    },
+    {
+      "id": "trisquel-trisquel-mini",
+      "title": "Trisquel",
+      "edition": "Mini · LXDE",
+      "pattern": "trisquel-mini_(?<v>\\d+(?:\\.\\d+)+)_amd64\\.iso",
+      "site": "https://trisquel.info/en/download",
+      "icon": "trisquel",
+      "feed": "trisquel",
+      "variant": "trisquel-mini"
+    },
+    {
+      "id": "trisquel-trisquel-sugar",
+      "title": "Trisquel",
+      "edition": "Sugar",
+      "pattern": "trisquel-sugar_(?<v>\\d+(?:\\.\\d+)+)_amd64\\.iso",
+      "site": "https://trisquel.info/en/download",
+      "icon": "trisquel",
+      "feed": "trisquel",
+      "variant": "trisquel-sugar"
+    },
+    {
+      "id": "trisquel-trisquel-netinst",
+      "title": "Trisquel",
+      "edition": "Net install",
+      "pattern": "trisquel-netinst_(?<v>\\d+(?:\\.\\d+)+)_amd64\\.iso",
+      "site": "https://trisquel.info/en/download",
+      "icon": "trisquel",
+      "feed": "trisquel",
+      "variant": "trisquel-netinst"
+    },
+    {
+      "id": "tuxedo",
+      "title": "TUXEDO OS",
+      "edition": "KDE Plasma",
+      "pattern": "TUXEDO-OS-(?<v>\\d{8})(?<b>\\d{4})\\.iso",
+      "site": "https://os.tuxedocomputers.com/",
+      "icon": "tuxedocomputers",
+      "feed": "tuxedo"
+    },
+    {
+      "id": "neon",
+      "title": "KDE neon",
+      "edition": "User Edition",
+      "pattern": "neon-user-(?:desk-)?(?<v>\\d{8}-\\d{4})\\.iso",
+      "site": "https://neon.kde.org/download",
+      "icon": "kdeneon",
+      "feed": "neon"
+    },
+    {
+      "id": "lite",
+      "title": "Linux Lite",
+      "edition": "Xfce",
+      "pattern": "linux-lite-(?<v>\\d+(?:\\.\\d+)+)-64bit\\.iso",
+      "site": "https://www.linuxliteos.com/download.php",
+      "icon": "linuxlite",
+      "feed": "lite"
+    },
+    {
+      "id": "deblive-gnome",
+      "title": "Debian",
+      "edition": "Live · GNOME",
+      "pattern": "debian-live-(?<v>\\d+(?:\\.\\d+)+)-amd64-gnome\\.iso",
+      "site": "https://www.debian.org/CD/live/",
+      "icon": "debian",
+      "feed": "deblive",
+      "variant": "gnome"
+    },
+    {
+      "id": "deblive-kde",
+      "title": "Debian",
+      "edition": "Live · KDE Plasma",
+      "pattern": "debian-live-(?<v>\\d+(?:\\.\\d+)+)-amd64-kde\\.iso",
+      "site": "https://www.debian.org/CD/live/",
+      "icon": "debian",
+      "feed": "deblive",
+      "variant": "kde"
+    },
+    {
+      "id": "deblive-xfce",
+      "title": "Debian",
+      "edition": "Live · Xfce",
+      "pattern": "debian-live-(?<v>\\d+(?:\\.\\d+)+)-amd64-xfce\\.iso",
+      "site": "https://www.debian.org/CD/live/",
+      "icon": "debian",
+      "feed": "deblive",
+      "variant": "xfce"
+    },
+    {
+      "id": "deblive-cinnamon",
+      "title": "Debian",
+      "edition": "Live · Cinnamon",
+      "pattern": "debian-live-(?<v>\\d+(?:\\.\\d+)+)-amd64-cinnamon\\.iso",
+      "site": "https://www.debian.org/CD/live/",
+      "icon": "debian",
+      "feed": "deblive",
+      "variant": "cinnamon"
+    },
+    {
+      "id": "deblive-mate",
+      "title": "Debian",
+      "edition": "Live · MATE",
+      "pattern": "debian-live-(?<v>\\d+(?:\\.\\d+)+)-amd64-mate\\.iso",
+      "site": "https://www.debian.org/CD/live/",
+      "icon": "debian",
+      "feed": "deblive",
+      "variant": "mate"
+    },
+    {
+      "id": "deblive-lxqt",
+      "title": "Debian",
+      "edition": "Live · LXQt",
+      "pattern": "debian-live-(?<v>\\d+(?:\\.\\d+)+)-amd64-lxqt\\.iso",
+      "site": "https://www.debian.org/CD/live/",
+      "icon": "debian",
+      "feed": "deblive",
+      "variant": "lxqt"
+    },
+    {
+      "id": "deblive-lxde",
+      "title": "Debian",
+      "edition": "Live · LXDE",
+      "pattern": "debian-live-(?<v>\\d+(?:\\.\\d+)+)-amd64-lxde\\.iso",
+      "site": "https://www.debian.org/CD/live/",
+      "icon": "debian",
+      "feed": "deblive",
+      "variant": "lxde"
+    },
+    {
+      "id": "deblive-standard",
+      "title": "Debian",
+      "edition": "Live · Standard",
+      "pattern": "debian-live-(?<v>\\d+(?:\\.\\d+)+)-amd64-standard\\.iso",
+      "site": "https://www.debian.org/CD/live/",
+      "icon": "debian",
+      "feed": "deblive",
+      "variant": "standard"
+    },
+    {
+      "id": "deblive-debian-junior",
+      "title": "Debian",
+      "edition": "Live · Debian Junior",
+      "pattern": "debian-live-(?<v>\\d+(?:\\.\\d+)+)-amd64-debian-junior\\.iso",
+      "site": "https://www.debian.org/CD/live/",
+      "icon": "debian",
+      "feed": "deblive",
+      "variant": "debian-junior"
+    },
+    {
+      "id": "lmde",
+      "title": "LMDE",
+      "edition": "Cinnamon · 64-bit",
+      "pattern": "lmde-(?<v>\\d+)-cinnamon-64bit\\.iso",
+      "site": "https://linuxmint.com/download_lmde.php",
+      "icon": "linuxmint",
+      "feed": "lmde"
+    },
+    {
+      "id": "deepin",
+      "title": "deepin",
+      "edition": "Community · DDE",
+      "pattern": "deepin-desktop-community-(?<v>\\d+(?:\\.\\d+)+)-amd64\\.iso",
+      "site": "https://www.deepin.org/en/",
+      "icon": "deepin",
+      "feed": "deepin"
+    },
+    {
+      "id": "vanilla",
+      "title": "Vanilla OS",
+      "edition": "Stable · amd64",
+      "pattern": "Vanilla-OS-(?<v>\\d+(?:\\.\\d+)*)-stable-amd64\\.(?<b>\\d{8})\\.iso",
+      "site": "https://vanillaos.org/",
+      "icon": "vanillaos",
+      "feed": "vanilla"
+    },
+    {
+      "id": "devuan-desktop-live",
+      "title": "Devuan",
+      "edition": "Desktop live",
+      "pattern": "devuan_[a-z]+_(?<v>\\d+(?:\\.\\d+)+)_amd64_desktop-live\\.iso",
+      "site": "https://www.devuan.org/get-devuan",
+      "icon": "devuan",
+      "feed": "devuan",
+      "variant": "desktop-live"
+    },
+    {
+      "id": "devuan-minimal-live",
+      "title": "Devuan",
+      "edition": "Minimal live",
+      "pattern": "devuan_[a-z]+_(?<v>\\d+(?:\\.\\d+)+)_amd64_minimal-live\\.iso",
+      "site": "https://www.devuan.org/get-devuan",
+      "icon": "devuan",
+      "feed": "devuan",
+      "variant": "minimal-live"
+    },
+    {
+      "id": "devuan-desktop",
+      "title": "Devuan",
+      "edition": "Desktop installer",
+      "pattern": "devuan_[a-z]+_(?<v>\\d+(?:\\.\\d+)+)_amd64_desktop\\.iso",
+      "site": "https://www.devuan.org/get-devuan",
+      "icon": "devuan",
+      "feed": "devuan",
+      "variant": "desktop"
+    },
+    {
+      "id": "devuan-netinstall",
+      "title": "Devuan",
+      "edition": "Net install",
+      "pattern": "devuan_[a-z]+_(?<v>\\d+(?:\\.\\d+)+)_amd64_netinstall\\.iso",
+      "site": "https://www.devuan.org/get-devuan",
+      "icon": "devuan",
+      "feed": "devuan",
+      "variant": "netinstall"
+    },
+    {
+      "id": "devuan-server",
+      "title": "Devuan",
+      "edition": "Server installer",
+      "pattern": "devuan_[a-z]+_(?<v>\\d+(?:\\.\\d+)+)_amd64_server\\.iso",
+      "site": "https://www.devuan.org/get-devuan",
+      "icon": "devuan",
+      "feed": "devuan",
+      "variant": "server"
+    },
+    {
+      "id": "antix-full",
+      "title": "antiX",
+      "edition": "Full",
+      "pattern": "antiX-(?<v>\\d+(?:\\.\\d+)*)_x64-full\\.iso",
+      "site": "https://antixlinux.com/download/",
+      "icon": "antix",
+      "feed": "antix",
+      "variant": "full"
+    },
+    {
+      "id": "antix-core",
+      "title": "antiX",
+      "edition": "Core",
+      "pattern": "antiX-(?<v>\\d+(?:\\.\\d+)*)_x64-core\\.iso",
+      "site": "https://antixlinux.com/download/",
+      "icon": "antix",
+      "feed": "antix",
+      "variant": "core"
+    },
+    {
+      "id": "mx-xfce",
+      "title": "MX Linux",
+      "edition": "Xfce · Standard",
+      "pattern": "MX-(?<v>\\d+(?:\\.\\d+)+)_Xfce_x64\\.iso",
+      "site": "https://mxlinux.org/download-links/",
+      "icon": "mxlinux",
+      "feed": "mx",
+      "variant": "Xfce"
+    },
+    {
+      "id": "mx-kde",
+      "title": "MX Linux",
+      "edition": "KDE Plasma",
+      "pattern": "MX-(?<v>\\d+(?:\\.\\d+)+)_KDE_x64\\.iso",
+      "site": "https://mxlinux.org/download-links/",
+      "icon": "mxlinux",
+      "feed": "mx",
+      "variant": "KDE"
+    },
+    {
+      "id": "mx-fluxbox",
+      "title": "MX Linux",
+      "edition": "Fluxbox",
+      "pattern": "MX-(?<v>\\d+(?:\\.\\d+)+)_Fluxbox_x64\\.iso",
+      "site": "https://mxlinux.org/download-links/",
+      "icon": "mxlinux",
+      "feed": "mx",
+      "variant": "Fluxbox"
+    },
+    {
+      "id": "siduction-kde",
+      "title": "siduction",
+      "edition": "KDE Plasma",
+      "pattern": "siduction-(?<v>\\d+(?:\\.\\d+)+)-[a-z0-9_]+-kde-amd64-(?<b>\\d{8}-?\\d{4})\\.iso",
+      "site": "https://siduction.org/",
+      "icon": "siduction",
+      "feed": "siduction",
+      "variant": "kde"
+    },
+    {
+      "id": "siduction-lxqt",
+      "title": "siduction",
+      "edition": "LXQt",
+      "pattern": "siduction-(?<v>\\d+(?:\\.\\d+)+)-[a-z0-9_]+-lxqt-amd64-(?<b>\\d{8}-?\\d{4})\\.iso",
+      "site": "https://siduction.org/",
+      "icon": "siduction",
+      "feed": "siduction",
+      "variant": "lxqt"
+    },
+    {
+      "id": "siduction-xfce",
+      "title": "siduction",
+      "edition": "Xfce",
+      "pattern": "siduction-(?<v>\\d+(?:\\.\\d+)+)-[a-z0-9_]+-xfce-amd64-(?<b>\\d{8}-?\\d{4})\\.iso",
+      "site": "https://siduction.org/",
+      "icon": "siduction",
+      "feed": "siduction",
+      "variant": "xfce"
+    },
+    {
+      "id": "siduction-nox",
+      "title": "siduction",
+      "edition": "No X",
+      "pattern": "siduction-(?<v>\\d+(?:\\.\\d+)+)-[a-z0-9_]+-nox-amd64-(?<b>\\d{8}-?\\d{4})\\.iso",
+      "site": "https://siduction.org/",
+      "icon": "siduction",
+      "feed": "siduction",
+      "variant": "nox"
+    },
+    {
+      "id": "siduction-xorg",
+      "title": "siduction",
+      "edition": "Xorg",
+      "pattern": "siduction-(?<v>\\d+(?:\\.\\d+)+)-[a-z0-9_]+-xorg-amd64-(?<b>\\d{8}-?\\d{4})\\.iso",
+      "site": "https://siduction.org/",
+      "icon": "siduction",
+      "feed": "siduction",
+      "variant": "xorg"
+    },
+    {
+      "id": "parrot-home",
+      "title": "Parrot OS",
+      "edition": "Home",
+      "pattern": "Parrot-home-(?<v>\\d+(?:\\.\\d+)+)_amd64\\.iso",
+      "site": "https://parrotsec.org/download/",
+      "icon": "parrotsecurity",
+      "feed": "parrot",
+      "variant": "home"
+    },
+    {
+      "id": "parrot-security",
+      "title": "Parrot OS",
+      "edition": "Security",
+      "pattern": "Parrot-security-(?<v>\\d+(?:\\.\\d+)+)_amd64\\.iso",
+      "site": "https://parrotsec.org/download/",
+      "icon": "parrotsecurity",
+      "feed": "parrot",
+      "variant": "security"
+    },
+    {
+      "id": "parrot-spin-hyprland",
+      "title": "Parrot OS",
+      "edition": "Hyprland",
+      "pattern": "Parrot-spin-hyprland-(?<v>\\d+(?:\\.\\d+)+)_amd64\\.iso",
+      "site": "https://parrotsec.org/download/",
+      "icon": "parrotsecurity",
+      "feed": "parrot",
+      "variant": "spin-hyprland"
+    },
+    {
+      "id": "parrot-spin-lxqt",
+      "title": "Parrot OS",
+      "edition": "LXQt",
+      "pattern": "Parrot-spin-lxqt-(?<v>\\d+(?:\\.\\d+)+)_amd64\\.iso",
+      "site": "https://parrotsec.org/download/",
+      "icon": "parrotsecurity",
+      "feed": "parrot",
+      "variant": "spin-lxqt"
+    },
+    {
+      "id": "qubes",
+      "title": "Qubes OS",
+      "edition": "Installer · x86_64",
+      "pattern": "Qubes-R(?<v>\\d+(?:\\.\\d+)+)-x86_64\\.iso",
+      "site": "https://www.qubes-os.org/downloads/",
+      "icon": "qubesos",
+      "feed": "qubes"
+    },
+    {
+      "id": "kali-installer-netinst",
+      "title": "Kali Linux",
+      "edition": "Net installer",
+      "pattern": "kali-linux-(?<v>\\d{4}\\.\\d+)-installer-netinst-amd64\\.iso",
+      "site": "https://www.kali.org/get-kali/",
+      "icon": "kalilinux",
+      "feed": "kali",
+      "variant": "installer-netinst"
+    },
+    {
+      "id": "kali-installer-purple",
+      "title": "Kali Linux",
+      "edition": "Purple",
+      "pattern": "kali-linux-(?<v>\\d{4}\\.\\d+)-installer-purple-amd64\\.iso",
+      "site": "https://www.kali.org/get-kali/",
+      "icon": "kalilinux",
+      "feed": "kali",
+      "variant": "installer-purple"
+    },
+    {
+      "id": "garuda-dr460nized",
+      "title": "Garuda Linux",
+      "edition": "Dr460nized · KDE Plasma",
+      "pattern": "garuda-dr460nized-linux-(?:garuda|lts|zen)-(?<v>\\d{6})\\.iso",
+      "site": "https://garudalinux.org/downloads",
+      "icon": "garudalinux",
+      "feed": "garuda",
+      "variant": "dr460nized"
+    },
+    {
+      "id": "garuda-dr460nized-gaming",
+      "title": "Garuda Linux",
+      "edition": "Dr460nized Gaming",
+      "pattern": "garuda-dr460nized-gaming-linux-(?:garuda|lts|zen)-(?<v>\\d{6})\\.iso",
+      "site": "https://garudalinux.org/downloads",
+      "icon": "garudalinux",
+      "feed": "garuda",
+      "variant": "dr460nized-gaming"
+    },
+    {
+      "id": "garuda-mokka",
+      "title": "Garuda Linux",
+      "edition": "Mokka",
+      "pattern": "garuda-mokka-linux-(?:garuda|lts|zen)-(?<v>\\d{6})\\.iso",
+      "site": "https://garudalinux.org/downloads",
+      "icon": "garudalinux",
+      "feed": "garuda",
+      "variant": "mokka"
+    },
+    {
+      "id": "garuda-kde-lite",
+      "title": "Garuda Linux",
+      "edition": "KDE Lite",
+      "pattern": "garuda-kde-lite-linux-(?:garuda|lts|zen)-(?<v>\\d{6})\\.iso",
+      "site": "https://garudalinux.org/downloads",
+      "icon": "garudalinux",
+      "feed": "garuda",
+      "variant": "kde-lite"
+    },
+    {
+      "id": "garuda-gnome",
+      "title": "Garuda Linux",
+      "edition": "GNOME",
+      "pattern": "garuda-gnome-linux-(?:garuda|lts|zen)-(?<v>\\d{6})\\.iso",
+      "site": "https://garudalinux.org/downloads",
+      "icon": "garudalinux",
+      "feed": "garuda",
+      "variant": "gnome"
+    },
+    {
+      "id": "garuda-cinnamon",
+      "title": "Garuda Linux",
+      "edition": "Cinnamon",
+      "pattern": "garuda-cinnamon-linux-(?:garuda|lts|zen)-(?<v>\\d{6})\\.iso",
+      "site": "https://garudalinux.org/downloads",
+      "icon": "garudalinux",
+      "feed": "garuda",
+      "variant": "cinnamon"
+    },
+    {
+      "id": "garuda-xfce",
+      "title": "Garuda Linux",
+      "edition": "Xfce",
+      "pattern": "garuda-xfce-linux-(?:garuda|lts|zen)-(?<v>\\d{6})\\.iso",
+      "site": "https://garudalinux.org/downloads",
+      "icon": "garudalinux",
+      "feed": "garuda",
+      "variant": "xfce"
+    },
+    {
+      "id": "garuda-hyprland",
+      "title": "Garuda Linux",
+      "edition": "Hyprland",
+      "pattern": "garuda-hyprland-linux-(?:garuda|lts|zen)-(?<v>\\d{6})\\.iso",
+      "site": "https://garudalinux.org/downloads",
+      "icon": "garudalinux",
+      "feed": "garuda",
+      "variant": "hyprland"
+    },
+    {
+      "id": "garuda-sway",
+      "title": "Garuda Linux",
+      "edition": "Sway",
+      "pattern": "garuda-sway-linux-(?:garuda|lts|zen)-(?<v>\\d{6})\\.iso",
+      "site": "https://garudalinux.org/downloads",
+      "icon": "garudalinux",
+      "feed": "garuda",
+      "variant": "sway"
+    },
+    {
+      "id": "garuda-i3",
+      "title": "Garuda Linux",
+      "edition": "i3",
+      "pattern": "garuda-i3-linux-(?:garuda|lts|zen)-(?<v>\\d{6})\\.iso",
+      "site": "https://garudalinux.org/downloads",
+      "icon": "garudalinux",
+      "feed": "garuda",
+      "variant": "i3"
+    },
+    {
+      "id": "man-xfce",
+      "title": "Manjaro",
+      "edition": "Xfce",
+      "pattern": "manjaro-xfce-(?<v>\\d+(?:\\.\\d+)+)-(?<b>\\d+)-linux\\d+\\.iso",
+      "site": "https://manjaro.org/products/download/x86/",
+      "icon": "manjaro",
+      "feed": "man",
+      "variant": "xfce"
+    },
+    {
+      "id": "man-gnome",
+      "title": "Manjaro",
+      "edition": "GNOME",
+      "pattern": "manjaro-gnome-(?<v>\\d+(?:\\.\\d+)+)-(?<b>\\d+)-linux\\d+\\.iso",
+      "site": "https://manjaro.org/products/download/x86/",
+      "icon": "manjaro",
+      "feed": "man",
+      "variant": "gnome"
+    },
+    {
+      "id": "cach-handheld",
+      "title": "CachyOS",
+      "edition": "Handheld · x86_64",
+      "pattern": "cachyos-handheld-linux-(?<v>\\d{6})\\.iso",
+      "site": "https://cachyos.org/download/",
+      "icon": "cachyos",
+      "feed": "cach",
+      "variant": "handheld"
+    },
+    {
+      "id": "artix-community-gtk-openrc",
+      "title": "Artix Linux",
+      "edition": "Community GTK · OpenRC",
+      "pattern": "artix-community-gtk-openrc-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "community-gtk-openrc"
+    },
+    {
+      "id": "artix-plasma-openrc",
+      "title": "Artix Linux",
+      "edition": "KDE Plasma · OpenRC",
+      "pattern": "artix-plasma-openrc-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "plasma-openrc"
+    },
+    {
+      "id": "artix-xfce-openrc",
+      "title": "Artix Linux",
+      "edition": "Xfce · OpenRC",
+      "pattern": "artix-xfce-openrc-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "xfce-openrc"
+    },
+    {
+      "id": "artix-cinnamon-openrc",
+      "title": "Artix Linux",
+      "edition": "Cinnamon · OpenRC",
+      "pattern": "artix-cinnamon-openrc-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "cinnamon-openrc"
+    },
+    {
+      "id": "artix-lxqt-openrc",
+      "title": "Artix Linux",
+      "edition": "LXQt · OpenRC",
+      "pattern": "artix-lxqt-openrc-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "lxqt-openrc"
+    },
+    {
+      "id": "artix-mate-openrc",
+      "title": "Artix Linux",
+      "edition": "MATE · OpenRC",
+      "pattern": "artix-mate-openrc-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "mate-openrc"
+    },
+    {
+      "id": "artix-lxde-openrc",
+      "title": "Artix Linux",
+      "edition": "LXDE · OpenRC",
+      "pattern": "artix-lxde-openrc-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "lxde-openrc"
+    },
+    {
+      "id": "artix-base-openrc",
+      "title": "Artix Linux",
+      "edition": "Base · OpenRC",
+      "pattern": "artix-base-openrc-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "base-openrc"
+    },
+    {
+      "id": "artix-base-runit",
+      "title": "Artix Linux",
+      "edition": "Base · runit",
+      "pattern": "artix-base-runit-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "base-runit"
+    },
+    {
+      "id": "artix-base-dinit",
+      "title": "Artix Linux",
+      "edition": "Base · dinit",
+      "pattern": "artix-base-dinit-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "base-dinit"
+    },
+    {
+      "id": "artix-base-s6",
+      "title": "Artix Linux",
+      "edition": "Base · s6",
+      "pattern": "artix-base-s6-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://artixlinux.org/download.php",
+      "icon": "artixlinux",
+      "feed": "artix",
+      "variant": "base-s6"
+    },
+    {
+      "id": "fed-xfce",
+      "title": "Fedora",
+      "edition": "Xfce",
+      "pattern": "Fedora-Xfce-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Xfce"
+    },
+    {
+      "id": "fed-cinnamon",
+      "title": "Fedora",
+      "edition": "Cinnamon",
+      "pattern": "Fedora-Cinnamon-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Cinnamon"
+    },
+    {
+      "id": "fed-budgie",
+      "title": "Fedora",
+      "edition": "Budgie",
+      "pattern": "Fedora-Budgie-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Budgie"
+    },
+    {
+      "id": "fed-cosmic",
+      "title": "Fedora",
+      "edition": "COSMIC",
+      "pattern": "Fedora-COSMIC-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "COSMIC"
+    },
+    {
+      "id": "fed-lxqt",
+      "title": "Fedora",
+      "edition": "LXQt",
+      "pattern": "Fedora-LXQt-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "LXQt"
+    },
+    {
+      "id": "fed-lxde",
+      "title": "Fedora",
+      "edition": "LXDE",
+      "pattern": "Fedora-LXDE-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "LXDE"
+    },
+    {
+      "id": "fed-mate_compiz",
+      "title": "Fedora",
+      "edition": "MATE + Compiz",
+      "pattern": "Fedora-MATE_Compiz-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "MATE_Compiz"
+    },
+    {
+      "id": "fed-i3",
+      "title": "Fedora",
+      "edition": "i3",
+      "pattern": "Fedora-i3-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "i3"
+    },
+    {
+      "id": "fed-sway",
+      "title": "Fedora",
+      "edition": "Sway",
+      "pattern": "Fedora-Sway-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Sway"
+    },
+    {
+      "id": "fed-miraclewm",
+      "title": "Fedora",
+      "edition": "Miracle WM",
+      "pattern": "Fedora-MiracleWM-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "MiracleWM"
+    },
+    {
+      "id": "fed-soas",
+      "title": "Fedora",
+      "edition": "Sugar on a Stick",
+      "pattern": "Fedora-SoaS-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/spins/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "SoaS"
+    },
+    {
+      "id": "fed-net",
+      "title": "Fedora",
+      "edition": "Everything · Net install",
+      "pattern": "Fedora-Everything-netinst-x86_64-(?<v>\\d+-[\\d.]+)\\.iso",
+      "site": "https://fedoraproject.org/everything/",
+      "icon": "fedora",
+      "feed": "fed"
+    },
+    {
+      "id": "fed-silverblue",
+      "title": "Fedora Atomic",
+      "edition": "Silverblue · GNOME",
+      "pattern": "Fedora-Silverblue-Installer-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/atomic-desktops/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Silverblue"
+    },
+    {
+      "id": "fed-kinoite",
+      "title": "Fedora Atomic",
+      "edition": "Kinoite · KDE Plasma",
+      "pattern": "Fedora-Kinoite-Installer-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/atomic-desktops/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Kinoite"
+    },
+    {
+      "id": "fed-budgieatomic",
+      "title": "Fedora Atomic",
+      "edition": "Budgie Atomic",
+      "pattern": "Fedora-BudgieAtomic-Installer-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/atomic-desktops/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "BudgieAtomic"
+    },
+    {
+      "id": "fed-cosmicatomic",
+      "title": "Fedora Atomic",
+      "edition": "COSMIC Atomic",
+      "pattern": "Fedora-CosmicAtomic-Installer-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/atomic-desktops/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "CosmicAtomic"
+    },
+    {
+      "id": "fed-swayatomic",
+      "title": "Fedora Atomic",
+      "edition": "Sway Atomic",
+      "pattern": "Fedora-SwayAtomic-Installer-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/atomic-desktops/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "SwayAtomic"
+    },
+    {
+      "id": "fed-design_suite",
+      "title": "Fedora Labs",
+      "edition": "Design Suite",
+      "pattern": "Fedora-Design_suite-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/labs/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Design_suite"
+    },
+    {
+      "id": "fed-jam_kde",
+      "title": "Fedora Labs",
+      "edition": "Jam · Audio",
+      "pattern": "Fedora-Jam_KDE-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/labs/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Jam_KDE"
+    },
+    {
+      "id": "fed-astronomy_kde",
+      "title": "Fedora Labs",
+      "edition": "Astronomy",
+      "pattern": "Fedora-Astronomy_KDE-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/labs/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Astronomy_KDE"
+    },
+    {
+      "id": "fed-scientific_kde",
+      "title": "Fedora Labs",
+      "edition": "Scientific",
+      "pattern": "Fedora-Scientific_KDE-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/labs/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Scientific_KDE"
+    },
+    {
+      "id": "fed-python-classroom",
+      "title": "Fedora Labs",
+      "edition": "Python Classroom",
+      "pattern": "Fedora-Python-Classroom-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/labs/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Python-Classroom"
+    },
+    {
+      "id": "fed-games",
+      "title": "Fedora Labs",
+      "edition": "Games",
+      "pattern": "Fedora-Games-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/labs/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Games"
+    },
+    {
+      "id": "fed-security",
+      "title": "Fedora Labs",
+      "edition": "Security Lab",
+      "pattern": "Fedora-Security-Live-(?<v>\\d+-[\\d.]+)\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/labs/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "Security"
+    },
+    {
+      "id": "fed-dvd",
+      "title": "Fedora Server",
+      "edition": "DVD",
+      "pattern": "Fedora-Server-dvd-x86_64-(?<v>\\d+-[\\d.]+)\\.iso",
+      "site": "https://fedoraproject.org/server/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "dvd"
+    },
+    {
+      "id": "fed-netinst",
+      "title": "Fedora Server",
+      "edition": "Net install",
+      "pattern": "Fedora-Server-netinst-x86_64-(?<v>\\d+-[\\d.]+)\\.iso",
+      "site": "https://fedoraproject.org/server/",
+      "icon": "fedora",
+      "feed": "fed",
+      "variant": "netinst"
+    },
+    {
+      "id": "coreos",
+      "title": "Fedora CoreOS",
+      "edition": "Stable · Live",
+      "pattern": "fedora-coreos-(?<v>\\d+\\.\\d{8}\\.\\d+\\.\\d+)-live-iso\\.x86_64\\.iso",
+      "site": "https://fedoraproject.org/coreos/",
+      "icon": "fedora",
+      "feed": "coreos"
+    },
+    {
+      "id": "ultra",
+      "title": "Ultramarine",
+      "edition": "KDE Plasma",
+      "pattern": "ultramarine-(?<v>\\d+)-live-anaconda-x86_64\\.iso",
+      "site": "https://ultramarine-linux.org/download/",
+      "icon": "ultramarine",
+      "feed": "ultra"
+    },
+    {
+      "id": "ultra-gnome",
+      "title": "Ultramarine",
+      "edition": "GNOME",
+      "pattern": "ultramarine-gnome-(?<v>\\d+)-live-anaconda-x86_64\\.iso",
+      "site": "https://ultramarine-linux.org/download/",
+      "icon": "ultramarine",
+      "feed": "ultra",
+      "variant": "-gnome"
+    },
+    {
+      "id": "ultra-xfce",
+      "title": "Ultramarine",
+      "edition": "Xfce",
+      "pattern": "ultramarine-xfce-(?<v>\\d+)-live-anaconda-x86_64\\.iso",
+      "site": "https://ultramarine-linux.org/download/",
+      "icon": "ultramarine",
+      "feed": "ultra",
+      "variant": "-xfce"
+    },
+    {
+      "id": "ultra-niri",
+      "title": "Ultramarine",
+      "edition": "Niri",
+      "pattern": "ultramarine-niri-(?<v>\\d+)-live-anaconda-x86_64\\.iso",
+      "site": "https://ultramarine-linux.org/download/",
+      "icon": "ultramarine",
+      "feed": "ultra",
+      "variant": "-niri"
+    },
+    {
+      "id": "nob-htpc",
+      "title": "Nobara",
+      "edition": "Steam · HTPC",
+      "pattern": "Nobara-(?<v>\\d+)-Steam-HTPC-(?<b>\\d{4}-\\d\\d-\\d\\d)\\.iso",
+      "site": "https://nobaraproject.org/download.html",
+      "icon": "nobaralinux",
+      "feed": "nob",
+      "variant": "HTPC"
+    },
+    {
+      "id": "nob-handheld",
+      "title": "Nobara",
+      "edition": "Steam · Handheld",
+      "pattern": "Nobara-(?<v>\\d+)-Steam-Handheld-(?<b>\\d{4}-\\d\\d-\\d\\d)\\.iso",
+      "site": "https://nobaraproject.org/download.html",
+      "icon": "nobaralinux",
+      "feed": "nob",
+      "variant": "Handheld"
+    },
+    {
+      "id": "alma-minimal",
+      "title": "AlmaLinux",
+      "edition": "Minimal",
+      "pattern": "AlmaLinux-(?<v>\\d+\\.\\d+)-x86_64-minimal\\.iso",
+      "site": "https://almalinux.org/get-almalinux/",
+      "icon": "almalinux",
+      "feed": "alma",
+      "variant": "minimal"
+    },
+    {
+      "id": "alma-boot",
+      "title": "AlmaLinux",
+      "edition": "Boot · Network",
+      "pattern": "AlmaLinux-(?<v>\\d+\\.\\d+)-x86_64-boot\\.iso",
+      "site": "https://almalinux.org/get-almalinux/",
+      "icon": "almalinux",
+      "feed": "alma",
+      "variant": "boot"
+    },
+    {
+      "id": "rocky-minimal",
+      "title": "Rocky Linux",
+      "edition": "Minimal",
+      "pattern": "Rocky-(?<v>\\d+\\.\\d+)(?:-(?<b>\\d{8}\\.\\d+))?-x86_64-minimal\\.iso",
+      "site": "https://rockylinux.org/download",
+      "icon": "rockylinux",
+      "feed": "rocky",
+      "variant": "minimal"
+    },
+    {
+      "id": "rocky-boot",
+      "title": "Rocky Linux",
+      "edition": "Boot · Network",
+      "pattern": "Rocky-(?<v>\\d+\\.\\d+)(?:-(?<b>\\d{8}\\.\\d+))?-x86_64-boot\\.iso",
+      "site": "https://rockylinux.org/download",
+      "icon": "rockylinux",
+      "feed": "rocky",
+      "variant": "boot"
+    },
+    {
+      "id": "rocky-dvd1",
+      "title": "Rocky Linux",
+      "edition": "DVD",
+      "pattern": "Rocky-(?<v>\\d+\\.\\d+)(?:-(?<b>\\d{8}\\.\\d+))?-x86_64-dvd1?\\.iso",
+      "site": "https://rockylinux.org/download",
+      "icon": "rockylinux",
+      "feed": "rocky"
+    },
+    {
+      "id": "centos-dvd1",
+      "title": "CentOS Stream",
+      "edition": "DVD",
+      "pattern": "CentOS-Stream-(?<v>\\d+)-(?<b>\\d{8}\\.\\d+)-x86_64-dvd1\\.iso",
+      "site": "https://www.centos.org/download/",
+      "icon": "centos",
+      "feed": "centos",
+      "variant": "dvd1"
+    },
+    {
+      "id": "centos-boot",
+      "title": "CentOS Stream",
+      "edition": "Boot · Network",
+      "pattern": "CentOS-Stream-(?<v>\\d+)-(?<b>\\d{8}\\.\\d+)-x86_64-boot\\.iso",
+      "site": "https://www.centos.org/download/",
+      "icon": "centos",
+      "feed": "centos",
+      "variant": "boot"
+    },
+    {
+      "id": "tw-net",
+      "title": "openSUSE Tumbleweed",
+      "edition": "Network installer",
+      "pattern": "openSUSE-Tumbleweed-NET-x86_64-Snapshot(?<v>\\d{8})-Media\\.iso",
+      "site": "https://get.opensuse.org/tumbleweed/",
+      "icon": "opensuse",
+      "feed": "tw",
+      "variant": "NET"
+    },
+    {
+      "id": "tw-kde-live",
+      "title": "openSUSE Tumbleweed",
+      "edition": "Live · KDE Plasma",
+      "pattern": "openSUSE-Tumbleweed-KDE-Live-x86_64-Snapshot(?<v>\\d{8})-Media\\.iso",
+      "site": "https://get.opensuse.org/tumbleweed/",
+      "icon": "opensuse",
+      "feed": "tw",
+      "variant": "KDE-Live"
+    },
+    {
+      "id": "tw-gnome-live",
+      "title": "openSUSE Tumbleweed",
+      "edition": "Live · GNOME",
+      "pattern": "openSUSE-Tumbleweed-GNOME-Live-x86_64-Snapshot(?<v>\\d{8})-Media\\.iso",
+      "site": "https://get.opensuse.org/tumbleweed/",
+      "icon": "opensuse",
+      "feed": "tw",
+      "variant": "GNOME-Live"
+    },
+    {
+      "id": "tw-xfce-live",
+      "title": "openSUSE Tumbleweed",
+      "edition": "Live · Xfce",
+      "pattern": "openSUSE-Tumbleweed-XFCE-Live-x86_64-Snapshot(?<v>\\d{8})-Media\\.iso",
+      "site": "https://get.opensuse.org/tumbleweed/",
+      "icon": "opensuse",
+      "feed": "tw",
+      "variant": "XFCE-Live"
+    },
+    {
+      "id": "micro",
+      "title": "openSUSE MicroOS",
+      "edition": "DVD · x86_64",
+      "pattern": "openSUSE-MicroOS-DVD-x86_64-Snapshot(?<v>\\d{8})-Media\\.iso",
+      "site": "https://microos.opensuse.org/",
+      "icon": "opensuse",
+      "feed": "tw"
+    },
+    {
+      "id": "gentoo-min",
+      "title": "Gentoo",
+      "edition": "Minimal installer",
+      "pattern": "install-amd64-minimal-(?<v>\\d{8}T\\d{6}Z)\\.iso",
+      "site": "https://www.gentoo.org/downloads/",
+      "icon": "gentoo",
+      "feed": "gentoo",
+      "variant": "install-amd64-minimal"
+    },
+    {
+      "id": "calculate-cld",
+      "title": "Calculate Linux",
+      "edition": "KDE Plasma",
+      "pattern": "cld-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://www.calculate-linux.org/",
+      "icon": "calculate",
+      "feed": "calculate",
+      "variant": "cld"
+    },
+    {
+      "id": "calculate-cldc",
+      "title": "Calculate Linux",
+      "edition": "Cinnamon",
+      "pattern": "cldc-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://www.calculate-linux.org/",
+      "icon": "calculate",
+      "feed": "calculate",
+      "variant": "cldc"
+    },
+    {
+      "id": "calculate-cldl",
+      "title": "Calculate Linux",
+      "edition": "LXQt",
+      "pattern": "cldl-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://www.calculate-linux.org/",
+      "icon": "calculate",
+      "feed": "calculate",
+      "variant": "cldl"
+    },
+    {
+      "id": "calculate-cldm",
+      "title": "Calculate Linux",
+      "edition": "MATE",
+      "pattern": "cldm-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://www.calculate-linux.org/",
+      "icon": "calculate",
+      "feed": "calculate",
+      "variant": "cldm"
+    },
+    {
+      "id": "calculate-cldx",
+      "title": "Calculate Linux",
+      "edition": "Xfce",
+      "pattern": "cldx-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://www.calculate-linux.org/",
+      "icon": "calculate",
+      "feed": "calculate",
+      "variant": "cldx"
+    },
+    {
+      "id": "calculate-cldxs",
+      "title": "Calculate Linux",
+      "edition": "Xfce Scientific",
+      "pattern": "cldxs-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://www.calculate-linux.org/",
+      "icon": "calculate",
+      "feed": "calculate",
+      "variant": "cldxs"
+    },
+    {
+      "id": "calculate-cds",
+      "title": "Calculate Linux",
+      "edition": "Directory Server",
+      "pattern": "cds-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://www.calculate-linux.org/",
+      "icon": "calculate",
+      "feed": "calculate",
+      "variant": "cds"
+    },
+    {
+      "id": "calculate-cls",
+      "title": "Calculate Linux",
+      "edition": "Scratch",
+      "pattern": "cls-(?<v>\\d{8})-x86_64\\.iso",
+      "site": "https://www.calculate-linux.org/",
+      "icon": "calculate",
+      "feed": "calculate",
+      "variant": "cls"
+    },
+    {
+      "id": "mageia-live-plasma",
+      "title": "Mageia",
+      "edition": "Live · KDE Plasma",
+      "pattern": "Mageia-(?<v>\\d+)-Live-Plasma-x86_64\\.iso",
+      "site": "https://www.mageia.org/en/",
+      "icon": "mageia",
+      "feed": "mageia",
+      "variant": "Live-Plasma-"
+    },
+    {
+      "id": "mageia-live-gnome",
+      "title": "Mageia",
+      "edition": "Live · GNOME",
+      "pattern": "Mageia-(?<v>\\d+)-Live-GNOME-x86_64\\.iso",
+      "site": "https://www.mageia.org/en/",
+      "icon": "mageia",
+      "feed": "mageia",
+      "variant": "Live-GNOME-"
+    },
+    {
+      "id": "mageia-live-xfce",
+      "title": "Mageia",
+      "edition": "Live · Xfce",
+      "pattern": "Mageia-(?<v>\\d+)-Live-Xfce-x86_64\\.iso",
+      "site": "https://www.mageia.org/en/",
+      "icon": "mageia",
+      "feed": "mageia",
+      "variant": "Live-Xfce-"
+    },
+    {
+      "id": "mageia",
+      "title": "Mageia",
+      "edition": "Classic installer",
+      "pattern": "Mageia-(?<v>\\d+)-x86_64\\.iso",
+      "site": "https://www.mageia.org/en/",
+      "icon": "mageia",
+      "feed": "mageia"
+    },
+    {
+      "id": "kaos",
+      "title": "KaOS",
+      "edition": "KDE Plasma",
+      "pattern": "KaOS-(?<v>\\d{4}\\.\\d{2})-x86_64\\.iso",
+      "site": "https://kaosx.us/download/",
+      "icon": "kaos",
+      "feed": "kaos"
+    },
+    {
+      "id": "solus-gnome",
+      "title": "Solus",
+      "edition": "GNOME",
+      "pattern": "Solus-GNOME-Release-(?<v>\\d{4}-\\d\\d-\\d\\d)\\.iso",
+      "site": "https://getsol.us/download/",
+      "icon": "solus",
+      "feed": "solus",
+      "variant": "GNOME"
+    },
+    {
+      "id": "solus-plasma",
+      "title": "Solus",
+      "edition": "KDE Plasma",
+      "pattern": "Solus-Plasma-Release-(?<v>\\d{4}-\\d\\d-\\d\\d)\\.iso",
+      "site": "https://getsol.us/download/",
+      "icon": "solus",
+      "feed": "solus",
+      "variant": "Plasma"
+    },
+    {
+      "id": "solus-xfce",
+      "title": "Solus",
+      "edition": "Xfce",
+      "pattern": "Solus-Xfce-Release-(?<v>\\d{4}-\\d\\d-\\d\\d)\\.iso",
+      "site": "https://getsol.us/download/",
+      "icon": "solus",
+      "feed": "solus",
+      "variant": "Xfce"
+    },
+    {
+      "id": "nix-min",
+      "title": "NixOS",
+      "edition": "Minimal · x86_64",
+      "pattern": "nixos-minimal-(?<v>\\d+\\.\\d+\\.\\d+)\\.[0-9a-f]+-x86_64-linux\\.iso",
+      "site": "https://nixos.org/download/",
+      "icon": "nixos",
+      "feed": "nix"
+    },
+    {
+      "id": "void-glibc",
+      "title": "Void Linux",
+      "edition": "Base · glibc",
+      "pattern": "void-live-x86_64-(?<v>\\d{8})-base\\.iso",
+      "site": "https://voidlinux.org/download/",
+      "icon": "voidlinux",
+      "feed": "void"
+    },
+    {
+      "id": "void-xfce",
+      "title": "Void Linux",
+      "edition": "Xfce · musl",
+      "pattern": "void-live-x86_64-musl-(?<v>\\d{8})-xfce\\.iso",
+      "site": "https://voidlinux.org/download/",
+      "icon": "voidlinux",
+      "feed": "void",
+      "variant": "xfce"
+    },
+    {
+      "id": "void-base",
+      "title": "Void Linux",
+      "edition": "Base · musl",
+      "pattern": "void-live-x86_64-musl-(?<v>\\d{8})-base\\.iso",
+      "site": "https://voidlinux.org/download/",
+      "icon": "voidlinux",
+      "feed": "void",
+      "variant": "base"
+    },
+    {
+      "id": "free-disc1",
+      "title": "FreeBSD",
+      "edition": "Disc 1",
+      "pattern": "FreeBSD-(?<v>\\d+\\.\\d+)-RELEASE-amd64-disc1\\.iso",
+      "site": "https://www.freebsd.org/where/",
+      "icon": "freebsd",
+      "feed": "free",
+      "variant": "disc1"
+    },
+    {
+      "id": "free-bootonly",
+      "title": "FreeBSD",
+      "edition": "Boot only",
+      "pattern": "FreeBSD-(?<v>\\d+\\.\\d+)-RELEASE-amd64-bootonly\\.iso",
+      "site": "https://www.freebsd.org/where/",
+      "icon": "freebsd",
+      "feed": "free",
+      "variant": "bootonly"
+    },
+    {
+      "id": "netbsd",
+      "title": "NetBSD",
+      "edition": "CD",
+      "pattern": "NetBSD-(?<v>\\d+\\.\\d+)-amd64\\.iso",
+      "site": "https://www.netbsd.org/releases/",
+      "icon": "netbsd",
+      "feed": "netbsd"
+    },
+    {
+      "id": "netbsd-dvd",
+      "title": "NetBSD",
+      "edition": "DVD",
+      "pattern": "NetBSD-(?<v>\\d+\\.\\d+)-amd64-dvd\\.iso",
+      "site": "https://www.netbsd.org/releases/",
+      "icon": "netbsd",
+      "feed": "netbsd",
+      "variant": "-dvd"
+    },
+    {
+      "id": "ghost",
+      "title": "GhostBSD",
+      "edition": "MATE",
+      "pattern": "GhostBSD-(?<v>\\d+\\.\\d+\\.R\\d+\\.\\d+(?:p\\d+)?)\\.iso",
+      "site": "https://www.ghostbsd.org/download",
+      "icon": "ghostbsd",
+      "feed": "ghost"
+    },
+    {
+      "id": "ghost-xfce",
+      "title": "GhostBSD",
+      "edition": "Xfce",
+      "pattern": "GhostBSD-(?<v>\\d+\\.\\d+\\.R\\d+\\.\\d+(?:p\\d+)?)-XFCE\\.iso",
+      "site": "https://www.ghostbsd.org/download",
+      "icon": "ghostbsd",
+      "feed": "ghost",
+      "variant": "-XFCE"
+    },
+    {
+      "id": "haiku",
+      "title": "Haiku",
+      "edition": "Anyboot · x86_64",
+      "pattern": "haiku-r(?<v>\\d+beta\\d+)-x86_64-anyboot\\.iso",
+      "site": "https://www.haiku-os.org/get-haiku/",
+      "icon": "haiku",
+      "feed": "haiku"
+    },
+    {
+      "id": "oi-gui",
+      "title": "OpenIndiana",
+      "edition": "Hipster · Live desktop",
+      "pattern": "OI-hipster-gui-(?<v>\\d{8})\\.iso",
+      "site": "https://www.openindiana.org/downloads/",
+      "icon": "openindiana",
+      "feed": "oi",
+      "variant": "gui"
+    },
+    {
+      "id": "oi-text",
+      "title": "OpenIndiana",
+      "edition": "Text installer",
+      "pattern": "OI-hipster-text-(?<v>\\d{8})\\.iso",
+      "site": "https://www.openindiana.org/downloads/",
+      "icon": "openindiana",
+      "feed": "oi",
+      "variant": "text"
+    },
+    {
+      "id": "oi-minimal",
+      "title": "OpenIndiana",
+      "edition": "Minimal installer",
+      "pattern": "OI-hipster-minimal-(?<v>\\d{8})\\.iso",
+      "site": "https://www.openindiana.org/downloads/",
+      "icon": "openindiana",
+      "feed": "oi",
+      "variant": "minimal"
+    },
+    {
+      "id": "xcp",
+      "title": "XCP-ng",
+      "edition": "Full installer",
+      "pattern": "xcp-ng-(?<v>\\d+\\.\\d+\\.\\d+)-(?<b>\\d{8}(?:\\.\\d+)?)\\.iso",
+      "site": "https://xcp-ng.org/",
+      "icon": "xcpng",
+      "feed": "xcp"
+    },
+    {
+      "id": "xcp-netinstall",
+      "title": "XCP-ng",
+      "edition": "Net install",
+      "pattern": "xcp-ng-(?<v>\\d+\\.\\d+\\.\\d+)-(?<b>\\d{8}(?:\\.\\d+)?)-netinstall\\.iso",
+      "site": "https://xcp-ng.org/",
+      "icon": "xcpng",
+      "feed": "xcp",
+      "variant": "-netinstall"
+    },
+    {
+      "id": "omv",
+      "title": "openmediavault",
+      "edition": "NAS installer",
+      "pattern": "openmediavault_(?<v>\\d+(?:\\.\\d+)+)-amd64\\.iso",
+      "site": "https://www.openmediavault.org/download.html",
+      "icon": "openmediavault",
+      "feed": "omv"
+    },
+    {
+      "id": "pmg",
+      "title": "Proxmox Mail Gateway",
+      "edition": "Installer",
+      "pattern": "proxmox-mail-gateway_(?<v>[\\d.]+-\\d+)\\.iso",
+      "site": "https://www.proxmox.com/en/downloads",
+      "icon": "proxmox",
+      "feed": "pve"
+    },
+    {
+      "id": "pdm",
+      "title": "Proxmox Datacenter Manager",
+      "edition": "Installer",
+      "pattern": "proxmox-datacenter-manager_(?<v>[\\d.]+-\\d+)\\.iso",
+      "site": "https://www.proxmox.com/en/downloads",
+      "icon": "proxmox",
+      "feed": "pve"
+    },
+    {
+      "id": "grml-small",
+      "title": "Grml",
+      "edition": "Small · amd64",
+      "pattern": "grml-small-(?<v>\\d{4}\\.\\d+)-amd64\\.iso",
+      "site": "https://grml.org/download/",
+      "icon": "grml",
+      "feed": "grml"
+    },
+    {
+      "id": "clone",
+      "title": "Clonezilla Live",
+      "edition": "Stable · amd64",
+      "pattern": "clonezilla-live-(?<v>[\\d.]+-\\d+)-amd64\\.iso",
+      "site": "https://clonezilla.org/clonezilla-live.php",
+      "icon": "clonezilla",
+      "feed": "clone"
+    },
+    {
+      "id": "clone-alt",
+      "title": "Clonezilla Live",
+      "edition": "Alternative · Ubuntu",
+      "pattern": "clonezilla-live-(?<v>\\d{8})-[a-z]+-amd64\\.iso",
+      "site": "https://clonezilla.org/clonezilla-live.php",
+      "icon": "clonezilla",
+      "feed": "clone"
+    },
+    {
+      "id": "rescuezilla",
+      "title": "Rescuezilla",
+      "edition": "Recommended · 64-bit",
+      "pattern": "rescuezilla-(?<v>\\d+(?:\\.\\d+)+)-64bit\\.[a-z]+\\.iso",
+      "site": "https://rescuezilla.com/download",
+      "icon": "rescuezilla",
+      "feed": "rescuezilla"
+    },
+    {
+      "id": "w11",
+      "title": "Windows 11",
+      "edition": "Consumer editions",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_11_(?<edition>consumer|business)_editions_version_(?<v>\\d{2}h[12])(?:_updated_(?<month>jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)_(?<year>20\\d\\d))?_(?<arch>x64|x86)_dvd_[a-f0-9]{8}\\.iso|Win11_(?<v>\\d{2}h[12])(?:v\\d+)?_(?<alias>[a-z]{2,36})_(?<arch>x64|x86)\\.iso",
+      "site": "https://www.microsoft.com/en-us/software-download/windows11",
+      "icon": "windows",
+      "feed": "w11"
+    },
+    {
+      "id": "w10",
+      "title": "Windows 10",
+      "edition": "Consumer editions",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_10_(?<edition>consumer|business)_editions_version_(?<v>\\d{2}h[12])(?:_updated_(?<month>jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)_(?<year>20\\d\\d))?_(?<arch>x64|x86)_dvd_[a-f0-9]{8}\\.iso|Win10_(?<v>\\d{2}h[12])(?:v\\d+)?_(?<alias>[a-z]{2,36})_(?<arch>x64|x86)\\.iso",
+      "site": "https://www.microsoft.com/en-us/software-download/windows10ISO",
+      "icon": "windows",
+      "feed": "w10"
+    },
+    {
+      "id": "iot",
+      "title": "Windows 10 IoT",
+      "edition": "Enterprise LTSC",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_10_iot_enterprise_ltsc_(?<v>20\\d\\d)_(?<arch>x64|x86)_dvd_[a-f0-9]{8}\\.iso",
+      "site": "https://my.visualstudio.com/Downloads",
+      "icon": "windows",
+      "feed": "iot"
+    },
+    {
+      "id": "iot11",
+      "title": "Windows 11 IoT",
+      "edition": "Enterprise LTSC",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_11_iot_enterprise_ltsc_(?<v>20\\d\\d)_(?<arch>x64|x86)_dvd_[a-f0-9]{8}\\.iso",
+      "site": "https://my.visualstudio.com/Downloads",
+      "icon": "windows",
+      "feed": "iot11"
+    },
+    {
+      "id": "lt10",
+      "title": "Windows 10",
+      "edition": "Enterprise LTSC",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_10_enterprise_ltsc_(?<v>20\\d\\d)_(?<arch>x64|x86)_dvd_[a-f0-9]{8}\\.iso",
+      "site": "https://my.visualstudio.com/Downloads",
+      "icon": "windows",
+      "feed": "lt10"
+    },
+    {
+      "id": "lt11",
+      "title": "Windows 11",
+      "edition": "Enterprise LTSC",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_11_enterprise_ltsc_(?<v>20\\d\\d)_(?<arch>x64|x86)_dvd_[a-f0-9]{8}\\.iso",
+      "site": "https://my.visualstudio.com/Downloads",
+      "icon": "windows",
+      "feed": "lt11"
+    },
+    {
+      "id": "server",
+      "title": "Windows Server",
+      "edition": "Server",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_server_(?<v>20\\d\\d)(?:_updated_(?<month>jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)_(?<year>20\\d\\d))?_(?<arch>x64|x86)_dvd_[a-f0-9]{8}\\.iso",
+      "site": "https://my.visualstudio.com/Downloads",
+      "icon": "windows",
+      "feed": "server"
+    },
+    {
+      "id": "w81",
+      "title": "Windows 8.1",
+      "edition": "Standard",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_8\\.1(?:_(?<edition>enterprise_n|enterprise|n))?(?<update>_with_update)?_(?<arch>x64|x86)_dvd_(?<u>u_)?(?:[0-9]{5,9}|x\\d{2}-\\d{4,7})\\.iso",
+      "site": "https://my.visualstudio.com/Downloads",
+      "icon": "windows",
+      "feed": "w81"
+    },
+    {
+      "id": "w8",
+      "title": "Windows 8",
+      "edition": "Standard",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_8(?:_(?<edition>enterprise_n|enterprise|n))?_(?<arch>x64|x86)_dvd_(?<u>u_)?(?:[0-9]{5,9}|x\\d{2}-\\d{4,7})\\.iso",
+      "site": "https://my.visualstudio.com/Downloads",
+      "icon": "windows",
+      "feed": "w8"
+    },
+    {
+      "id": "w7",
+      "title": "Windows 7",
+      "edition": "DVD",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_7_(?<edition>ultimate|professional|enterprise)(?<n>_n)?(?:_(?:with_)?sp(?<sp>\\d))?_(?<arch>x64|x86)_dvd_(?<u>u_)?(?:[0-9]{5,9}|x\\d{2}-\\d{4,7})\\.iso",
+      "site": "https://my.visualstudio.com/Downloads",
+      "icon": "windows",
+      "feed": "w7"
+    },
+    {
+      "id": "vista",
+      "title": "Windows Vista",
+      "edition": "DVD",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_vista(?:_(?<edition>enterprise|n))?(?:_(?:with_)?sp(?<sp>\\d))?_(?<arch>x64|x86)_dvd_(?<u>u_)?(?:[0-9]{5,9}|x\\d{2}-\\d{4,7})\\.iso",
+      "site": "https://my.visualstudio.com/Downloads",
+      "icon": "windows",
+      "feed": "vista"
+    },
+    {
+      "id": "xp",
+      "title": "Windows XP",
+      "edition": "Professional",
+      "pattern": "(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_xp_professional(?:_with_service_pack_(?<sp>\\d))?_(?<arch>x86)_cd(?<vl>_vl)?_(?:x\\d{2}-\\d{5}|[0-9]{5,9})\\.iso|(?<lang>[a-z]{2})_win_xp_pro_(?<arch>x64)(?:_with_sp(?<sp>\\d))?(?<vl>_vl)?_x\\d{2}-\\d{5}\\.iso",
+      "site": "https://my.visualstudio.com/Downloads",
+      "icon": "windows",
+      "feed": "xp"
+    }
+  ],
+  "projects": [
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A GNOME desktop with a long-term support release.",
+      "editions": [
+        "ubuntu",
+        "ub-mini"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A familiar desktop with a choice of Cinnamon, MATE or Xfce.",
+      "editions": [
+        "mint",
+        "mintmate",
+        "mintxfce"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Fedora",
+      "summary": "Start with Workstation, KDE Plasma or one of the Fedora Spins.",
+      "editions": [
+        "fedwork",
+        "fed",
+        "fed-xfce",
+        "fed-cinnamon",
+        "fed-budgie",
+        "fed-cosmic",
+        "fed-lxqt",
+        "fed-lxde",
+        "fed-mate_compiz",
+        "fed-i3",
+        "fed-sway",
+        "fed-miraclewm",
+        "fed-soas",
+        "fed-net"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Debian",
+      "summary": "Try a live desktop or install Debian from a network image or DVD.",
+      "editions": [
+        "debian",
+        "debdvd",
+        "deblive-gnome",
+        "deblive-kde",
+        "deblive-xfce",
+        "deblive-cinnamon",
+        "deblive-mate",
+        "deblive-lxqt",
+        "deblive-lxde",
+        "deblive-standard",
+        "deblive-debian-junior"
+      ]
+    },
+    {
+      "category": "Gaming",
+      "family": "Fedora",
+      "summary": "Choose a gaming desktop for your GPU or Steam Deck.",
+      "editions": [
+        "baz",
+        "baznv",
+        "bazdeck"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Arch",
+      "summary": "A rolling release with a hands-on, command-line installation.",
+      "editions": [
+        "arch"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A familiar layout for Windows users, with Lite and Education editions.",
+      "editions": [
+        "zorin-core",
+        "zorin-lite",
+        "zorin-education"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "An Ubuntu desktop with KDE Plasma and its suite of applications.",
+      "editions": [
+        "kubuntu"
+      ]
+    },
+    {
+      "category": "Gaming",
+      "family": "Arch",
+      "summary": "An Arch desktop with a dedicated gaming edition and tiling options.",
+      "editions": [
+        "garuda-dr460nized",
+        "garuda-dr460nized-gaming",
+        "garuda-mokka",
+        "garuda-kde-lite",
+        "garuda-gnome",
+        "garuda-cinnamon",
+        "garuda-xfce",
+        "garuda-hyprland",
+        "garuda-sway",
+        "garuda-i3"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "Define a system in one configuration and reproduce it on another PC.",
+      "editions": [
+        "nix",
+        "nix-min"
+      ]
+    },
+    {
+      "category": "Lightweight",
+      "family": "Independent",
+      "summary": "A compact base for servers, virtual machines and custom systems.",
+      "editions": [
+        "standard",
+        "alpine",
+        "virt"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "Choose the image for your graphics hardware, including NVIDIA.",
+      "editions": [
+        "pop",
+        "popnv"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Arch",
+      "summary": "An Arch-based desktop with a graphical installer.",
+      "editions": [
+        "end"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Arch",
+      "summary": "An Arch system tuned for modern PCs, with a handheld edition.",
+      "editions": [
+        "cach",
+        "cach-handheld"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A streamlined desktop built around Pantheon.",
+      "editions": [
+        "elem"
+      ]
+    },
+    {
+      "category": "Lightweight",
+      "family": "Debian",
+      "summary": "Debian with extra hardware support, KDE, Xfce or Fluxbox.",
+      "editions": [
+        "mx",
+        "mx-xfce",
+        "mx-kde",
+        "mx-fluxbox"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Arch",
+      "summary": "A rolling desktop with graphical tools for setup and maintenance.",
+      "editions": [
+        "man",
+        "man-xfce",
+        "man-gnome"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "openSUSE",
+      "summary": "Install a fixed release of openSUSE from offline media.",
+      "editions": [
+        "leap"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "openSUSE",
+      "summary": "Follow rolling snapshots or try a live desktop before installing.",
+      "editions": [
+        "tw",
+        "tw-net",
+        "tw-kde-live",
+        "tw-gnome-live",
+        "tw-xfce-live"
+      ]
+    },
+    {
+      "category": "Gaming",
+      "family": "Fedora",
+      "summary": "A gaming system for desktops, living room PCs and handhelds.",
+      "editions": [
+        "nob",
+        "nob-htpc",
+        "nob-handheld"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "An independent desktop with Budgie, GNOME, Plasma or Xfce.",
+      "editions": [
+        "solus",
+        "solus-gnome",
+        "solus-plasma",
+        "solus-xfce"
+      ]
+    },
+    {
+      "category": "Lightweight",
+      "family": "Independent",
+      "summary": "Choose a base system or Xfce with either glibc or musl.",
+      "editions": [
+        "void",
+        "void-glibc",
+        "void-xfce",
+        "void-base"
+      ]
+    },
+    {
+      "category": "Lightweight",
+      "family": "Arch",
+      "summary": "An Arch alternative with OpenRC, runit, dinit or s6.",
+      "editions": [
+        "artix",
+        "artix-community-gtk-openrc",
+        "artix-plasma-openrc",
+        "artix-xfce-openrc",
+        "artix-cinnamon-openrc",
+        "artix-lxqt-openrc",
+        "artix-mate-openrc",
+        "artix-lxde-openrc",
+        "artix-base-openrc",
+        "artix-base-runit",
+        "artix-base-dinit",
+        "artix-base-s6"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Gentoo",
+      "summary": "Build a source-based system from a live desktop or minimal installer.",
+      "editions": [
+        "gentoo",
+        "gentoo-min"
+      ]
+    },
+    {
+      "category": "Lightweight",
+      "family": "Ubuntu",
+      "summary": "An Xfce desktop with a choice of standard or minimal software.",
+      "editions": [
+        "xubuntu",
+        "xubuntu-minimal"
+      ]
+    },
+    {
+      "category": "Lightweight",
+      "family": "Ubuntu",
+      "summary": "A compact Ubuntu desktop built around LXQt.",
+      "editions": [
+        "lubuntu"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "Try recent KDE Plasma releases on an Ubuntu base.",
+      "editions": [
+        "neon"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Debian",
+      "summary": "Linux Mint Debian Edition pairs Cinnamon with a Debian base.",
+      "editions": [
+        "lmde"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Fedora",
+      "summary": "Image-based desktops with system rollbacks, including Silverblue and Kinoite.",
+      "editions": [
+        "fed-silverblue",
+        "fed-kinoite",
+        "fed-budgieatomic",
+        "fed-cosmicatomic",
+        "fed-swayatomic"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "A community desktop with a choice of live images or a classic installer.",
+      "editions": [
+        "mageia-live-plasma",
+        "mageia-live-gnome",
+        "mageia-live-xfce",
+        "mageia"
+      ]
+    },
+    {
+      "category": "Lightweight",
+      "family": "Debian",
+      "summary": "A small live system for older hardware, available with or without a desktop.",
+      "editions": [
+        "antix-full",
+        "antix-core"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Debian",
+      "summary": "Try the Deepin Desktop Environment and its integrated apps.",
+      "editions": [
+        "deepin"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Fedora",
+      "summary": "A Fedora desktop with Plasma, GNOME, Niri or Xfce.",
+      "editions": [
+        "ultra",
+        "ultra-gnome",
+        "ultra-xfce",
+        "ultra-niri"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A KDE Plasma desktop from the TUXEDO laptop team.",
+      "editions": [
+        "tuxedo"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Debian",
+      "summary": "An atomic desktop with a read-only system and containerized apps.",
+      "editions": [
+        "vanilla"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A panel-based Budgie desktop with a sidebar for applets and notifications.",
+      "editions": [
+        "ubuntu-budgie"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A classic two-panel desktop with the MATE application suite.",
+      "editions": [
+        "ubuntu-mate"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "Combine Ubuntu packages with the Cinnamon desktop.",
+      "editions": [
+        "ubuntucinnamon"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "Use the Unity launcher, global menus and keyboard-driven search.",
+      "editions": [
+        "ubuntu-unity"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A UKUI desktop designed for Chinese-language users.",
+      "editions": [
+        "ubuntukylin"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A creative workstation for audio, video, photography and graphics.",
+      "editions": [
+        "ubuntustudio"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A classroom desktop with educational software for students and teachers.",
+      "editions": [
+        "edubuntu"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Fedora",
+      "summary": "Explore software for design, music, science, teaching and games.",
+      "editions": [
+        "fed-design_suite",
+        "fed-jam_kde",
+        "fed-astronomy_kde",
+        "fed-scientific_kde",
+        "fed-python-classroom",
+        "fed-games",
+        "fed-security"
+      ]
+    },
+    {
+      "category": "Lightweight",
+      "family": "Ubuntu",
+      "summary": "An Xfce desktop with tools to help new Linux users get started.",
+      "editions": [
+        "lite"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Debian",
+      "summary": "Use Debian-style packages with a choice of init systems.",
+      "editions": [
+        "devuan-desktop-live",
+        "devuan-minimal-live",
+        "devuan-desktop",
+        "devuan-netinstall",
+        "devuan-server"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Debian",
+      "summary": "A rolling desktop following Debian’s unstable branch.",
+      "editions": [
+        "siduction-kde",
+        "siduction-lxqt",
+        "siduction-xfce",
+        "siduction-nox",
+        "siduction-xorg"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "A focused KDE Plasma system built around Qt applications.",
+      "editions": [
+        "kaos"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Gentoo",
+      "summary": "Get a preconfigured Gentoo-based desktop with binary packages.",
+      "editions": [
+        "calculate-cld",
+        "calculate-cldc",
+        "calculate-cldl",
+        "calculate-cldm",
+        "calculate-cldx",
+        "calculate-cldxs",
+        "calculate-cds",
+        "calculate-cls"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A desktop built with free software, including a lightweight Mini edition.",
+      "editions": [
+        "trisquel-trisquel",
+        "trisquel-triskel",
+        "trisquel-trisquel-mini",
+        "trisquel-trisquel-sugar",
+        "trisquel-trisquel-netinst"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Ubuntu",
+      "summary": "A long-term support installer for headless machines.",
+      "editions": [
+        "ubserver"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Enterprise Linux",
+      "summary": "Choose a full enterprise Linux DVD, minimal image or network installer.",
+      "editions": [
+        "alma",
+        "alma-minimal",
+        "alma-boot"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Enterprise Linux",
+      "summary": "Run an enterprise Linux server and track its installed major version.",
+      "editions": [
+        "rocky-minimal",
+        "rocky-boot",
+        "rocky-dvd1"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Enterprise Linux",
+      "summary": "Follow a continuous stream of packages ahead of Red Hat Enterprise Linux.",
+      "editions": [
+        "centos-dvd1",
+        "centos-boot"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Fedora",
+      "summary": "Set up a server from a DVD or a compact network installer.",
+      "editions": [
+        "fed-dvd",
+        "fed-netinst"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Fedora",
+      "summary": "A minimal, automatically updating host for container workloads.",
+      "editions": [
+        "coreos"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "openSUSE",
+      "summary": "A container host with transactional updates and a read-only base.",
+      "editions": [
+        "micro"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "BSD",
+      "summary": "A BSD operating system for servers, networking and storage.",
+      "editions": [
+        "free",
+        "free-disc1",
+        "free-bootonly"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "BSD",
+      "summary": "A portable Unix-like system with a CD or full DVD installer.",
+      "editions": [
+        "netbsd",
+        "netbsd-dvd"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "BSD",
+      "summary": "Try a FreeBSD-based live desktop with MATE or Xfce.",
+      "editions": [
+        "ghost",
+        "ghost-xfce"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Other systems",
+      "summary": "Explore a BeOS-inspired desktop in the current 64-bit beta.",
+      "editions": [
+        "haiku"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Other systems",
+      "summary": "Explore illumos with a live desktop or a text installer.",
+      "editions": [
+        "oi-gui",
+        "oi-text",
+        "oi-minimal"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Debian",
+      "summary": "Host virtual machines and Linux containers on a dedicated server.",
+      "editions": [
+        "pve"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Debian",
+      "summary": "Back up and restore Proxmox virtual machines and containers.",
+      "editions": [
+        "pbs"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Debian",
+      "summary": "Filter spam and malware before mail reaches your server.",
+      "editions": [
+        "pmg"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Debian",
+      "summary": "Manage multiple Proxmox environments from a central console.",
+      "editions": [
+        "pdm"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Enterprise Linux",
+      "summary": "Run virtual machines on a dedicated Xen virtualization host.",
+      "editions": [
+        "xcp",
+        "xcp-netinstall"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Debian",
+      "summary": "Build a dedicated network storage server with ZFS.",
+      "editions": [
+        "true"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Other systems",
+      "summary": "Install Unraid from a bundled disk or download the OS during setup.",
+      "editions": [
+        "unraid",
+        "unraid-online"
+      ]
+    },
+    {
+      "category": "Server",
+      "family": "Debian",
+      "summary": "Turn a spare PC into a network file server with a web interface.",
+      "editions": [
+        "omv"
+      ]
+    },
+    {
+      "category": "Security",
+      "family": "Debian",
+      "summary": "A privacy-focused live environment that uses Tor.",
+      "editions": [
+        "tails"
+      ]
+    },
+    {
+      "category": "Security",
+      "family": "Debian",
+      "summary": "Choose a standard installer, net installer or Purple edition.",
+      "editions": [
+        "kali",
+        "kali-installer-netinst",
+        "kali-installer-purple"
+      ]
+    },
+    {
+      "category": "Security",
+      "family": "Ubuntu",
+      "summary": "An Ubuntu-based desktop with security assessment tools.",
+      "editions": [
+        "back"
+      ]
+    },
+    {
+      "category": "Security",
+      "family": "Debian",
+      "summary": "Choose a daily desktop or a dedicated security environment.",
+      "editions": [
+        "parrot-home",
+        "parrot-security",
+        "parrot-spin-hyprland",
+        "parrot-spin-lxqt"
+      ]
+    },
+    {
+      "category": "Security",
+      "family": "Other systems",
+      "summary": "Separate work, personal apps and untrusted files into virtual machines.",
+      "editions": [
+        "qubes"
+      ]
+    },
+    {
+      "category": "Recovery",
+      "family": "Independent",
+      "summary": "Check RAM for memory errors with PassMark’s bootable diagnostic tool.",
+      "editions": [
+        "mem",
+        "mem-vhd"
+      ],
+      "added": true
+    },
+    {
+      "category": "Recovery",
+      "family": "Arch",
+      "summary": "Boot into a toolkit for filesystem repair and data recovery.",
+      "editions": [
+        "rescue"
+      ]
+    },
+    {
+      "category": "Recovery",
+      "family": "Debian",
+      "summary": "Inspect, resize and move disk partitions from a live desktop.",
+      "editions": [
+        "gp"
+      ]
+    },
+    {
+      "category": "Recovery",
+      "family": "Debian",
+      "summary": "A full or compact live toolkit for system administration.",
+      "editions": [
+        "grml",
+        "grml-small"
+      ]
+    },
+    {
+      "category": "Recovery",
+      "family": "Debian",
+      "summary": "Clone disks or save partition images for later restoration.",
+      "editions": [
+        "clone",
+        "clone-alt"
+      ]
+    },
+    {
+      "category": "Recovery",
+      "family": "Ubuntu",
+      "summary": "Back up or restore a disk using a graphical interface.",
+      "editions": [
+        "rescuezilla"
+      ]
+    },
+    {
+      "category": "Desktop",
+      "family": "Arch",
+      "summary": "An Arch desktop built around Hyprland and keyboard shortcuts.",
+      "editions": [
+        "omarchy"
+      ],
+      "added": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "A Windows-style GNOME desktop. Choose LTS or Fast Track.",
+      "editions": [
+        "anduin-2.0",
+        "anduin-2.1"
+      ],
+      "added": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Arch",
+      "summary": "A macOS-inspired Arch desktop with a dock and global menu.",
+      "editions": [
+        "pear"
+      ],
+      "added": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "Try the GNOME live session. The alpha installer cannot dual boot.",
+      "editions": [
+        "aeryn"
+      ],
+      "added": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "KDE’s own Plasma system. Testing builds require individual review.",
+      "editions": [
+        "kdelinux"
+      ],
+      "added": true
+    },
+    {
+      "category": "Gaming",
+      "family": "Fedora",
+      "summary": "An image-based Fedora desktop with gaming tools and a choice of window managers.",
+      "editions": [
+        "raku-kde",
+        "raku-gnome",
+        "raku-cosmic",
+        "raku-niri",
+        "raku-hyprland",
+        "raku-gamescope",
+        "raku-minimal"
+      ],
+      "added": true
+    },
+    {
+      "category": "Lightweight",
+      "family": "Debian",
+      "summary": "A portable live desktop with minimal, standard and toolbox editions.",
+      "editions": [
+        "minios-xfce-standard",
+        "minios-xfce-ultra",
+        "minios-xfce-toolbox",
+        "minios-flux-minimum"
+      ],
+      "added": true
+    },
+    {
+      "category": "Server",
+      "family": "Independent",
+      "summary": "Build a home NAS for files, media and self-hosted applications.",
+      "editions": [
+        "zima"
+      ],
+      "added": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Fedora",
+      "summary": "An image-based KDE desktop for everyday use. Choose your graphics hardware.",
+      "editions": [
+        "aurora-stable",
+        "aurora-nvidia-open-stable"
+      ],
+      "added": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "A GNOME desktop with an image-based system and developer tools.",
+      "editions": [
+        "bluefin"
+      ],
+      "added": true
+    },
+    {
+      "category": "Gaming",
+      "family": "Arch",
+      "summary": "Boot a living room PC directly into a controller-friendly game library.",
+      "editions": [
+        "chimera"
+      ],
+      "added": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Arch",
+      "summary": "A minimalist Arch desktop with preconfigured window managers.",
+      "editions": [
+        "archcraft"
+      ],
+      "added": true
+    },
+    {
+      "category": "Lightweight",
+      "family": "Debian",
+      "summary": "BookwormPup64 is a small live system that can run from memory.",
+      "editions": [
+        "puppy"
+      ],
+      "added": true
+    },
+    {
+      "category": "Lightweight",
+      "family": "Debian",
+      "summary": "An Xfce desktop on a Debian or Devuan base with few preinstalled apps.",
+      "editions": [
+        "pepper-peppermint_debian-amd64",
+        "pepper-peppermint_devuan-amd64"
+      ],
+      "added": true
+    },
+    {
+      "category": "Lightweight",
+      "family": "Debian",
+      "summary": "Choose a lightweight desktop on the stable Debian branch.",
+      "editions": [
+        "sparky-lxqt",
+        "sparky-kde",
+        "sparky-xfce",
+        "sparky-mate"
+      ],
+      "added": true
+    },
+    {
+      "category": "Lightweight",
+      "family": "Ubuntu",
+      "summary": "An Ubuntu base with the Moksha desktop and several kernel options.",
+      "editions": [
+        "bodhi",
+        "bodhi-hwe",
+        "bodhi-s76"
+      ],
+      "added": true
+    },
+    {
+      "category": "Lightweight",
+      "family": "Debian",
+      "summary": "A Debian system with a ready-to-use Openbox window manager.",
+      "editions": [
+        "bunsen"
+      ],
+      "added": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Ubuntu",
+      "summary": "Rolling Ubuntu packages with a choice of Unicorn or Lomiri.",
+      "editions": [
+        "rhino",
+        "rhino-lomiri"
+      ],
+      "added": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "An independent Linux desktop with its own package tools.",
+      "editions": [
+        "aosc"
+      ],
+      "added": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Debian",
+      "summary": "A desktop with separate Mesa and NVIDIA Open graphics images.",
+      "editions": [
+        "nitrux-mesa",
+        "nitrux-nvopen"
+      ],
+      "added": true
+    },
+    {
+      "category": "Recovery",
+      "family": "Independent",
+      "summary": "A bootable Ventoy installer. Adding this ISO does not repartition the drive.",
+      "editions": [
+        "ventoy"
+      ],
+      "added": true
+    },
+    {
+      "category": "Gaming",
+      "family": "Debian",
+      "summary": "A rolling gaming desktop for x86-64-v3 PCs. Pick the live desktop or network installer.",
+      "editions": [
+        "pika-full",
+        "pika-minimal"
+      ],
+      "added": true,
+      "nowDirect": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Arch",
+      "summary": "A Brazilian desktop with a choice of Linux kernels.",
+      "editions": [
+        "big-618",
+        "big-612",
+        "big-72"
+      ],
+      "added": true,
+      "nowDirect": true
+    },
+    {
+      "category": "Lightweight",
+      "family": "Debian",
+      "summary": "Try Plasma or Trinity live, or use the smaller installer on an older PC.",
+      "editions": [
+        "q4",
+        "q4-tde",
+        "q4-instcd"
+      ],
+      "added": true,
+      "nowDirect": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "A rolling desktop with KDE, MATE or Xfce.",
+      "editions": [
+        "pcl-kde",
+        "pcl-kde-darkstar",
+        "pcl-mate",
+        "pcl-xfce"
+      ],
+      "added": true,
+      "nowDirect": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "Try the upstream GNOME desktop in a preview or nightly build.",
+      "editions": [
+        "gnomeos",
+        "gnomeos-nightly"
+      ],
+      "added": true,
+      "nowDirect": true
+    },
+    {
+      "category": "Gaming",
+      "family": "Arch",
+      "summary": "Recover or reinstall SteamOS on Steam Deck. Requires Valve’s license.",
+      "editions": [
+        "steamdeck"
+      ],
+      "added": true,
+      "nowDirect": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Other systems",
+      "summary": "A Chromium OS alternative for PCs with Intel or AMD graphics.",
+      "editions": [
+        "fyde-iris",
+        "fyde-slim",
+        "fyde-apu"
+      ],
+      "added": true,
+      "nowDirect": true
+    },
+    {
+      "category": "Desktop",
+      "family": "Independent",
+      "summary": "A traditional Linux system with a full 64-bit installation DVD.",
+      "editions": [
+        "slack"
+      ],
+      "added": true,
+      "nowDirect": true
+    }
+  ],
+  "community": {
+    "date": "2026-12-31",
+    "projects": [
+      {
+        "id": "aerynos",
+        "rank": 53,
+        "hitsPerDay": 231,
+        "rating": 7.71,
+        "ratings": 21,
+        "titles": [
+          "aerynOS"
+        ]
+      },
+      {
+        "id": "alma",
+        "rank": 33,
+        "hitsPerDay": 296,
+        "rating": 8.11,
+        "ratings": 74,
+        "titles": [
+          "AlmaLinux"
+        ]
+      },
+      {
+        "id": "alpine",
+        "rank": 29,
+        "hitsPerDay": 309,
+        "rating": 8.98,
+        "ratings": 57,
+        "titles": [
+          "Alpine Linux"
+        ]
+      },
+      {
+        "id": "anduin",
+        "rank": 11,
+        "hitsPerDay": 694,
+        "rating": 9.04,
+        "ratings": 53,
+        "titles": [
+          "AnduinOS"
+        ]
+      },
+      {
+        "id": "antix",
+        "rank": 22,
+        "hitsPerDay": 378,
+        "rating": 8.43,
+        "ratings": 151,
+        "titles": [
+          "antiX"
+        ]
+      },
+      {
+        "id": "aosc",
+        "rank": 228,
+        "hitsPerDay": 72,
+        "rating": 8.0,
+        "ratings": 2,
+        "titles": [
+          "AOSC OS"
+        ]
+      },
+      {
+        "id": "arch",
+        "rank": 12,
+        "hitsPerDay": 606,
+        "rating": 9.15,
+        "ratings": 310,
+        "titles": [
+          "Arch Linux"
+        ]
+      },
+      {
+        "id": "archcraft",
+        "rank": 217,
+        "hitsPerDay": 75,
+        "rating": 8.57,
+        "ratings": 63,
+        "titles": [
+          "Archcraft"
+        ]
+      },
+      {
+        "id": "artix",
+        "rank": 16,
+        "hitsPerDay": 538,
+        "rating": 9.11,
+        "ratings": 266,
+        "titles": [
+          "Artix Linux"
+        ]
+      },
+      {
+        "id": "aurora",
+        "rank": 124,
+        "hitsPerDay": 128,
+        "rating": 8.94,
+        "ratings": 18,
+        "titles": [
+          "Aurora"
+        ]
+      },
+      {
+        "id": "backbox",
+        "rank": 116,
+        "hitsPerDay": 138,
+        "rating": 8.33,
+        "ratings": 6,
+        "titles": [
+          "BackBox"
+        ]
+      },
+      {
+        "id": "bazzite",
+        "rank": 10,
+        "hitsPerDay": 730,
+        "rating": 8.52,
+        "ratings": 67,
+        "titles": [
+          "Bazzite"
+        ]
+      },
+      {
+        "id": "biglinux",
+        "rank": 20,
+        "hitsPerDay": 404,
+        "rating": 9.07,
+        "ratings": 141,
+        "titles": [
+          "BigLinux"
+        ]
+      },
+      {
+        "id": "bluefin",
+        "rank": 316,
+        "hitsPerDay": 52,
+        "rating": 9.73,
+        "ratings": 22,
+        "titles": [
+          "Bluefin"
+        ]
+      },
+      {
+        "id": "bodhi",
+        "rank": null,
+        "hitsPerDay": null,
+        "rating": 9.19,
+        "ratings": 83,
+        "titles": [
+          "Bodhi Linux"
+        ]
+      },
+      {
+        "id": "bunsenlabs",
+        "rank": 140,
+        "hitsPerDay": 115,
+        "rating": 8.48,
+        "ratings": 40,
+        "titles": [
+          "BunsenLabs"
+        ]
+      },
+      {
+        "id": "cachyos",
+        "rank": 1,
+        "hitsPerDay": 2404,
+        "rating": 8.2,
+        "ratings": 545,
+        "titles": [
+          "CachyOS"
+        ]
+      },
+      {
+        "id": "calculate",
+        "rank": 210,
+        "hitsPerDay": 79,
+        "rating": 8.22,
+        "ratings": 23,
+        "titles": [
+          "Calculate Linux"
+        ]
+      },
+      {
+        "id": "centos",
+        "rank": 100,
+        "hitsPerDay": 151,
+        "rating": 5.3,
+        "ratings": 23,
+        "titles": [
+          "CentOS Stream"
+        ]
+      },
+      {
+        "id": "clonezilla",
+        "rank": 156,
+        "hitsPerDay": 104,
+        "rating": 8.57,
+        "ratings": 14,
+        "titles": [
+          "Clonezilla Live"
+        ]
+      },
+      {
+        "id": "debian",
+        "rank": 6,
+        "hitsPerDay": 1092,
+        "rating": 9.01,
+        "ratings": 526,
+        "titles": [
+          "Debian"
+        ]
+      },
+      {
+        "id": "deepin",
+        "rank": 30,
+        "hitsPerDay": 303,
+        "rating": 8.14,
+        "ratings": 168,
+        "titles": [
+          "deepin"
+        ]
+      },
+      {
+        "id": "devuan",
+        "rank": 65,
+        "hitsPerDay": 205,
+        "rating": 8.97,
+        "ratings": 183,
+        "titles": [
+          "Devuan"
+        ]
+      },
+      {
+        "id": "edubuntu",
+        "rank": 310,
+        "hitsPerDay": 53,
+        "rating": 7.0,
+        "ratings": 1,
+        "titles": [
+          "Edubuntu"
+        ]
+      },
+      {
+        "id": "elementary",
+        "rank": 41,
+        "hitsPerDay": 273,
+        "rating": 5.18,
+        "ratings": 183,
+        "titles": [
+          "elementary OS"
+        ]
+      },
+      {
+        "id": "endeavour",
+        "rank": 13,
+        "hitsPerDay": 590,
+        "rating": 8.59,
+        "ratings": 481,
+        "titles": [
+          "EndeavourOS"
+        ]
+      },
+      {
+        "id": "fedora",
+        "rank": 4,
+        "hitsPerDay": 1165,
+        "rating": 8.37,
+        "ratings": 511,
+        "titles": [
+          "Fedora",
+          "Fedora Atomic",
+          "Fedora CoreOS",
+          "Fedora Labs",
+          "Fedora Server"
+        ]
+      },
+      {
+        "id": "freebsd",
+        "rank": 26,
+        "hitsPerDay": 335,
+        "rating": 8.61,
+        "ratings": 87,
+        "titles": [
+          "FreeBSD"
+        ]
+      },
+      {
+        "id": "fydeos",
+        "rank": 46,
+        "hitsPerDay": 246,
+        "rating": 7.38,
+        "ratings": 8,
+        "titles": [
+          "FydeOS"
+        ]
+      },
+      {
+        "id": "garuda",
+        "rank": 77,
+        "hitsPerDay": 187,
+        "rating": 8.51,
+        "ratings": 295,
+        "titles": [
+          "Garuda Linux"
+        ]
+      },
+      {
+        "id": "gentoo",
+        "rank": 68,
+        "hitsPerDay": 202,
+        "rating": 8.83,
+        "ratings": 99,
+        "titles": [
+          "Gentoo"
+        ]
+      },
+      {
+        "id": "ghostbsd",
+        "rank": 60,
+        "hitsPerDay": 214,
+        "rating": 7.59,
+        "ratings": 66,
+        "titles": [
+          "GhostBSD"
+        ]
+      },
+      {
+        "id": "gnomeos",
+        "rank": 69,
+        "hitsPerDay": 201,
+        "rating": 9.0,
+        "ratings": 4,
+        "titles": [
+          "GNOME OS"
+        ]
+      },
+      {
+        "id": "gparted",
+        "rank": 364,
+        "hitsPerDay": 44,
+        "rating": 7.0,
+        "ratings": 9,
+        "titles": [
+          "GParted Live"
+        ]
+      },
+      {
+        "id": "grml",
+        "rank": 216,
+        "hitsPerDay": 77,
+        "rating": 9.5,
+        "ratings": 2,
+        "titles": [
+          "Grml"
+        ]
+      },
+      {
+        "id": "haiku",
+        "rank": 263,
+        "hitsPerDay": 66,
+        "rating": 7.2,
+        "ratings": 25,
+        "titles": [
+          "Haiku"
+        ]
+      },
+      {
+        "id": "kali",
+        "rank": 39,
+        "hitsPerDay": 282,
+        "rating": 9.35,
+        "ratings": 49,
+        "titles": [
+          "Kali Linux"
+        ]
+      },
+      {
+        "id": "kaos",
+        "rank": 31,
+        "hitsPerDay": 301,
+        "rating": 6.06,
+        "ratings": 33,
+        "titles": [
+          "KaOS"
+        ]
+      },
+      {
+        "id": "kdelinux",
+        "rank": 50,
+        "hitsPerDay": 240,
+        "rating": 8.81,
+        "ratings": 16,
+        "titles": [
+          "KDE Linux"
+        ]
+      },
+      {
+        "id": "kdeneon",
+        "rank": 74,
+        "hitsPerDay": 191,
+        "rating": 7.9,
+        "ratings": 156,
+        "titles": [
+          "KDE neon"
+        ]
+      },
+      {
+        "id": "kubuntu",
+        "rank": 32,
+        "hitsPerDay": 298,
+        "rating": 8.29,
+        "ratings": 142,
+        "titles": [
+          "Kubuntu"
+        ]
+      },
+      {
+        "id": "lite",
+        "rank": 45,
+        "hitsPerDay": 251,
+        "rating": 7.98,
+        "ratings": 141,
+        "titles": [
+          "Linux Lite"
+        ]
+      },
+      {
+        "id": "lubuntu",
+        "rank": 43,
+        "hitsPerDay": 258,
+        "rating": 7.83,
+        "ratings": 70,
+        "titles": [
+          "Lubuntu"
+        ]
+      },
+      {
+        "id": "mageia",
+        "rank": 62,
+        "hitsPerDay": 211,
+        "rating": 8.51,
+        "ratings": 139,
+        "titles": [
+          "Mageia"
+        ]
+      },
+      {
+        "id": "manjaro",
+        "rank": 14,
+        "hitsPerDay": 576,
+        "rating": 8.26,
+        "ratings": 512,
+        "titles": [
+          "Manjaro"
+        ]
+      },
+      {
+        "id": "minios",
+        "rank": 25,
+        "hitsPerDay": 337,
+        "rating": 9.0,
+        "ratings": 34,
+        "titles": [
+          "MiniOS"
+        ]
+      },
+      {
+        "id": "mint",
+        "rank": 2,
+        "hitsPerDay": 2090,
+        "rating": 8.88,
+        "ratings": 1062,
+        "titles": [
+          "Linux Mint",
+          "LMDE"
+        ]
+      },
+      {
+        "id": "mx",
+        "rank": 3,
+        "hitsPerDay": 1453,
+        "rating": 8.14,
+        "ratings": 846,
+        "titles": [
+          "MX Linux"
+        ]
+      },
+      {
+        "id": "netbsd",
+        "rank": 178,
+        "hitsPerDay": 94,
+        "rating": 7.53,
+        "ratings": 17,
+        "titles": [
+          "NetBSD"
+        ]
+      },
+      {
+        "id": "nitrux",
+        "rank": 153,
+        "hitsPerDay": 106,
+        "rating": 3.88,
+        "ratings": 24,
+        "titles": [
+          "Nitrux"
+        ]
+      },
+      {
+        "id": "nixos",
+        "rank": 19,
+        "hitsPerDay": 468,
+        "rating": 8.99,
+        "ratings": 128,
+        "titles": [
+          "NixOS"
+        ]
+      },
+      {
+        "id": "nobara",
+        "rank": 36,
+        "hitsPerDay": 292,
+        "rating": 8.23,
+        "ratings": 141,
+        "titles": [
+          "Nobara"
+        ]
+      },
+      {
+        "id": "omarchy",
+        "rank": 5,
+        "hitsPerDay": 1130,
+        "rating": 8.96,
+        "ratings": 97,
+        "titles": [
+          "Omarchy"
+        ]
+      },
+      {
+        "id": "openindiana",
+        "rank": 106,
+        "hitsPerDay": 144,
+        "rating": 5.06,
+        "ratings": 17,
+        "titles": [
+          "OpenIndiana"
+        ]
+      },
+      {
+        "id": "openmediavault",
+        "rank": 378,
+        "hitsPerDay": 40,
+        "rating": 9.17,
+        "ratings": 12,
+        "titles": [
+          "openmediavault"
+        ]
+      },
+      {
+        "id": "opensuse",
+        "rank": 15,
+        "hitsPerDay": 570,
+        "rating": 8.51,
+        "ratings": 549,
+        "titles": [
+          "openSUSE Tumbleweed",
+          "openSUSE Leap",
+          "openSUSE MicroOS"
+        ]
+      },
+      {
+        "id": "parrot",
+        "rank": 51,
+        "hitsPerDay": 240,
+        "rating": 8.06,
+        "ratings": 64,
+        "titles": [
+          "Parrot OS"
+        ]
+      },
+      {
+        "id": "pclinuxos",
+        "rank": 24,
+        "hitsPerDay": 345,
+        "rating": 8.17,
+        "ratings": 138,
+        "titles": [
+          "PCLinuxOS"
+        ]
+      },
+      {
+        "id": "pearos",
+        "rank": 17,
+        "hitsPerDay": 486,
+        "rating": 6.67,
+        "ratings": 3,
+        "titles": [
+          "pearOS"
+        ]
+      },
+      {
+        "id": "peppermint",
+        "rank": 38,
+        "hitsPerDay": 283,
+        "rating": 7.57,
+        "ratings": 105,
+        "titles": [
+          "Peppermint OS"
+        ]
+      },
+      {
+        "id": "pikaos",
+        "rank": 18,
+        "hitsPerDay": 475,
+        "rating": 8.96,
+        "ratings": 56,
+        "titles": [
+          "PikaOS"
+        ]
+      },
+      {
+        "id": "popos",
+        "rank": 7,
+        "hitsPerDay": 908,
+        "rating": 7.89,
+        "ratings": 344,
+        "titles": [
+          "Pop!_OS"
+        ]
+      },
+      {
+        "id": "proxmox",
+        "rank": 164,
+        "hitsPerDay": 99,
+        "rating": 8.92,
+        "ratings": 13,
+        "titles": [
+          "Proxmox VE"
+        ]
+      },
+      {
+        "id": "puppy",
+        "rank": 47,
+        "hitsPerDay": 244,
+        "rating": 7.63,
+        "ratings": 79,
+        "titles": [
+          "Puppy Linux"
+        ]
+      },
+      {
+        "id": "q4os",
+        "rank": 21,
+        "hitsPerDay": 403,
+        "rating": 8.76,
+        "ratings": 205,
+        "titles": [
+          "Q4OS"
+        ]
+      },
+      {
+        "id": "qubes",
+        "rank": 101,
+        "hitsPerDay": 151,
+        "rating": 8.89,
+        "ratings": 44,
+        "titles": [
+          "Qubes OS"
+        ]
+      },
+      {
+        "id": "rakuos",
+        "rank": 37,
+        "hitsPerDay": 289,
+        "rating": 9.24,
+        "ratings": 21,
+        "titles": [
+          "RakuOS"
+        ]
+      },
+      {
+        "id": "rescuezilla",
+        "rank": 398,
+        "hitsPerDay": 36,
+        "rating": 6.8,
+        "ratings": 15,
+        "titles": [
+          "Rescuezilla"
+        ]
+      },
+      {
+        "id": "rhino",
+        "rank": 415,
+        "hitsPerDay": 33,
+        "rating": 5.84,
+        "ratings": 31,
+        "titles": [
+          "Rhino Linux"
+        ]
+      },
+      {
+        "id": "rocky",
+        "rank": 40,
+        "hitsPerDay": 278,
+        "rating": 8.98,
+        "ratings": 63,
+        "titles": [
+          "Rocky Linux"
+        ]
+      },
+      {
+        "id": "siduction",
+        "rank": 107,
+        "hitsPerDay": 144,
+        "rating": 8.4,
+        "ratings": 47,
+        "titles": [
+          "siduction"
+        ]
+      },
+      {
+        "id": "slackware",
+        "rank": 76,
+        "hitsPerDay": 189,
+        "rating": 9.1,
+        "ratings": 143,
+        "titles": [
+          "Slackware"
+        ]
+      },
+      {
+        "id": "solus",
+        "rank": 72,
+        "hitsPerDay": 195,
+        "rating": 7.82,
+        "ratings": 265,
+        "titles": [
+          "Solus"
+        ]
+      },
+      {
+        "id": "sparky",
+        "rank": 42,
+        "hitsPerDay": 261,
+        "rating": 8.27,
+        "ratings": 126,
+        "titles": [
+          "SparkyLinux"
+        ]
+      },
+      {
+        "id": "steamos",
+        "rank": 82,
+        "hitsPerDay": 184,
+        "rating": 8.0,
+        "ratings": 3,
+        "titles": [
+          "SteamOS"
+        ]
+      },
+      {
+        "id": "systemrescue",
+        "rank": 204,
+        "hitsPerDay": 82,
+        "rating": 9.67,
+        "ratings": 3,
+        "titles": [
+          "SystemRescue"
+        ]
+      },
+      {
+        "id": "tails",
+        "rank": 44,
+        "hitsPerDay": 253,
+        "rating": 5.8,
+        "ratings": 25,
+        "titles": [
+          "Tails"
+        ]
+      },
+      {
+        "id": "trisquel",
+        "rank": 366,
+        "hitsPerDay": 43,
+        "rating": 8.32,
+        "ratings": 25,
+        "titles": [
+          "Trisquel"
+        ]
+      },
+      {
+        "id": "truenas",
+        "rank": 144,
+        "hitsPerDay": 114,
+        "rating": 9.11,
+        "ratings": 177,
+        "titles": [
+          "TrueNAS SCALE"
+        ]
+      },
+      {
+        "id": "tuxedo",
+        "rank": 27,
+        "hitsPerDay": 335,
+        "rating": 8.52,
+        "ratings": 64,
+        "titles": [
+          "TUXEDO OS"
+        ]
+      },
+      {
+        "id": "ubuntu",
+        "rank": 9,
+        "hitsPerDay": 814,
+        "rating": 7.8,
+        "ratings": 410,
+        "titles": [
+          "Ubuntu",
+          "Ubuntu Server"
+        ]
+      },
+      {
+        "id": "ubuntubudgie",
+        "rank": 193,
+        "hitsPerDay": 86,
+        "rating": 8.03,
+        "ratings": 30,
+        "titles": [
+          "Ubuntu Budgie"
+        ]
+      },
+      {
+        "id": "ubuntucinnamon",
+        "rank": 234,
+        "hitsPerDay": 71,
+        "rating": 7.83,
+        "ratings": 18,
+        "titles": [
+          "Ubuntu Cinnamon"
+        ]
+      },
+      {
+        "id": "ubuntukylin",
+        "rank": 172,
+        "hitsPerDay": 97,
+        "rating": 3.67,
+        "ratings": 6,
+        "titles": [
+          "Ubuntu Kylin"
+        ]
+      },
+      {
+        "id": "ubuntumate",
+        "rank": 154,
+        "hitsPerDay": 105,
+        "rating": 8.2,
+        "ratings": 80,
+        "titles": [
+          "Ubuntu MATE"
+        ]
+      },
+      {
+        "id": "ubuntustudio",
+        "rank": 161,
+        "hitsPerDay": 101,
+        "rating": 8.29,
+        "ratings": 24,
+        "titles": [
+          "Ubuntu Studio"
+        ]
+      },
+      {
+        "id": "ubuntuunity",
+        "rank": 166,
+        "hitsPerDay": 99,
+        "rating": 8.79,
+        "ratings": 19,
+        "titles": [
+          "Ubuntu Unity"
+        ]
+      },
+      {
+        "id": "ultramarine",
+        "rank": 48,
+        "hitsPerDay": 242,
+        "rating": 8.09,
+        "ratings": 55,
+        "titles": [
+          "Ultramarine"
+        ]
+      },
+      {
+        "id": "unraid",
+        "rank": 209,
+        "hitsPerDay": 80,
+        "rating": null,
+        "ratings": null,
+        "titles": [
+          "Unraid Installer"
+        ]
+      },
+      {
+        "id": "vanilla",
+        "rank": 137,
+        "hitsPerDay": 118,
+        "rating": 6.61,
+        "ratings": 38,
+        "titles": [
+          "Vanilla OS"
+        ]
+      },
+      {
+        "id": "ventoy",
+        "rank": 187,
+        "hitsPerDay": 91,
+        "rating": 9.5,
+        "ratings": 2,
+        "titles": [
+          "Ventoy LiveCD"
+        ]
+      },
+      {
+        "id": "void",
+        "rank": 23,
+        "hitsPerDay": 365,
+        "rating": 9.12,
+        "ratings": 305,
+        "titles": [
+          "Void Linux"
+        ]
+      },
+      {
+        "id": "xcpng",
+        "rank": 367,
+        "hitsPerDay": 43,
+        "rating": 6.5,
+        "ratings": 2,
+        "titles": [
+          "XCP-ng"
+        ]
+      },
+      {
+        "id": "xubuntu",
+        "rank": 64,
+        "hitsPerDay": 208,
+        "rating": 7.97,
+        "ratings": 74,
+        "titles": [
+          "Xubuntu"
+        ]
+      },
+      {
+        "id": "zimaos",
+        "rank": 28,
+        "hitsPerDay": 313,
+        "rating": 8.0,
+        "ratings": 6,
+        "titles": [
+          "ZimaOS"
+        ]
+      },
+      {
+        "id": "zorin",
+        "rank": 8,
+        "hitsPerDay": 873,
+        "rating": 8.62,
+        "ratings": 354,
+        "titles": [
+          "Zorin OS"
+        ]
+      }
+    ]
+  },
+  "windowsArchive": [
+    {
+      "name": "en_win_xp_pro_x64_with_sp2_vl_x13-41611.iso",
+      "bytes": 628168704,
+      "sha256": "ace108a116ed33ddbfd6b7e2c5f21bcef9b3ba777ca9a8052730138341a3d67d",
+      "record": "c43bfd9f-6e24-c14f-d7bc-e1ce88704d60",
+      "filePage": "S-HZYayszUA8gU0RyZ-dIBfGAOqEQHtlTHZgw9xduBcp_f4",
+      "folder": "ia:en_win_xp_pro_x64_with_sp2_vl_x13-41611_202604"
+    },
+    {
+      "name": "en_windows_7_enterprise_n_with_sp1_x64_dvd_u_677704.iso",
+      "bytes": 2844872704,
+      "sha256": "6c2add92b1299751f40b1f5594562d6314c2340a9e1d7ef8efae555378b4aaaf",
+      "record": "e5a79f2f-59a2-95fc-43cb-513d9435c8ca",
+      "filePage": "YOvSVU2H-Gl931hjEUDGAPR1TNJuhU40mnbCk-qTLKKCoLE",
+      "folder": "7"
+    },
+    {
+      "name": "en_windows_7_enterprise_n_with_sp1_x86_dvd_u_677703.iso",
+      "bytes": 2149105664,
+      "sha256": "c18a55ea408871caa209fd69bc743945157179508c402902a9857c1c032a81d8",
+      "record": "db1f6782-27e5-90d9-3467-12bbfb53b2d8",
+      "filePage": "8bB9woKsnKS3zURle6YHoY13RafmCNogJj_sPZh53Nox0-M",
+      "folder": "7"
+    },
+    {
+      "name": "en_windows_7_enterprise_with_sp1_x64_dvd_u_677651.iso",
+      "bytes": 3182604288,
+      "sha256": "ee69f3e9b86ff973f632db8e01700c5724ef78420b175d25bae6ead90f6805a7",
+      "record": "137a9ec1-2abc-b325-14b6-e293957c2d9e",
+      "filePage": "GK0qeDYXobNhm1yD5qNydad1NXXdflEKWSt2t5nyhTIo8H0",
+      "folder": "7"
+    },
+    {
+      "name": "en_windows_7_enterprise_with_sp1_x86_dvd_u_677710.iso",
+      "bytes": 2434502656,
+      "sha256": "8bdd46ff8cb8b8de9c4aba02706629c8983c45e87da110e64e13be17c8434dad",
+      "record": "258a89cb-0437-b3d1-0fce-e3d60d2bea9c",
+      "filePage": "ZdrxP4P4H7ahhiJWBTSZQYCQ_u7pfG_v35SWKx1a2ibtevM",
+      "folder": "7"
+    },
+    {
+      "name": "en_windows_7_professional_n_with_sp1_x64_dvd_u_677207.iso",
+      "bytes": 2974552064,
+      "sha256": "7c9573f127e01c877d6d3f22bd3ba4bbfe8dbc421755697b679557c0850bd09b",
+      "record": "6892d1ab-a5d2-6808-c266-0b7e31d0ea9e",
+      "filePage": "YSfgJdbia5nXIZheps2ZtUIKFtOG_RQbvmDJoZsWfKNjRFc",
+      "folder": "ia:en_windows_7_professional_n_with_sp1_x64_dvd_u_677207"
+    },
+    {
+      "name": "en_windows_7_professional_n_with_sp1_x86_dvd_u_677328.iso",
+      "bytes": 2270408704,
+      "sha256": "ed70d0260e4c16da603e5364b4bdab4f681532a8094b15ac4d056610658e9b2e",
+      "record": "8bd021b7-2c02-e1ae-468e-e1f7fce3ad3b",
+      "filePage": "SaTbu99lAkICYbMM5VbSb8ObrWjiQZ7jPlnwSqZRZGGgTvs",
+      "folder": "ia:en_windows_7_professional_n_with_sp1_x86_dvd_u_677328"
+    },
+    {
+      "name": "en_windows_7_professional_with_sp1_x64_dvd_u_676939.iso",
+      "bytes": 3320903680,
+      "sha256": "3dae1a531b90fa72e59b4a86b20216188d398c8c070da4a5c5a44fe08b1b6e55",
+      "record": "11ad6502-c2aa-261c-8c3f-c81477b21dd2",
+      "filePage": "9YwoJ6E9LLPb924azgh-ZbK8fHkcmnoIi0S8QC7UIx7ggfE",
+      "folder": "ia:windows-7-sp1-updated-may-2011-en-msdn-aik"
+    },
+    {
+      "name": "en_windows_7_professional_with_sp1_x86_dvd_u_677056.iso",
+      "bytes": 2564476928,
+      "sha256": "fd4cdf56e0087ac4a76d6858046f3ee50977d47917ca96366322e271ddd4838e",
+      "record": "02b81e82-203f-4773-c6f4-73b073fbc3c2",
+      "filePage": "L67RjMHR1uLgvxqlGPfJFPOd47myRARD5qvSO719uWEbIfM",
+      "folder": "ia:windows-7-sp1-updated-may-2011-en-msdn-aik"
+    },
+    {
+      "name": "en_windows_7_ultimate_n_with_sp1_x64_dvd_u_677543.iso",
+      "bytes": 2974552064,
+      "sha256": "24e6a5719cf8ed3b0afda7c21f989cbf93ed627c1ef99ba3359010fc1132901f",
+      "record": "34e7c096-7a1e-fef3-421b-c94ee73206d0",
+      "filePage": "2xZBN888_MF1HQ5d_ysXfQGKdE00aWj9-bHVE07K_kKhkKI",
+      "folder": "ia:en_windows_7_ultimate_n_with_sp1_x64_dvd_u_677543"
+    },
+    {
+      "name": "en_windows_7_ultimate_n_with_sp1_x86_dvd_u_677597.iso",
+      "bytes": 2270408704,
+      "sha256": "12da8abb86ca0651ecc919bf342d7990b1175ef2eb3a22e3bfbcfa38f770c7a5",
+      "record": "5278a974-1663-6ad2-398d-0f52bce950f1",
+      "filePage": "EzJrpl9x6mqaY3bOwkyvndK84VIBSJrTTUz6NqLuB0EBxvY",
+      "folder": "ia:en_windows_7_ultimate_n_with_sp1_x86_dvd_u_677597"
+    },
+    {
+      "name": "en_windows_7_ultimate_with_sp1_x64_dvd_u_677332.iso",
+      "bytes": 3320903680,
+      "sha256": "36f4fa2416d0982697ab106e3a72d2e120dbcdb6cc54fd3906d06120d0653808",
+      "record": "4b2db170-4965-3890-9419-2cdfc0088384",
+      "filePage": "5Ig8WMXSNH_VSkiGEmDsxfbmSpPP13fxxVNrq7M39mgukVI",
+      "folder": "ia:windows-7-sp1-updated-may-2011-en-msdn-aik"
+    },
+    {
+      "name": "en_windows_7_ultimate_with_sp1_x86_dvd_u_677460.iso",
+      "bytes": 2564476928,
+      "sha256": "e2c009a66d63a742941f5087acae1aa438dcbe87010bddd53884b1af6b22c940",
+      "record": "1fe092db-8d35-70fd-8ca1-c63b76b1d29e",
+      "filePage": "0vLHAC7xw624EE8X4nzlvtmMihGRQ4iXeFgjoUnpqV0ueQo",
+      "folder": "ia:windows-7-sp1-updated-may-2011-en-msdn-aik"
+    },
+    {
+      "name": "en_windows_8.1_enterprise_n_with_update_x64_dvd_6050225.iso",
+      "bytes": 3952986112,
+      "sha256": "dc6e7d289cbcf7661be7493c1f4f72678416868f980e8072949e4d8f1c348388",
+      "record": "056c4361-f9dc-93e6-0619-23675651f54d",
+      "filePage": "tv1pGU6zNxe6lkSVK9YgKTkCB8fxAR59DsqNvi2JibGBYds",
+      "folder": "ia:en_windows_8.1_enterprise_n_with_update_x64_dvd_6050225"
+    },
+    {
+      "name": "en_windows_8.1_enterprise_n_with_update_x86_dvd_6050217.iso",
+      "bytes": 2922674176,
+      "sha256": "23b48b5dfea3ef180d6bf8748cfb98a142ba3006624e39da37db581d6d456bb9",
+      "record": "197071d9-5257-fa68-5e48-8804f32fd7c7",
+      "filePage": "cjpsrWmBdAd3-MHH4-fn3wYUHPWP3ERDd3dtN5yIUed_R18",
+      "folder": "-"
+    },
+    {
+      "name": "en_windows_8.1_enterprise_with_update_x64_dvd_6054382.iso",
+      "bytes": 4139163648,
+      "sha256": "c3c604c03677504e8905090a8ce5bb1dde76b6fd58e10f32e3a25bef21b2abe1",
+      "record": "549a58f2-7813-3e77-df6c-50609bc6dd7c",
+      "filePage": "DwC5-3j3oJqrTCzBEZa1kbyR6XngbZXvQwF7Fy_rHpcFSzY",
+      "folder": "8.1"
+    },
+    {
+      "name": "en_windows_8.1_enterprise_with_update_x86_dvd_6050710.iso",
+      "bytes": 3059595264,
+      "sha256": "9a2039c7828868115ea640c8190aedfd34127caf33b49c5581ba554537dc3d04",
+      "record": "8e7ff54e-3391-598f-dbf5-4f54d235fcd8",
+      "filePage": "KO_kmecKJek0S_mUJ9xCwkmtnz8I_q4DX3Asq04NSE2lVYE",
+      "folder": "ia:en_windows_8.1_enterprise_with_update_x86_dvd_6050710_202110"
+    },
+    {
+      "name": "en_windows_8.1_n_with_update_x64_dvd_6051677.iso",
+      "bytes": 4075866112,
+      "sha256": "bcfaafa3a370bea1c3a9991784d1d2534b42f09aae55ae7caa59fbb0168324a1",
+      "record": "438ccc67-51bd-8307-8ae7-639ee2f94148",
+      "filePage": "eB__zAz9pPH1bAGG5-rvYx8OUOBBlwECHvFDRk1G0nE-oRA",
+      "folder": "-"
+    },
+    {
+      "name": "en_windows_8.1_n_with_update_x86_dvd_6051704.iso",
+      "bytes": 3023249408,
+      "sha256": "c4a4ba7fbc1928af7a4c462ce40ffb481697ea37bd3c85c627600fe79b3ec902",
+      "record": "427c0a3d-a31c-06e0-b86f-741b93455e35",
+      "filePage": "5e1zf-LCYoWpRy9J2s6H5hV8EtGcxNODSWyxd6vU5_2zwIg",
+      "folder": "-"
+    },
+    {
+      "name": "en_windows_8.1_with_update_x64_dvd_6051480.iso",
+      "bytes": 4320526336,
+      "sha256": "d8333cf427eb3318ff6ab755eb1dd9d433f0e2ae43745312c1cd23e83ca1ce51",
+      "record": "feeb8cae-fb0b-42b9-6f69-50c71f0e5415",
+      "filePage": "fa-BIrraAVrxxcZtzYqep1HCDhcgGMY3tJE6ZzWneMv8wrg",
+      "folder": "8.1"
+    },
+    {
+      "name": "en_windows_8.1_with_update_x86_dvd_6051550.iso",
+      "bytes": 3209969664,
+      "sha256": "a569191631a41a260cd180b0d6b926cd2064235f0ac0e3e4ccc387f440e0827a",
+      "record": "6f04e6d8-6be2-8b09-8b6e-7f64225c794d",
+      "filePage": "9_pLmNneVr2jsBrOrFQfvs8HzRLzGzTfZ7fTeoKyC0d2NAE",
+      "folder": "8.1"
+    },
+    {
+      "name": "en_windows_8_enterprise_n_x64_dvd_918052.iso",
+      "bytes": 3375536128,
+      "sha256": "958709a5a10b9ba48e903b701f7770c5e4615d445569c97e188147462d4b6d02",
+      "record": "476f086c-11e1-fd2c-48c2-a1d1adfaa946",
+      "filePage": "mtD8B64EMI1Vau-r9r5GRHwtNAc8z4Kca38cVIX87elTlc0",
+      "folder": "ia:en_windows_8_enterprise_n_x64_dvd_918052"
+    },
+    {
+      "name": "en_windows_8_enterprise_n_x86_dvd_918707.iso",
+      "bytes": 2477148160,
+      "sha256": "73bab37ccec93ae8f49dcbd90595a13ede4e71a1428d3fa1b45ba3b9f81464a9",
+      "record": "f974055c-b60d-a03d-9543-c35befb375d4",
+      "filePage": "yb2nYGUIjuoOXmmQLKlWQ3TP19Hm3TmRghm5qQClCQXQf7k",
+      "folder": "ia:en_windows_8_enterprise_n_x86_dvd_918707"
+    },
+    {
+      "name": "en_windows_8_enterprise_x64_dvd_917522.iso",
+      "bytes": 3490912256,
+      "sha256": "3ada8dad68d432143890b3e7e9e3ca84669cd805d566290226744a2a8fe161bd",
+      "record": "831ba590-0b02-d77f-8295-396c599ee7a0",
+      "filePage": "DFC_GpaL6CKjm3_HiQvZNNQIVCapklWYA6AzyyJyKeC_3So",
+      "folder": "ia:en_windows_8_enterprise_x64_dvd_917522_202606"
+    },
+    {
+      "name": "en_windows_8_enterprise_x86_dvd_917587.iso",
+      "bytes": 2551154688,
+      "sha256": "fd4058057892c819d00ad2633be5fe51d4eb7c6d352565ecf176bd8e32185c34",
+      "record": "3cf9b99a-40a6-0bf3-0b69-d9a7b7ba0bd8",
+      "filePage": "Lc8SBuHYGSeQacftXU-2WE51B2GKSdx3TVYtOsZvetQohQ8",
+      "folder": "ia:en_windows_8_enterprise_x86_dvd_917587_202405"
+    },
+    {
+      "name": "en_windows_8_n_x64_dvd_916091.iso",
+      "bytes": 3408283648,
+      "sha256": "0a72516e737d102d7e1e235345599dead42e17254866eea77247dd447c3bff73",
+      "record": "3d24d33a-4f62-2d27-2fe8-354112c41318",
+      "filePage": "q1bQIlu481hwAbvSA4_T1y-bxDKDGpn0E8zmJ-xPwNjUO7M",
+      "folder": "ia:en_windows_8_n_x64_dvd_916091"
+    },
+    {
+      "name": "en_windows_8_n_x86_dvd_916097.iso",
+      "bytes": 2503321600,
+      "sha256": "5a26ee049ddc4c4f01a93ac0091056495a6d227d2804f61adc39b26749e071da",
+      "record": "644d51f1-2c33-0c9e-4f73-286281315893",
+      "filePage": "wSiFUn7k40EPmEVlIphlMmpwNzAdnOWIzVnb93pkD9iv9Ks",
+      "folder": "ia:en_windows_8_n_x86_dvd_916097"
+    },
+    {
+      "name": "en_windows_8_x64_dvd_915440.iso",
+      "bytes": 3581853696,
+      "sha256": "f475d6dfd7f234f6bccee4a0e5feee3ad9b166edfa53190564b31ac00aaeafa9",
+      "record": "f9e66842-a952-a6ea-7dfb-51c3d9d470cd",
+      "filePage": "XgUo0DnERFhA9WdtKH-YdiAW_nWnu79ifqEEJx7x3Rad0_g",
+      "folder": "8.0"
+    },
+    {
+      "name": "en_windows_8_x86_dvd_915417.iso",
+      "bytes": 2632460288,
+      "sha256": "a9479e22af86289c3977eb80cc91acd08a40a2f33caeb3453ac2317e6bb1e5dd",
+      "record": "d2b3cdb2-f1e2-ed82-1015-773e7332c27d",
+      "filePage": "4CMdwZqrSC7nhD1Mh15umv6bmBxJttY7VKXmcUP4aq0LnPY",
+      "folder": "8.0"
+    },
+    {
+      "name": "en_windows_vista_enterprise_sp2_x64_dvd_342332.iso",
+      "bytes": 3205953536,
+      "sha256": "0a0cd511b3eac95c6f081419c9c65b12317b9d6a8d9707f89d646c910e788016",
+      "record": "63afc47d-114a-d0d7-42d8-4465d70c693a",
+      "filePage": "y-rOMhqO14ysULizePPhpoJqJBmJ49SnhZD5DqMVDaZxqOM",
+      "folder": "ia:en_windows_vista_enterprise_sp2_x64_dvd_342332_202606"
+    },
+    {
+      "name": "en_windows_vista_enterprise_sp2_x86_dvd_342329.iso",
+      "bytes": 2420981760,
+      "sha256": "54e2720004041e7db988a391543ea5228b0affc28efcf9303d2d0ff9402067f5",
+      "record": "784b062c-c6ab-e6e9-41cf-14ac2a41c691",
+      "filePage": "nO9S5ln4SQIGWc7nF79sPKWWiOI3KnRePVOI9AMLs3GFxbw",
+      "folder": "ia:en_windows_vista_enterprise_sp2_x86_dvd_342329_202007"
+    },
+    {
+      "name": "en_windows_vista_n_sp2_x64_dvd_342268.iso",
+      "bytes": 3078520832,
+      "sha256": "c5526ee9d302c342424aafa948309a21ca7341b404877c4c0abc84fb99a03064",
+      "record": "25426d77-dd91-5881-3ec7-40dac4ab33ef",
+      "filePage": "GU5uv2x2S0JeCI1D7cQ3m_ormg_S-eJOSFudekoqS3ZckoA",
+      "folder": "-"
+    },
+    {
+      "name": "en_windows_vista_sp2_x64_dvd_342267.iso",
+      "bytes": 3861460992,
+      "sha256": "edf9f947c5791469fd7d2d40a5dcce663efa754f91847aa1d28ed7f585675b78",
+      "record": "ab64a30c-0d8b-8428-c045-ae8d0181be37",
+      "filePage": "GDZXwl0EFppv6eODL3NtP19jGEOHR3jqOaO6OqR9ysYVfL8",
+      "folder": "vista"
+    },
+    {
+      "name": "en_windows_vista_with_sp2_x86_dvd_342266.iso",
+      "bytes": 3243413504,
+      "sha256": "9c36fed4255bd05a8506b2da88f9aad73643395e155e609398aacd2b5276289c",
+      "record": "11dcd689-44e1-25a1-81b3-d4f3a1279d3a",
+      "filePage": "NzUa8FphdDEcFLAXwO4WtH60v6fc5QecLG3IBmzGBpwPbWg",
+      "folder": "vista"
+    },
+    {
+      "name": "en_windows_xp_professional_with_service_pack_3_x86_cd_vl_x14-73974.iso",
+      "bytes": 617754624,
+      "sha256": "fd8c8d42c1581e8767217fe800bfc0d5649c0ad20d754c927d6c763e446d1927",
+      "record": "8f661af3-cb1a-35f8-fde8-e9af0140f896",
+      "filePage": "Z_oyj9rd1dEOQsNq513DswyZE3ZU-19uVOAwuBbSCutawuI",
+      "folder": "xp/professional"
+    }
+  ],
+  "rules": [],
+  "extensions": {}
+}

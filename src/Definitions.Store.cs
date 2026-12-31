@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
@@ -6,9 +8,11 @@ namespace DiscShelf;
 
 internal sealed record DefinitionSource(string Url, byte[] File, string Fingerprint, string Digest, DefinitionSet Set)
 {
+    internal string? ETag { get; init; }
     internal bool Online => Url.Length != 0;
     internal int Added => Set.Replacements.Values.Count(p=>p.Definition!.Original == null);
-    internal string Summary => $"Revision {Set.Revision}   ·   {Added} added   ·   {Set.Replacements.Count-Added} updated";
+    internal string Summary => Set.Full ? Set.Summary :
+        $"Revision {Set.Revision}   ·   {Added} added   ·   {Set.Replacements.Count-Added} updated";
 }
 
 // The cache contains the exact reviewed file, including the signature for a
@@ -16,7 +20,7 @@ internal sealed record DefinitionSource(string Url, byte[] File, string Fingerpr
 internal sealed class DefinitionStore(string path, HttpClient? client = null)
 {
     const int Limit = 1_048_576;
-    sealed record Cache(string Url, byte[] File);
+    sealed record Cache(string Url, byte[] File, string? ETag = null);
     sealed record Envelope(string PublicKey, string Signature, JsonElement Catalog);
     static readonly HttpClient Remote = new(new HttpClientHandler { UseCookies=false, AllowAutoRedirect=false })
         { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize=Limit };
@@ -84,7 +88,7 @@ internal sealed class DefinitionStore(string path, HttpClient? client = null)
         if (!System.IO.File.Exists(path)) return null;
         var cache=JsonSerializer.Deserialize<Cache>(ReadSmallFile(path,2*Limit),DefinitionSet.Options);
         if (cache?.File == null || cache.Url==null) throw new InvalidDataException("The catalog cache is invalid.");
-        return Read(cache.File,cache.Url);
+        return Read(cache.File,cache.Url) with { ETag=cache.ETag };
     }
 
     internal void Save(DefinitionSource? source)
@@ -96,7 +100,7 @@ internal sealed class DefinitionStore(string path, HttpClient? client = null)
         {
             using (var stream=new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                JsonSerializer.Serialize(stream,new Cache(source.Url,source.File),DefinitionSet.Options);
+                JsonSerializer.Serialize(stream,new Cache(source.Url,source.File,source.ETag),DefinitionSet.Options);
                 stream.Flush(true);
             }
             System.IO.File.Move(temp,path,true);
@@ -111,11 +115,17 @@ internal sealed class DefinitionStore(string path, HttpClient? client = null)
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
         using var request=new HttpRequestMessage(HttpMethod.Get,url);
         request.Headers.UserAgent.ParseAdd("DiscShelf/"+Web.AppVersion);
+        if (previous?.Url==url && previous.ETag is { Length:<=512 } value &&
+            EntityTagHeaderValue.TryParse(value,out var tag) && tag.Tag!="*")
+            request.Headers.IfNoneMatch.Add(tag);
         using var reply=await (client??Remote).SendAsync(request,HttpCompletionOption.ResponseHeadersRead,deadline.Token).ConfigureAwait(false);
+        if (reply.StatusCode==HttpStatusCode.NotModified && request.Headers.IfNoneMatch.Count!=0)
+            return previous!;
         reply.EnsureSuccessStatusCode();
         if (reply.Content.Headers.ContentLength > Limit) throw new InvalidDataException("The online catalog exceeds 1 MiB.");
         await reply.Content.LoadIntoBufferAsync(Limit,deadline.Token).ConfigureAwait(false);
         var bytes=await reply.Content.ReadAsByteArrayAsync(deadline.Token).ConfigureAwait(false);
-        return Read(bytes,url,previous);
+        var source=Read(bytes,url,previous);
+        return source with { ETag=reply.Headers.ETag?.ToString() is { Length:<=512 } etag ? etag : null };
     }
 }

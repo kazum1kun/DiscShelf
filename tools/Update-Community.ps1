@@ -1,16 +1,21 @@
-#Requires -Version 7.0
-# Release maintenance only. The desktop app reads the embedded snapshot offline.
+#Requires -Version 7.5
+# Update the community section of a working catalog before signing a new revision.
 param(
+    [string] $CatalogFile = (Join-Path $PSScriptRoot '../catalog/catalog.json'),
     [string] $FromFolder,
     [datetime] $Captured = [datetime]::UtcNow
 )
 $ErrorActionPreference = 'Stop'
-$target = Join-Path $PSScriptRoot '../src/Community.tsv'
+$target = (Resolve-Path -LiteralPath $CatalogFile).Path
+$catalog = Get-Content -Raw -LiteralPath $target | ConvertFrom-Json -AsHashtable -DateKind String
+if ($catalog.schema -ne 2 -or !$catalog.community.projects.Count) {
+    throw 'Select an unsigned full catalog with community data.'
+}
 if ($FromFolder) {
     $popularity = Get-Content -LiteralPath (Join-Path $FromFolder 'popularity.html') -Raw
     $reviews = Get-Content -LiteralPath (Join-Path $FromFolder 'ratings.html') -Raw
 } else {
-    $options = @{ UserAgent = 'DiscShelf/1.11 (catalog maintenance)'; TimeoutSec = 35 }
+    $options = @{ UserAgent = 'DiscShelf/1.13 (catalog maintenance)'; TimeoutSec = 35 }
     $popularity = (Invoke-WebRequest @options -Uri 'https://distrowatch.com/dwres.php?resource=popularity').Content
     Start-Sleep -Seconds 16
     $reviews = (Invoke-WebRequest @options -Uri 'https://distrowatch.com/dwres.php?resource=ranking&sort=votes').Content
@@ -35,18 +40,20 @@ if ($hits.Count -lt 100 -or $votes.Count -lt 100 -or
     throw 'Incomplete DistroWatch tables. Check the source format before updating.'
 }
 
-$tab = [char]9
-$old = Get-Content -LiteralPath $target
-$date = $Captured.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
-$outputLines = @("# DistroWatch$tab$date", $old[1])
-foreach ($line in $old | Select-Object -Skip 2) {
-    $fields = $line.Split($tab)
-    $id = $fields[0]
+$culture = [cultureinfo]::InvariantCulture
+$date = $Captured.ToString('yyyy-MM-dd', $culture)
+$catalog.community.date = $date
+foreach ($project in $catalog.community.projects) {
+    $id = $project.id
     $h = $hits[$id]
     $v = $votes[$id]
-    if ($fields.Count -ne 6 -or !$fields[5] -or (!$h -and !$v)) { throw "Review mapping for $id" }
+    if (!$project.titles.Count -or (!$h -and !$v)) { throw "Review mapping for $id" }
     if (!$h -or !$v) { Write-Output "Partial coverage for $id" }
-    $outputLines += ($id, $h.Rank, $h.Daily, $v.Average, $v.Total, $fields[5]) -join $tab
+    $project.rank = if ($h) { [int]$h.Rank }
+    $project.hitsPerDay = if ($h) { [int]$h.Daily }
+    $project.rating = if ($v) { [decimal]::Parse($v.Average, $culture) }
+    $project.ratings = if ($v) { [int]$v.Total }
 }
-Set-Content -LiteralPath $target -Value (($outputLines -join "`n") + "`n") -Encoding utf8NoBOM -NoNewline
-Write-Output "Updated $($outputLines.Length - 2) project records for $date."
+$json = ($catalog | ConvertTo-Json -Depth 24).Replace("`r`n","`n") + "`n"
+Set-Content -LiteralPath $target -Value $json -Encoding utf8NoBOM -NoNewline
+Write-Output "Updated $($catalog.community.projects.Count) project records for $date. Review the file and increase revision before signing."

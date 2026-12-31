@@ -6,14 +6,13 @@ namespace DiscShelf;
 // checksum lookups and comparisons still use the original filenames and data.
 internal static class IsoNames
 {
-    static readonly Product[] BuiltIn = Catalog.BuiltIn.Where(p => p.FixedIso).ToArray();
     static readonly Regex Suffix = new(
         @"-(?<source>file-|saved-)?(?<day>[0-9]{4}-[0-9]{2}-[0-9]{2})(?:_(?<time>[0-9]{6}(?:[0-9]{2})?)Z|-(?<hash>[0-9a-f]{10}))\.iso\z",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     internal static Product? FixedProduct(string name) =>
         name.EndsWith(".iso", StringComparison.OrdinalIgnoreCase)
-            ? (Catalog.Active?.Fixed ?? BuiltIn).FirstOrDefault(p => p.Matcher.IsMatch(name)) : null;
+            ? Catalog.Current.Fixed.FirstOrDefault(p => p.Matcher.IsMatch(name)) : null;
 
     static (string original, string? date) Parse(string name)
     {

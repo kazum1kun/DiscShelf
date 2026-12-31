@@ -19,7 +19,6 @@
     <Page Include="../src/ImportMatch.xaml" Link="ImportMatch.xaml"/>
     <Resource Include="../src/DiscShelf.ico" Link="DiscShelf.ico"/>
     <EmbeddedResource Include="../src/Icons.json" LogicalName="DiscShelf.Icons.json"/>
-    <EmbeddedResource Include="../src/WindowsArchive.tsv" LogicalName="DiscShelf.WindowsArchive.tsv"/>
     <EmbeddedResource Include="../src/Logos/*.png" LogicalName="DiscShelf.Logos.%(Filename)%(Extension)"/>
   </ItemGroup>
 </Project>

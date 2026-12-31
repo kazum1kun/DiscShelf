@@ -1,4 +1,4 @@
-# DiscShelf 1.12.0
+# DiscShelf 1.13.0
 
 DiscShelf manages ISO, VHD, VHDX and IMG files on a Windows PC, plus the original SteamOS, FydeOS and Unraid disk archives. Run `DiscShelf.exe` from the PC with the iodd connected. The single-file build uses the x64 .NET 10 Desktop Runtime. It has no installer, background service or scheduled task.
 
@@ -19,9 +19,11 @@ DiscShelf opens in **Explore**. While you browse, the app checks supported image
 
 ### Update the distro catalog
 
+Every release contains the [complete JSON catalog](catalog/catalog.json) in the executable. It covers 285 image definitions, including all 271 Explore editions, the 12 Windows families, Macrium Rescue and the Unraid installer ISO. The file also includes Explore descriptions, source links, dated PikaOS fallback builds, DistroWatch data and 35 archived Windows references.
+
 Select the gear next to **Explore** or choose **About → Distro catalog**. Choose **Import JSON…** and try [the sample catalog](catalog/example.json). It adds OpenBSD, adds Debian Edu to the Debian card and supplies a new lookup for Debian netinst. Review the affected editions and publisher sites before applying. Changes also reach local imports, existing image matches and update checks.
 
-For automatic updates, paste a public GitHub file link or a direct HTTPS URL for a **signed** catalog. Verify the signing key fingerprint on first connection. DiscShelf checks at startup, caches the last accepted revision and waits for transfers and dialogs to finish. **Check now** lets you review a refresh. An invalid response leaves the previous catalog in use. No remote catalog is configured by default.
+To check for catalog updates, paste a public GitHub file link or a direct HTTPS URL for a **signed** catalog. Verify the signing key fingerprint on first connection. DiscShelf checks at startup or when you choose **Check now**. A newer revision waits until the app is idle, then asks you to **Update catalog** or choose **Later**. You can expand the prompt to review changes before accepting. Only approved revisions are saved. If the server is unavailable, the last approved copy stays active. If that copy cannot load, DiscShelf uses its built-in catalog. No remote catalog is configured by default.
 
 [Write, test and publish definitions](catalog/README.md) for ISO listings, version folders, per-file checksums and GitHub release assets. The app accepts data only. New conversion formats and specialized publisher workflows can still require an app update.
 
@@ -148,7 +150,7 @@ Windows updates always verify size and SHA-256 before writing to the library, in
 
 - **XP, Vista, 7, 8 and 8.1** use an offline index of 35 English ISOs with direct links for 31. The index distinguishes service packs, Windows 7 SP1 updated media, Windows 8.1 Update, N editions, and the listed XP volume media. Other editions may require local replacement. The archive status says nothing about current security support.
 - **Windows 10 and 11** follow matching Consumer or Business media. LTSC stays on its installed year and keeps IoT separate. Server stays on its current generation. 26H1 media is checked separately. An unknown month or conflicting media ID needs review. The Microsoft feature version is a fallback when exact catalog information is unavailable.
-- **Release data** comes from the [Massgrave installation media catalog](https://massgrave.dev/genuine-installation-media). DiscShelf looks up the public catalog filename in [files.rg-adguard.net](https://files.rg-adguard.net/search) and requires a unique record with matching filename, byte count and SHA-256. It sends no drive paths or custom filenames. The [archive data](src/WindowsArchive.tsv) was collected on December 30, 2026 and cross-checked against the [MVS dump](https://awuctl.github.io/mvs/). Columns identify the ISO, size, SHA-256, reference record, file page and optional direct mirror directory.
+- **Release data** comes from the [Massgrave installation media catalog](https://massgrave.dev/genuine-installation-media). DiscShelf looks up the public catalog filename in [files.rg-adguard.net](https://files.rg-adguard.net/search) and requires a unique record with matching filename, byte count and SHA-256. It sends no drive paths or custom filenames. The [archive data](catalog/catalog.json) under `windowsArchive` was collected on December 30, 2026 and cross-checked against the [MVS dump](https://awuctl.github.io/mvs/). Fields identify the ISO, size, SHA-256, reference record, file page and optional direct mirror directory.
 - **Direct downloads** include [Internet Archive](https://archive.org/) and the [Bob Pony archive](https://dl.bobpony.com/windows/). For English (US) x64 Windows 11 Consumer and Windows Server, DiscShelf looks up each monthly build. It also checks selected Windows 10 22H2 releases. DiscShelf compares the original ISO's filename, size and SHA-1 in the [archive metadata](https://archive.org/developers/md-read.html) with the independent index. The full download must pass the SHA-256 check. An `ia:` prefix in the offline index identifies an Internet Archive item.
 - **Alternative sources** include [NTriver](https://ntriver.org/drive) and the catalog’s file hosts. Save the ISO or paste a direct HTTPS file link. The hosts and file index are third parties. Matching the index checks file integrity but cannot establish Microsoft provenance. The Microsoft page remains available in image details. DiscShelf includes no Windows image, license key or activation tools.
 
@@ -225,7 +227,7 @@ Unrecognized Windows editions, custom rescue images and some utilities use local
 
 ## Refresh the Explore statistics
 
-For a new release, run `pwsh ./tools/Update-Community.ps1` from the repository root. It reads the two public DistroWatch tables with a delay between requests. To reuse local copies, add `-FromFolder <directory> -Captured yyyy-MM-dd` and supply `popularity.html` and `ratings.html`. Review the changes to [Community.tsv](src/Community.tsv) and run the tests. The last column lists matching Explore titles separated by `|`. The first title represents that project in Popular.
+For a new release, run `pwsh ./tools/Update-Community.ps1` from the repository root. It reads the two public DistroWatch tables with a delay between requests. To reuse local copies, add `-FromFolder <directory> -Captured yyyy-MM-dd` and supply `popularity.html` and `ratings.html`. Review the `community` changes in [catalog.json](catalog/catalog.json) and run the tests. The first Explore title for each record represents that project in Popular. Use `-CatalogFile` to refresh another full catalog.
 
 ## Rebuilding
 
@@ -256,7 +258,7 @@ dotnet run --project .\tests\Checks.csproj -c Release -- --windows-live
 dotnet run --project .\tests\Checks.csproj -c Release -- --windows-direct-live
 ```
 
-Product patterns live in `src/Catalog.cs` and `src/AdditionalImages.cs`. The cards, families and preferred editions are in `src/ExploreCatalog.cs`. Each card groups the products sharing its title. Release checks live in `src/Feeds.cs` and file operations in `src/Library*.cs`. The Windows catalog and reference lookup live in `src/WindowsMedia.cs`, with archive matching in `src/WindowsMirror.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
+[catalog/catalog.json](catalog/catalog.json) supplies the complete built-in definitions. `src/Definitions.Full.cs` validates full snapshots, and `src/Definitions.cs` handles additions and overrides in both formats. `src/Catalog.cs` and `src/ExploreCatalog.cs` expose the active catalog to the library and Explore. Release checks live in `src/Feeds.cs` and file operations in `src/Library*.cs`. Windows parsing and reference lookup live in `src/WindowsMedia.cs`, with archive matching in `src/WindowsMirror.cs`. The MemTest86 reader and converter are in `src/MemTestPackage.cs` and `src/FixedVhd.cs`.
 
 ## Artwork
 

@@ -9,12 +9,11 @@
   <ItemGroup>
     <PackageReference Include="SharpZipLib" Version="1.4.2" />
     <EmbeddedResource Include="../SharpZipLib-LICENSE.txt" LogicalName="DiscShelf.SharpZipLib-LICENSE.txt" />
-    <Compile Include="../src/AdditionalImages.cs;../src/PublisherDownloads.cs;../src/DiskImage.cs;../src/InstallerUpdates.cs" />
+    <Compile Include="../src/PublisherDownloads.cs;../src/DiskImage.cs;../src/InstallerUpdates.cs" />
     <Compile Include="../src/IsoNames.cs;../src/Community.cs" />
     <Compile Include="../src/Definitions*.cs" />
     <EmbeddedResource Include="../catalog/example.json" LogicalName="DiscShelf.Example.json" />
     <EmbeddedResource Include="ExploreSamples.tsv" LogicalName="DiscShelf.ExploreSamples.tsv" />
     <Compile Include="../src/Catalog.cs;../src/ExploreCatalog.cs;../src/Feeds.cs;../src/Library*.cs;../src/MemTestPackage.cs;../src/FixedVhd.cs;../src/WindowsMedia.cs;../src/WindowsMirror.cs" />
-    <EmbeddedResource Include="../src/WindowsArchive.tsv" LogicalName="DiscShelf.WindowsArchive.tsv"/>
   </ItemGroup>
 </Project>

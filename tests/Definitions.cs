@@ -1,6 +1,7 @@
 using DiscShelf;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Security.Cryptography;
 
 partial class Tests
@@ -17,6 +18,101 @@ partial class Tests
                 Console.WriteLine($"{p.Id}\t{p.Title}\t{p.Edition}\t{(p.CompareContent?"Stable":"Versioned")}\t{samples[p.Id]}");
     }
 
+    sealed class CatalogServer(byte[] body) : HttpMessageHandler
+    {
+        public int Downloads;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
+        {
+            const string etag = "\"catalog-one\"";
+            if (request.Headers.IfNoneMatch.SingleOrDefault()?.Tag==etag)
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotModified));
+            Downloads++;
+            var reply=new HttpResponseMessage { Content=new ByteArrayContent(body) };
+            reply.Headers.ETag=new(etag);
+            return Task.FromResult(reply);
+        }
+    }
+
+    static async Task TestFullCatalog(string example)
+    {
+        var bundled=FullCatalog.Bundled.Set;
+        var json=FullCatalog.EmbeddedJson();
+        var copy=DefinitionSet.Parse(json);
+        Assert(copy.Full && copy.Revision==bundled.Revision && copy.Known.Length==285 &&
+            copy.Known.SequenceEqual(Catalog.BuiltIn) && copy.Index.Entries.Length==109 &&
+            copy.Index.Products.Count==271 && copy.Known.Count(p=>p.Icon=="windows")==12 &&
+            !copy.ChangedFrom(bundled).Any() && !copy.ProjectChanges(bundled).Any(),
+            "The embedded file reimports with all 285 image definitions, 109 projects and 271 Explore editions");
+        var doc=JsonNode.Parse(json)!;
+        doc["revision"]=bundled.Revision+1;
+        doc["sources"]!["debian"]!["manifest"]="https://mirror.example.org/new/SHA256";
+        doc["projects"]![0]!["summary"]="Updated desktop.";
+        doc["projects"]![0]!["editions"]=new JsonArray("ub-mini","ubuntu");
+        doc["community"]!["projects"]![0]!["rating"]=8.91m;
+        var pika=doc["editions"]!.AsArray().Single(node=>node!["id"]!.GetValue<string>()=="pika-minimal")!;
+        pika["fallback"]!["date"]="2026-12-31";
+        doc["extensions"]!["org.example.release"]=new JsonObject { ["note"]="Optional data" };
+        var additions=JsonNode.Parse(example)!["editions"]!.AsArray();
+        additions.RemoveAt(2);
+        doc["rules"]=additions.DeepClone();
+        var set=DefinitionSet.Parse(doc.ToJsonString());
+        Catalog.Active=set;
+        try
+        {
+            var card=ExploreCatalog.Entries.First();
+            Assert(card.Summary=="Updated desktop." && card.Editions[0].Id=="ub-mini" &&
+                Catalog.Identify("install79.iso").Title=="OpenBSD" && ExploreCatalog.IsoEdition("debian-edu")!=null &&
+                ExploreCatalog.ImageEdition("mem-vhd")?.Format=="vhd" && ExploreCatalog.ImageEdition("unraid")!.Archive &&
+                Catalog.Identify("Win11_25H2_English_x64.iso").Id=="w11" &&
+                set.ChangedFrom(bundled).Select(p=>p.Id).ToHashSet().SetEquals(["debian","openbsd-amd64","debian-edu","pika-minimal"]),
+                "A full revision changes Explore metadata, adds ordinary projects and retains special image handlers");
+            Assert(Community.For("aerynOS").Rating==8.91m && set.ProjectChanges(bundled).Contains("aerynOS") &&
+                ExploreCatalog.IsoEdition("pika-minimal")!.Fallback?.Date==new DateOnly(2026,12,31),
+                "Apply updated ratings and dated fallback metadata to the selected catalog only");
+            string sha=new('1',64);
+            var feeds=new Feeds(CancellationToken.None,(url,_)=>Task.FromResult(url switch
+            {
+                "https://mirror.example.org/new/SHA256"=>sha+"  debian-14.1-amd64-netinst.iso",
+                _=>throw new Exception("Unexpected source "+url)
+            }));
+            var release=await feeds.Discover(ExploreCatalog.IsoEdition("debian")!);
+            Assert(release.Url=="https://mirror.example.org/new/debian-14.1-amd64-netinst.iso" && release.Hash==sha &&
+                Catalog.Identify("debian-12.0-amd64-netinst.iso")==ExploreCatalog.IsoEdition("debian"),
+                "A moved checksum manifest controls download discovery and retains existing image recognition");
+        }
+        finally { Catalog.Active=null; }
+        Assert(Catalog.Current==bundled && ExploreCatalog.Entries[0].Editions[0].Id=="ubuntu" &&
+            Catalog.Identify("install79.iso").Id=="other" && Catalog.BuiltInEdition("debian").Sources["manifest"].Contains("debian.org"),
+            "Switching back restores the original order, definitions and publisher URLs");
+        void Reject(Action<JsonNode> edit)
+        {
+            var bad=JsonNode.Parse(json)!;
+            edit(bad);
+            try { DefinitionSet.Parse(bad.ToJsonString()); throw new Exception("Unsafe full catalog was accepted."); }
+            catch(Exception e) when(e is InvalidDataException or JsonException) { }
+        }
+        Reject(n=>n["revision"]=0);
+        Reject(n=>n["schema"]=42);
+        Reject(n=>n["editions"]![0]!["pattern"]="(?<v>.*)");
+        Reject(n=>n["editions"]![1]!["feed"]="mem");
+        Reject(n=>n["editions"]![1]!["format"]="vhd");
+        Reject(n=>n["editions"]!.AsArray().RemoveAt(0));
+        Reject(n=>n["projects"]![0]!["editions"]![0]="w11");
+        Reject(n=>n["projects"]![0]!["editions"]![0]="ub-mini");
+        Reject(n=>n["projects"]!.AsArray().RemoveAt(0));
+        Reject(n=>n["sources"]!["debian"]!["manifest"]="http://localhost/sums");
+        Reject(n=>n["sources"]!["debian"]!["customScript"]="https://example.org/");
+        Reject(n=>n["sources"]!["w11"]!["index"]="https://example.org/windows");
+        Reject(n=>n["windowsArchive"]![0]!["sha256"]=new string('0',64));
+        Reject(n=>n["community"]!["projects"]![0]!["rating"]=11);
+        Reject(n=>n["community"]!["projects"]![0]!["titles"]![0]="Unknown Project");
+        Reject(n=>n["editions"]!.AsArray().First(e=>e!["fallback"]!=null)!["fallback"]!["name"]="../fake.iso");
+        Reject(n=>n["sources"]!["zima"]!["gitHub"]="../test");
+        Reject(n=>n["sources"]!.AsObject().Remove("debian"));
+        Reject(n=>n["rules"]=new JsonArray(new JsonObject { ["id"]="mem",["file"]="memtest.iso" }));
+        Assert(Catalog.Current==bundled,"Reject incomplete or unsafe full catalogs before activating any part");
+    }
+
     static async Task TestCatalogTrust(DefinitionStore store,string path,string json)
     {
         using var key=ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -29,6 +125,22 @@ partial class Tests
         }
         const string address="https://github.com/example/defs/blob/main/catalog.json";
         const string raw="https://raw.githubusercontent.com/example/defs/main/catalog.json";
+        var fullBytes=Signed(FullCatalog.EmbeddedJson().Trim(),key);
+        var server=new CatalogServer(fullBytes);
+        using (var conditional=new HttpClient(server))
+        {
+            var online=new DefinitionStore(path,conditional);
+            var signed=await online.Fetch(address,null,CancellationToken.None);
+            store.Save(signed);
+            var offline=store.Load()!;
+            var same=await online.Fetch(address,offline,CancellationToken.None);
+            Assert(signed.Set.Full && signed.Digest==offline.Digest && same==offline && server.Downloads==1,
+                "Recheck signed full metadata with a cached ETag and reuse the approved copy on HTTP 304");
+            await online.Fetch("https://example.org/other.json",offline,CancellationToken.None);
+            Assert(server.Downloads==2,"Keep cached server identifiers scoped to the connected catalog");
+            await Fails(()=>Task.FromResult(DefinitionStore.Read(Encoding.UTF8.GetBytes(FullCatalog.EmbeddedJson()),raw)),
+                "Reject unsigned full catalogs online");
+        }
         var bytes=Signed(json.Trim(),key);
         var fake=new Stub(bytes);
         using var http=new HttpClient(fake);
@@ -125,7 +237,7 @@ partial class Tests
         if (!live) return;
         using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));
         var feeds=new Feeds(timeout.Token);
-        foreach(var p in source.Set.Replacements.Values)
+        foreach(var p in source.Set.ChangedFrom(FullCatalog.Bundled.Set).Where(ExploreCatalog.Supports))
         {
             var release=await feeds.Discover(p);
             Console.WriteLine($"{p.Id}   {release.Name}   {release.Algorithm}   {new Uri(release.Url).Host}");
@@ -137,6 +249,7 @@ partial class Tests
         using var stream=typeof(Tests).Assembly.GetManifestResourceStream("DiscShelf.Example.json");
         using var reader=new StreamReader(stream!);
         var json=reader.ReadToEnd();
+        await TestFullCatalog(json);
         byte[] Bytes(string s)=>Encoding.UTF8.GetBytes(s);
         var source=DefinitionStore.Read(Bytes(json));
         var path=Path.Combine(root,"custom-catalog.json");

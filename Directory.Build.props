@@ -1,11 +1,11 @@
 <Project>
   <PropertyGroup>
-    <Version>1.12.0</Version>
+    <Version>1.13.0</Version>
     <Authors>Xuanli Lin</Authors>
     <Company>$(Authors)</Company>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="$(MSBuildThisFileDirectory)src/Community.tsv" LogicalName="DiscShelf.Community.tsv" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)catalog/catalog.json" LogicalName="DiscShelf.Catalog.json" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Checks'">
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Simple-Icons-LICENSE.md" LogicalName="DiscShelf.Simple-Icons-LICENSE.md" />

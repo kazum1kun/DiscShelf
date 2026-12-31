@@ -30,30 +30,42 @@ internal sealed record ProjectStats(string Id, string FeaturedTitle, int? Rank, 
     }
 }
 
-internal static class Community
-{
-    static readonly ProjectStats Unlisted = new("", "", null, null, null, null);
-    static readonly Dictionary<string,ProjectStats> Projects = new(StringComparer.Ordinal);
-    public static string Date { get; }
-    public static ProjectStats For(string title) => Projects.GetValueOrDefault(title, Unlisted);
-    internal static IEnumerable<string> Titles => Projects.Keys;
+internal sealed record CommunityRow(string Id, int? Rank, int? HitsPerDay, decimal? Rating, int? Ratings, string[] Titles);
+internal sealed record CommunityData(DateOnly Date, CommunityRow[] Projects);
 
-    static Community()
+internal sealed class CommunitySnapshot
+{
+    internal string Date { get; }
+    readonly Dictionary<string,ProjectStats> projects = new(StringComparer.Ordinal);
+    internal IEnumerable<string> Titles => projects.Keys;
+    internal ProjectStats For(string title) => projects.GetValueOrDefault(title, Community.Unlisted);
+
+    internal CommunitySnapshot(CommunityData data)
     {
-        var culture = CultureInfo.InvariantCulture;
-        using var stream = typeof(Community).Assembly.GetManifestResourceStream("DiscShelf.Community.tsv")!;
-        using var reader = new StreamReader(stream);
-        var stamp = reader.ReadLine()!.Split('\t')[1];
-        Date = DateOnly.ParseExact(stamp, "yyyy-MM-dd", culture).ToString("d MMM yyyy", culture);
-        reader.ReadLine(); // Column names
-        while (reader.ReadLine() is { } line)
+        if (data.Date==default || data.Projects is not { Length:>0 and <=1024 })
+            throw new InvalidDataException("Expected dated community data.");
+        Date = data.Date.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+        var ids = new HashSet<string>();
+        foreach (var row in data.Projects)
         {
-            var fields = line.Split('\t');
-            int? Number(int index) => fields[index] == "" ? null : int.Parse(fields[index], culture);
-            var titles = fields[5].Split('|');
-            var stats = new ProjectStats(fields[0], titles[0], Number(1), Number(2),
-                fields[3] == "" ? null : decimal.Parse(fields[3], culture), Number(4));
-            foreach (var title in titles) Projects.Add(title, stats);
+            if (row == null || string.IsNullOrEmpty(row.Id) || !Regex.IsMatch(row.Id,@"\A[a-z0-9-]{1,80}\z") ||
+                !ids.Add(row.Id) || row.Titles is not { Length:>0 } ||
+                (row.Rank==null)!=(row.HitsPerDay==null) || row.Rank is <=0 || row.HitsPerDay is <0 ||
+                (row.Rating==null)!=(row.Ratings==null) || row.Rating is <1 or >10 || row.Ratings is <=0 ||
+                (row.Rating==null && row.Rank==null))
+                throw new InvalidDataException("Invalid project ranking or rating.");
+            var stats = new ProjectStats(row.Id,row.Titles[0],row.Rank,row.HitsPerDay,row.Rating,row.Ratings);
+            foreach (var title in row.Titles)
+                if (string.IsNullOrWhiteSpace(title) || !projects.TryAdd(title,stats))
+                    throw new InvalidDataException("Invalid or repeated community project.");
         }
     }
+}
+
+internal static class Community
+{
+    internal static readonly ProjectStats Unlisted = new("", "", null, null, null, null);
+    public static string Date => Catalog.Current.Community.Date;
+    public static ProjectStats For(string title) => Catalog.Current.Community.For(title);
+    internal static IEnumerable<string> Titles => Catalog.Current.Community.Titles;
 }

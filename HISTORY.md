@@ -6,6 +6,7 @@ The signed tags from `v1.0.0` through `v1.3.1` each point to an imported source 
 
 | Tag | Build date | Changes |
 | --- | --- | --- |
+| `v1.13.0` | 2026-12-31 | Ship the full catalog in JSON, including all 285 image definitions, project ratings and offline Windows references. Prompt before applying signed metadata updates and keep the approved copy offline. |
 | `v1.12.0` | 2026-12-31 | Import ISO definitions or follow a signed catalog. Add projects and editions, replace publisher lookups, and retain the last accepted revision offline. |
 | `v1.11.0` | 2026-12-31 | Added DistroWatch popularity bars, project ranks, average reader scores and rating counts to Explore. The Popular collection uses the same offline snapshot. |
 | `v1.10.0` | 2026-12-31 | Automatically date new Bazzite, Aurora, Bluefin, RakuOS and Peppermint OS copies. Preview the saved filename and keep multiple builds detectable in one folder. |

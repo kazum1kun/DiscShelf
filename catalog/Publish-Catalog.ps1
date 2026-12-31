@@ -20,8 +20,10 @@ if ([IO.Path]::GetExtension($outputPath) -ne '.json' -or [IO.Path]::GetExtension
 }
 $body = [IO.File]::ReadAllText($inputPath).Trim().Replace("`r`n","`n")
 $catalog = ConvertFrom-Json -InputObject $body -AsHashtable
-if ($catalog.schema -ne 1 -or $catalog.revision -lt 1 -or !$catalog.editions.Count) {
-    throw 'Expected a schema 1 catalog with a positive revision and at least one edition.'
+if ($catalog.schema -notin 1,2 -or $catalog.revision -lt 1 -or !$catalog.editions.Count -or
+    ($catalog.schema -eq 2 -and (!$catalog.projects.Count -or !$catalog.sources.Count -or !$catalog.Contains('rules') -or
+        !$catalog.community.projects.Count -or !$catalog.windowsArchive.Count))) {
+    throw 'Expected a schema 1 or 2 catalog with a positive revision and complete definitions.'
 }
 if ($CreateKey -and (Test-Path -LiteralPath $keyPath)) { throw 'A signing key already exists. Omit -CreateKey to reuse it.' }
 if (!$CreateKey -and !(Test-Path -LiteralPath $keyPath)) { throw 'No key found. Use -CreateKey only for the first publication.' }

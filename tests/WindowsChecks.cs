@@ -165,17 +165,14 @@ partial class Tests
         catalog=Entry(iot.Replace("2021","2024"))+Entry(iot.Replace("iot_",""));
         Assert(!(await NewFeeds().Check(Catalog.Identify(iot),iot)).Available, "Keep IoT LTSC separate from regular Enterprise and other years");
 
-        using var stream=typeof(WindowsMedia).Assembly.GetManifestResourceStream("DiscShelf.WindowsArchive.tsv")!;
-        using var reader=new StreamReader(stream);
         int archived=0, directArchives=0;
         var offline=new Feeds(ct,(_,_)=>throw new Exception("Legacy metadata must be offline"),http);
-        while (reader.ReadLine() is { } line)
+        foreach (var reference in FullCatalog.Bundled.WindowsArchive)
         {
-            if (line.StartsWith('#')) continue;
-            string name=line.Split('\t')[0];
+            string name=reference.Name;
             var product=Catalog.Identify(name);
             var rec=await offline.Check(product,name);
-            if (rec.Name!=name || !rec.Available || rec.Windows?.Archived!=true || rec.Size%2048!=0 ||
+            if (rec.Name!=name || rec.Hash!=reference.Sha256 || rec.Size!=reference.Bytes || !rec.Available || rec.Windows?.Archived!=true || rec.Size%2048!=0 ||
                 !Regex.IsMatch(rec.Hash,"^[0-9a-f]{64}$")) throw new Exception("Invalid archived record "+name);
             if (rec.Url.StartsWith("https://archive.org/download/") && rec.Url.EndsWith("/" + name)) directArchives++;
             archived++;

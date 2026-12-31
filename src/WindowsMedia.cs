@@ -15,47 +15,11 @@ internal sealed record WindowsEdition(string Key, string Version, string Detail)
 
 internal sealed class WindowsMedia(HttpClient client, Func<string,Task<string>> get, CancellationToken token)
 {
-    const string MS = "https://www.microsoft.com/en-us/software-download/";
-    const string Subscriber = "https://my.visualstudio.com/Downloads";
-    const string Origin = "https://massgrave.dev/";
     const string Index = "https://files.rg-adguard.net/";
     const string Archive = "https://dl.bobpony.com/windows/";
-    const string Lang = @"(?<lang>[a-z]{2}(?:-[a-z]{2,4})?)_windows_";
-    const string Arch = @"(?<arch>x64|x86)";
-    const string Date = @"(?:_updated_(?<month>jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)_(?<year>20\d\d))?";
-    const string Dvd = "_" + Arch + @"_dvd_[a-f0-9]{8}\.iso";
-    const string OldDvd = "_" + Arch + @"_dvd_(?<u>u_)?(?:[0-9]{5,9}|x\d{2}-\d{4,7})\.iso";
-    const string SP = @"(?:_(?:with_)?sp(?<sp>\d))?";
     const RegexOptions MatchFlags = RegexOptions.CultureInvariant | RegexOptions.IgnoreCase;
     static readonly TimeSpan Limit = TimeSpan.FromSeconds(1);
-    static string ClientPattern(string os) =>
-        Lang + os + @"_(?<edition>consumer|business)_editions_version_(?<v>\d{2}h[12])" + Date + Dvd +
-        "|Win" + os + @"_(?<v>\d{2}h[12])(?:v\d+)?_(?<alias>[a-z]{2,36})_" + Arch + @"\.iso";
-
-    internal static readonly Product[] Products =
-    [
-        new("w11","Windows 11","Consumer editions", ClientPattern("11"), MS+"windows11","windows"),
-        new("w10","Windows 10","Consumer editions", ClientPattern("10"), MS+"windows10ISO","windows"),
-        new("iot","Windows 10 IoT","Enterprise LTSC", Lang + @"10_iot_enterprise_ltsc_(?<v>20\d\d)" + Dvd, Subscriber,"windows"),
-        new("iot11","Windows 11 IoT","Enterprise LTSC", Lang + @"11_iot_enterprise_ltsc_(?<v>20\d\d)" + Dvd, Subscriber,"windows"),
-        new("lt10","Windows 10","Enterprise LTSC", Lang + @"10_enterprise_ltsc_(?<v>20\d\d)" + Dvd, Subscriber,"windows"),
-        new("lt11","Windows 11","Enterprise LTSC", Lang + @"11_enterprise_ltsc_(?<v>20\d\d)" + Dvd, Subscriber,"windows"),
-        new("server","Windows Server","Server", Lang + @"server_(?<v>20\d\d)" + Date + Dvd, Subscriber,"windows"),
-        new("w81","Windows 8.1","Standard", Lang + @"8\.1(?:_(?<edition>enterprise_n|enterprise|n))?(?<update>_with_update)?" + OldDvd, Subscriber,"windows"),
-        new("w8","Windows 8","Standard", Lang + @"8(?:_(?<edition>enterprise_n|enterprise|n))?" + OldDvd, Subscriber,"windows"),
-        new("w7","Windows 7","DVD", Lang + @"7_(?<edition>ultimate|professional|enterprise)(?<n>_n)?" + SP + OldDvd, Subscriber,"windows"),
-        new("vista","Windows Vista","DVD", Lang + @"vista(?:_(?<edition>enterprise|n))?" + SP + OldDvd, Subscriber,"windows"),
-        new("xp","Windows XP","Professional",
-            Lang + @"xp_professional(?:_with_service_pack_(?<sp>\d))?_(?<arch>x86)_cd(?<vl>_vl)?_(?:x\d{2}-\d{5}|[0-9]{5,9})\.iso" +
-            @"|(?<lang>[a-z]{2})_win_xp_pro_(?<arch>x64)(?:_with_sp(?<sp>\d))?(?<vl>_vl)?_x\d{2}-\d{5}\.iso", Subscriber,"windows")
-    ];
-
-    static string Page(string id) => Origin + (id switch
-    {
-        "w11" => "windows_11_links", "w10" => "windows_10_links", "server" => "windows-server-links",
-        "w81" => "windows_8.1_links", "w8" => "windows_8_links", "w7" => "windows_7_links",
-        "vista" => "windows_vista__links", "xp" => "windows_xp_links", _ => "windows_ltsc_links"
-    });
+    static readonly Product[] Products = Catalog.BuiltIn.Where(p=>p.Icon=="windows").ToArray();
 
     internal static WindowsEdition Parse(Product p, string name)
     {
@@ -158,26 +122,22 @@ internal sealed class WindowsMedia(HttpClient client, Func<string,Task<string>> 
     static readonly Lazy<Dictionary<string, Release>> Legacy = new(ReadLegacy);
     static Dictionary<string, Release> ReadLegacy()
     {
-        using var stream = typeof(WindowsMedia).Assembly.GetManifestResourceStream("DiscShelf.WindowsArchive.tsv")!;
-        using var reader = new StreamReader(stream);
         Dictionary<string, Release> archive = [];
-        while (reader.ReadLine() is { } line)
+        foreach (var reference in FullCatalog.Bundled.WindowsArchive)
         {
-            if (line.Length == 0 || line.StartsWith('#')) continue;
-            var fields = line.Split('\t');
-            var name = fields[0];
+            var name = reference.Name;
             var product = Products.Single(p => p.Matcher.IsMatch(name));
             var info = Parse(product, name);
-            string link = fields[5] switch
+            string link = reference.Folder switch
             {
                 "-" => "",
                 var folder when folder.StartsWith("ia:",StringComparison.Ordinal) => WindowsMirror.DownloadUrl(folder[3..],name),
                 var folder => Archive + folder + "/" + name
             };
-            var source = new WindowsSource(Page(product.Id), "https://zerofs.link/f/" + fields[4] + "/", Index + "file/" + fields[3], true);
-            archive.Add(info.Key, new Release(info.Version, name, link, fields[2],
+            var source = new WindowsSource(product.Sources["index"], "https://zerofs.link/f/" + reference.FilePage + "/", Index + "file/" + reference.Record, true);
+            archive.Add(info.Key, new Release(info.Version, name, link, reference.Sha256,
                 "Archived installation media. The reference is stored offline. This Windows version is out of support.",
-                Size: long.Parse(fields[1], CultureInfo.InvariantCulture)) { Windows = source });
+                Size: reference.Bytes) { Windows = source });
         }
         return archive;
     }
@@ -194,7 +154,7 @@ internal sealed class WindowsMedia(HttpClient client, Func<string,Task<string>> 
 
     async Task<Release> Lookup(Product p, WindowsEdition local)
     {
-        var page = Page(p.Id);
+        var page = p.Sources["index"];
         if (p.Id is "xp" or "vista" or "w7" or "w8" or "w81")
             return Legacy.Value.GetValueOrDefault(local.Key) ?? Unknown(page, "No exact archive match for this language, edition, license type and architecture.");
 
